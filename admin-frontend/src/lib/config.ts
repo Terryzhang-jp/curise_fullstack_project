@@ -48,7 +48,7 @@ export const API_CONFIG = {
   BASE_URL: getApiBaseUrl(),
   FULL_URL: getApiUrl(),
   VERSION: "/api/v1",
-  TIMEOUT: 30000, // 增加到30秒，因为预检查可能需要更长时间
+  TIMEOUT: 30000, // 30秒超时，给认证和数据库查询足够时间
   MAX_REDIRECTS: 5,
 } as const;
 

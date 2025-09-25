@@ -203,9 +203,12 @@ export const convertToProductItem = (
     product_code: assignment.productCode || '',
     product_name_en: assignment.productName || '',
     product_name_jp: assignment.productNameJp || assignment.productName || '', // 🔧 修复：使用日语字段
-    pack_size: `${assignment.quantity}*1EA/CT`,  // 包装规格格式，如 "150*1EA/CT"
+    pack_size: assignment.packSize ||
+               assignment.matchResult?.matched_product?.pack_size ||
+               assignment.matchResult?.matched_product?.unit_size ||
+               '',  // 🔧 优先使用分配的包装规格，避免生成错误格式
     quantity: assignment.quantity || 0,
-    unit: 'CT', // 默认单位
+    unit: assignment.unit || assignment.matchResult?.matched_product?.unit || 'CT', // 🔧 优先使用数据库单位
     unit_price: assignment.unitPrice || 0,
     amount: assignment.totalPrice || 0,
     currency: assignment.currency || 'JPY'
@@ -228,7 +231,7 @@ export const convertToPurchaseOrderRequest = (
   voyageNumber: string = '',
   poNumber: string = ''
 ): PurchaseOrderRequest => {
-  // 如果没有提供PO编号，则生成一个
+  // 🔧 修改：使用原始PO编号，如果没有提供则生成一个
   const finalPoNumber = poNumber || `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}ML`;
 
   // 如果没有提供航次号，使用默认值
@@ -244,9 +247,13 @@ export const convertToPurchaseOrderRequest = (
   return {
     supplier_id: emailInfo.supplierId,
     supplier_name: emailInfo.supplierName,
-    products: emailInfo.products.map((product: any) =>
-      convertToProductItem(product, finalPoNumber)
-    ),
+    products: emailInfo.products.map((product: any) => {
+      // 🔧 修改：使用产品自己的originalPoNumber，并去掉"PO"前缀
+      const productPoNumber = product.originalPoNumber
+        ? product.originalPoNumber.replace(/^PO/, '')
+        : finalPoNumber;
+      return convertToProductItem(product, productPoNumber);
+    }),
     delivery_date: deliveryDate || new Date().toISOString().slice(0, 10).replace(/-/g, '/'),
     delivery_address: finalDeliveryAddress,
     total_amount: emailInfo.totalValue,

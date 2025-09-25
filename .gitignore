@@ -52,4 +52,5 @@ yarn-error.log*
 
 # Logs
 logs/
-*.log 
+*.log .cursor/
+.vercel

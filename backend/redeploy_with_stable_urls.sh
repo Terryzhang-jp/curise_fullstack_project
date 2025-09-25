@@ -11,7 +11,7 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # 配置信息
-FRONTEND_URL="https://cruisefrontend.vercel.app"
+FRONTEND_URL="https://curisedbfronted.vercel.app"
 BACKEND_URL="https://cruise-backend-1083982545507.asia-northeast1.run.app"
 PROJECT_ID="gxutokyo"
 SERVICE_NAME="cruise-backend"

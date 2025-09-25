@@ -9,7 +9,7 @@ import numpy as np
 import io
 import os
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
 import re
 
@@ -186,7 +186,24 @@ def process_product_row(row: pd.Series, row_number: int, db: Session, reference_
                     "field": "port_name"
                 }
 
-        # Check for duplicates based on unique constraint (country_id, product_name_en, port_id)
+        # Check for product code duplicates (code + country_id + port_id)
+        code = str(row.get("code", "")).strip() or None
+        if code:
+            existing_code_product = db.query(Product).filter(
+                Product.code == code,
+                Product.country_id == country_id,
+                Product.port_id == port_id
+            ).first()
+
+            if existing_code_product:
+                return {
+                    "status": "skipped",
+                    "row": row_number,
+                    "product_name": str(row.get("product_name_en", "")),
+                    "reason": f"产品代码已存在（相同国家和港口）"
+                }
+
+        # Check for product name duplicates (country_id + product_name_en + port_id)
         product_name_en = str(row.get("product_name_en")).strip()
         existing_product = db.query(Product).filter(
             Product.product_name_en == product_name_en,
@@ -199,31 +216,50 @@ def process_product_row(row: pd.Series, row_number: int, db: Session, reference_
                 "status": "skipped",
                 "row": row_number,
                 "product_name": product_name_en,
-                "reason": f"产品已存在（相同国家和港口）"
+                "reason": f"产品名称已存在（相同国家和港口）"
             }
 
-        # Parse dates
+        # Parse dates - handle Excel serial numbers and datetime strings
         try:
-            effective_from = pd.to_datetime(row.get("effective_from"))
-        except:
+            effective_from_value = row.get("effective_from")
+            
+            # Check if it's an Excel serial number (integer or float)
+            if isinstance(effective_from_value, (int, float)) and not pd.isna(effective_from_value):
+                # Excel date serial number - convert to datetime
+                # Excel's epoch is 1899-12-30
+                excel_epoch = datetime(1899, 12, 30)
+                effective_from = excel_epoch + timedelta(days=int(effective_from_value))
+            else:
+                # Try to parse as datetime string
+                effective_from = pd.to_datetime(effective_from_value)
+        except Exception as e:
             return {
                 "status": "error",
                 "row": row_number,
                 "product_name": product_name_en,
-                "error": "起始日期格式错误，请使用 YYYY-MM-DD 格式",
+                "error": f"起始日期格式错误: {str(e)}",
                 "field": "effective_from"
             }
 
         effective_to = None
         if not pd.isna(row.get("effective_to")) and str(row.get("effective_to")).strip():
             try:
-                effective_to = pd.to_datetime(row.get("effective_to"))
-            except:
+                effective_to_value = row.get("effective_to")
+                
+                # Check if it's an Excel serial number (integer or float)
+                if isinstance(effective_to_value, (int, float)) and not pd.isna(effective_to_value):
+                    # Excel date serial number - convert to datetime
+                    excel_epoch = datetime(1899, 12, 30)
+                    effective_to = excel_epoch + timedelta(days=int(effective_to_value))
+                else:
+                    # Try to parse as datetime string
+                    effective_to = pd.to_datetime(effective_to_value)
+            except Exception as e:
                 return {
                     "status": "error",
                     "row": row_number,
                     "product_name": product_name_en,
-                    "error": "结束日期格式错误，请使用 YYYY-MM-DD 格式",
+                    "error": f"结束日期格式错误: {str(e)}",
                     "field": "effective_to"
                 }
 

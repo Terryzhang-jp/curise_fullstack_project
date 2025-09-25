@@ -19,6 +19,22 @@ class CRUDProduct(CRUDBase[Product, ProductCreate, ProductUpdate]):
             Product.country_id == country_id
         ).first()
 
+    def get_by_code_country_and_port(
+        self, db: Session, *, code: str, country_id: int, port_id: Optional[int] = None
+    ) -> Optional[Product]:
+        """根据产品代码、国家ID和港口ID查询产品，支持同一产品代码在相同国家的不同港口存在"""
+        query = db.query(Product).filter(
+            Product.code == code,
+            Product.country_id == country_id
+        )
+
+        if port_id is not None:
+            query = query.filter(Product.port_id == port_id)
+        else:
+            query = query.filter(Product.port_id.is_(None))
+
+        return query.first()
+
     def get_by_name_and_country(
         self, db: Session, *, name: str, country_id: int
     ) -> Optional[Product]:
@@ -217,17 +233,17 @@ class CRUDProduct(CRUDBase[Product, ProductCreate, ProductUpdate]):
             else:
                 seen_names[name_country_key] = product
 
-            # 检查代码重复（同一国家内）
+            # 检查代码重复（同一国家和港口内）
             if product.code:
-                code_country_key = (product.code, product.country_id)
-                if code_country_key in seen_codes:
+                code_country_port_key = (product.code, product.country_id, product.port_id)
+                if code_country_port_key in seen_codes:
                     duplicates.append({
-                        "type": "code_country",
-                        "product1": seen_codes[code_country_key],
+                        "type": "code_country_port",
+                        "product1": seen_codes[code_country_port_key],
                         "product2": product
                     })
                 else:
-                    seen_codes[code_country_key] = product
+                    seen_codes[code_country_port_key] = product
 
         return {
             "products": products,

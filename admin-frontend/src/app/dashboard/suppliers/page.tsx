@@ -1,11 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import PageHeader from "@/components/layout/PageHeader";
-import { getSuppliers } from "@/lib/api/suppliers";
+import { getSuppliers, deleteSupplier } from "@/lib/api/suppliers";
 import { getCountries } from "@/lib/api/countries";
 import type { Supplier, Country } from "@/lib/api/types";
 import { toast } from "sonner";
@@ -30,6 +41,18 @@ export default function SuppliersPage() {
     queryFn: () => getCountries(),
   });
 
+  // 删除供应商的mutation
+  const deleteMutation = useMutation({
+    mutationFn: deleteSupplier,
+    onSuccess: () => {
+      refetch();
+      toast.success("供应商删除成功");
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.detail || "删除失败");
+    },
+  });
+
   // 处理添加/编辑模态窗口打开
   const handleAdd = () => {
     setEditingSupplier(null);
@@ -50,6 +73,15 @@ export default function SuppliersPage() {
   // 管理供应商类别
   const handleManageCategories = (supplierId: number) => {
     router.push(`/dashboard/suppliers/${supplierId}/categories`);
+  };
+
+  // 处理删除
+  const handleDelete = async (supplierId: number) => {
+    try {
+      await deleteMutation.mutateAsync(supplierId);
+    } catch (error) {
+      // 错误已在 mutation 的 onError 中处理
+    }
   };
 
   // 添加/编辑成功处理
@@ -161,6 +193,35 @@ export default function SuppliersPage() {
                         >
                           类别
                         </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              删除
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>确认删除</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                确定要删除供应商 &quot;{supplier.name}&quot; 吗？此操作无法撤销。
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>取消</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDelete(supplier.id)}
+                                className="bg-red-600 hover:bg-red-700"
+                                disabled={deleteMutation.isPending}
+                              >
+                                {deleteMutation.isPending ? "删除中..." : "确认删除"}
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </TableCell>
                   </TableRow>

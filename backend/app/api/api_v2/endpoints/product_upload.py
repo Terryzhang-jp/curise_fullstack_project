@@ -128,19 +128,26 @@ def check_duplicate(product: ProductRow, db: Session, reference_data: Dict) -> b
     if not country_id:
         return False
 
-    # 移除产品代码重复检查，允许不同国家使用相同产品代码
-    # 原检查逻辑：code + country_id + supplier_id (已移除)
-    # 现在只检查数据库的实际唯一约束
-
-    # 检查约束2: country_id + product_name_en + port_id
     port_id = reference_data['ports'].get(product.port_name) if product.port_name else None
-    existing = db.query(Product).filter(
+
+    # 检查产品代码重复：code + country_id + port_id
+    if product.code and product.code.strip():
+        existing_code = db.query(Product).filter(
+            Product.code == product.code.strip(),
+            Product.country_id == country_id,
+            Product.port_id == port_id
+        ).first()
+        if existing_code:
+            return True
+
+    # 检查产品名称重复：country_id + product_name_en + port_id
+    existing_name = db.query(Product).filter(
         Product.country_id == country_id,
         Product.product_name_en == product.product_name_en.strip(),
         Product.port_id == port_id
     ).first()
 
-    return existing is not None
+    return existing_name is not None
 
 @router.post("/validate", response_model=ValidationResult)
 async def validate_products(
@@ -201,11 +208,27 @@ async def validate_products(
         is_duplicate = check_duplicate(product, db, reference_data)
         if is_duplicate:
             result.duplicate_products += 1
+            # 确定重复的具体原因
+            duplicate_reason = ""
+            if product.code and product.code.strip():
+                # 检查是否是产品代码重复
+                existing_code = db.query(Product).filter(
+                    Product.code == product.code.strip(),
+                    Product.country_id == reference_data['countries'].get(product.country_name),
+                    Product.port_id == reference_data['ports'].get(product.port_name) if product.port_name else None
+                ).first()
+                if existing_code:
+                    duplicate_reason = f"产品代码 '{product.code}' 在相同国家和港口下已存在"
+                else:
+                    duplicate_reason = f"产品名称 '{product.product_name_en}' 在相同国家和港口下已存在"
+            else:
+                duplicate_reason = f"产品名称 '{product.product_name_en}' 在相同国家和港口下已存在"
+
             result.duplicates.append({
                 "row": row_num,
                 "code": product.code,
                 "product_name_en": product.product_name_en,
-                "reason": f"产品名称 '{product.product_name_en}' 在相同国家和港口下已存在"
+                "reason": duplicate_reason
             })
         else:
             result.new_products += 1

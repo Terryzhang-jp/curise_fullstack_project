@@ -38,6 +38,75 @@ def clean_nan_values(obj):
 ALLOWED_EXTENSIONS = {'.xlsx', '.xls', '.csv'}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 
+# 列映射配置：将Excel中的中文列名映射到数据库字段名
+COLUMN_MAPPINGS = {
+    'categories': {
+        '分类名称*': 'name',
+        '分类名称': 'name',  # 兼容不带*的情况
+        '分类代码': 'code',
+        '描述': 'description',
+        '状态': 'status'
+    },
+    'countries': {
+        '国家名称*': 'name',
+        '国家名称': 'name',
+        '国家代码*': 'code',
+        '国家代码': 'code',
+        '状态': 'status'
+    },
+    'suppliers': {
+        '供应商名称*': 'name',
+        '供应商名称': 'name',
+        '国家': 'country_name',
+        '联系人': 'contact',
+        '邮箱': 'email',
+        '电话': 'phone',
+        '状态': 'status'
+    },
+    'ports': {
+        '港口名称*': 'name',
+        '港口名称': 'name',
+        '港口代码': 'code',
+        '所属国家': 'country_name',
+        '位置': 'location',
+        '状态': 'status'
+    }
+}
+
+def get_column_mapping(table_name: str) -> Dict[str, str]:
+    """获取指定表的列映射配置"""
+    return COLUMN_MAPPINGS.get(table_name, {})
+
+def apply_column_mapping(df: pd.DataFrame, table_name: str) -> pd.DataFrame:
+    """应用列映射到DataFrame"""
+    mapping = get_column_mapping(table_name)
+    if not mapping:
+        logger.info(f"表 {table_name} 没有配置列映射，保持原始列名")
+        return df
+    
+    original_columns = list(df.columns)
+    mapped_columns = []
+    applied_mappings = []
+    
+    for col in original_columns:
+        if col in mapping:
+            new_col = mapping[col]
+            mapped_columns.append(new_col)
+            applied_mappings.append(f"{col} → {new_col}")
+        else:
+            mapped_columns.append(col)
+    
+    # 重命名列
+    df.columns = mapped_columns
+    
+    if applied_mappings:
+        logger.info(f"表 {table_name} 应用列映射: {', '.join(applied_mappings)}")
+    else:
+        logger.info(f"表 {table_name} 没有匹配的列映射")
+    
+    return df
+
+
 class DuplicateHandlingStrategy(Enum):
     """重复数据处理策略"""
     SKIP = "skip"           # 跳过重复数据
@@ -1448,6 +1517,13 @@ async def upload_data_internal(
 
         logger.info(f"开始原子性导入 {table_name} 数据，共 {len(df)} 行")
 
+        
+        # 应用列映射（将中文列名映射为标准字段名）
+        logger.info(f"原始列名: {list(df.columns)}")
+        df = apply_column_mapping(df, table_name)
+        logger.info(f"映射后列名: {list(df.columns)}")
+
+
         # 阶段1: 数据预验证
         is_valid, validation_result = validate_all_data_before_import(table_name, df, db)
 
@@ -2003,20 +2079,36 @@ def process_product_row(row: pd.Series, row_number: int, db: Session, strategy: 
             except (ValueError, TypeError):
                 return {"status": "error", "message": f"第{row_number}行: price (价格) 格式错误，必须为数字"}
 
-        # 处理日期字段
+        # 处理日期字段 - 支持Excel序列号和日期字符串
         from datetime import datetime, timedelta
         effective_from_value = None
         effective_to_value = None
 
         if row.get("effective_from") and not pd.isna(row["effective_from"]):
             try:
-                effective_from_value = pd.to_datetime(row["effective_from"]).to_pydatetime()
+                from_val = row["effective_from"]
+                # 检查是否是Excel序列号（整数或浮点数）
+                if isinstance(from_val, (int, float)):
+                    # Excel日期序列号 - 转换为datetime
+                    excel_epoch = datetime(1899, 12, 30)
+                    effective_from_value = excel_epoch + timedelta(days=int(from_val))
+                else:
+                    # 尝试解析为日期字符串
+                    effective_from_value = pd.to_datetime(from_val).to_pydatetime()
             except Exception as e:
                 return {"status": "error", "message": f"第{row_number}行: 起始日期格式错误 - {str(e)}"}
 
         if row.get("effective_to") and not pd.isna(row["effective_to"]):
             try:
-                effective_to_value = pd.to_datetime(row["effective_to"]).to_pydatetime()
+                to_val = row["effective_to"]
+                # 检查是否是Excel序列号（整数或浮点数）
+                if isinstance(to_val, (int, float)):
+                    # Excel日期序列号 - 转换为datetime
+                    excel_epoch = datetime(1899, 12, 30)
+                    effective_to_value = excel_epoch + timedelta(days=int(to_val))
+                else:
+                    # 尝试解析为日期字符串
+                    effective_to_value = pd.to_datetime(to_val).to_pydatetime()
             except Exception as e:
                 return {"status": "error", "message": f"第{row_number}行: 结束日期格式错误 - {str(e)}"}
         elif effective_from_value:
@@ -2143,26 +2235,39 @@ def process_product_row_optimized(row: pd.Series, row_number: int, db: Session, 
         else:
             country_of_origin_value = None
 
-        # 处理日期字段
+        # 处理日期字段 - 支持Excel序列号和日期字符串
+        from datetime import datetime, timedelta
         effective_from_value = None
         if row.get("effective_from") and not pd.isna(row["effective_from"]):
             try:
-                if isinstance(row["effective_from"], str):
-                    effective_from_value = datetime.strptime(row["effective_from"], "%Y-%m-%d").date()
+                from_val = row["effective_from"]
+                # 检查是否是Excel序列号（整数或浮点数）
+                if isinstance(from_val, (int, float)):
+                    # Excel日期序列号 - 转换为datetime
+                    excel_epoch = datetime(1899, 12, 30)
+                    effective_from_value = excel_epoch + timedelta(days=int(from_val))
+                elif isinstance(from_val, str):
+                    effective_from_value = datetime.strptime(from_val, "%Y-%m-%d")
                 else:
-                    effective_from_value = row["effective_from"]
-            except (ValueError, TypeError):
-                return {"status": "error", "message": f"第{row_number}行: effective_from 日期格式错误"}
+                    effective_from_value = pd.to_datetime(from_val).to_pydatetime()
+            except (ValueError, TypeError) as e:
+                return {"status": "error", "message": f"第{row_number}行: effective_from 日期格式错误 - {str(e)}"}
 
         effective_to_value = None
         if row.get("effective_to") and not pd.isna(row["effective_to"]):
             try:
-                if isinstance(row["effective_to"], str):
-                    effective_to_value = datetime.strptime(row["effective_to"], "%Y-%m-%d").date()
+                to_val = row["effective_to"]
+                # 检查是否是Excel序列号（整数或浮点数）
+                if isinstance(to_val, (int, float)):
+                    # Excel日期序列号 - 转换为datetime
+                    excel_epoch = datetime(1899, 12, 30)
+                    effective_to_value = excel_epoch + timedelta(days=int(to_val))
+                elif isinstance(to_val, str):
+                    effective_to_value = datetime.strptime(to_val, "%Y-%m-%d")
                 else:
-                    effective_to_value = row["effective_to"]
-            except (ValueError, TypeError):
-                return {"status": "error", "message": f"第{row_number}行: effective_to 日期格式错误"}
+                    effective_to_value = pd.to_datetime(to_val).to_pydatetime()
+            except (ValueError, TypeError) as e:
+                return {"status": "error", "message": f"第{row_number}行: effective_to 日期格式错误 - {str(e)}"}
 
         # 创建产品
         product = Product(

@@ -242,5 +242,194 @@ export const emailTemplateUtils = {
         </div>
       </div>
     `;
+  },
+
+  // 高级变量验证
+  validateVariables: (template: string, availableVariables: string[] = []): {
+    isValid: boolean;
+    errors: Array<{ type: string; message: string; position?: number; suggestion?: string }>;
+    warnings: Array<{ type: string; message: string; position?: number; suggestion?: string }>;
+  } => {
+    const errors: Array<{ type: string; message: string; position?: number; suggestion?: string }> = [];
+    const warnings: Array<{ type: string; message: string; position?: number; suggestion?: string }> = [];
+
+    // 检查未闭合的变量
+    const unclosedRegex = /\{\{[^}]*$/g;
+    let match;
+    while ((match = unclosedRegex.exec(template)) !== null) {
+      errors.push({
+        type: 'unclosed_variable',
+        message: '存在未闭合的变量语法',
+        position: match.index,
+        suggestion: '请添加闭合的 }}'
+      });
+    }
+
+    // 检查多余的闭合括号
+    const extraClosingRegex = /(?<!\{)\}\}/g;
+    while ((match = extraClosingRegex.exec(template)) !== null) {
+      warnings.push({
+        type: 'extra_closing',
+        message: '存在多余的闭合括号',
+        position: match.index,
+        suggestion: '请移除多余的 }}'
+      });
+    }
+
+    // 检查空变量
+    const emptyVariableRegex = /\{\{\s*\}\}/g;
+    while ((match = emptyVariableRegex.exec(template)) !== null) {
+      errors.push({
+        type: 'empty_variable',
+        message: '存在空变量',
+        position: match.index,
+        suggestion: '请在 {{}} 中添加变量名'
+      });
+    }
+
+    // 检查变量名格式
+    const invalidVariableRegex = /\{\{([^a-zA-Z_][^}]*)\}\}/g;
+    while ((match = invalidVariableRegex.exec(template)) !== null) {
+      warnings.push({
+        type: 'invalid_variable_name',
+        message: `变量名 "${match[1]}" 格式不正确`,
+        position: match.index,
+        suggestion: '变量名应以字母或下划线开头，只包含字母、数字和下划线'
+      });
+    }
+
+    // 检查不存在的变量（如果提供了可用变量列表）
+    if (availableVariables.length > 0) {
+      const usedVariables = emailTemplateUtils.extractVariables(template);
+      usedVariables.forEach(varName => {
+        if (!availableVariables.includes(varName)) {
+          const suggestion = emailTemplateUtils.findSimilarVariable(varName, availableVariables);
+          errors.push({
+            type: 'unknown_variable',
+            message: `变量 "${varName}" 在当前模板类型中不可用`,
+            suggestion: suggestion ? `您是否想使用 "${suggestion}"？` : '请检查变量名拼写或选择正确的模板类型'
+          });
+        }
+      });
+    }
+
+    // 检查嵌套变量
+    const nestedVariableRegex = /\{\{[^}]*\{\{[^}]*\}\}[^}]*\}\}/g;
+    while ((match = nestedVariableRegex.exec(template)) !== null) {
+      errors.push({
+        type: 'nested_variable',
+        message: '不支持嵌套变量',
+        position: match.index,
+        suggestion: '请将嵌套的变量分开使用'
+      });
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors,
+      warnings
+    };
+  },
+
+  // 查找相似变量（用于拼写建议）
+  findSimilarVariable: (target: string, availableVariables: string[]): string | null => {
+    const calculateDistance = (str1: string, str2: string): number => {
+      const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null));
+
+      for (let i = 0; i <= str1.length; i++) matrix[0][i] = i;
+      for (let j = 0; j <= str2.length; j++) matrix[j][0] = j;
+
+      for (let j = 1; j <= str2.length; j++) {
+        for (let i = 1; i <= str1.length; i++) {
+          const indicator = str1[i - 1] === str2[j - 1] ? 0 : 1;
+          matrix[j][i] = Math.min(
+            matrix[j][i - 1] + 1,
+            matrix[j - 1][i] + 1,
+            matrix[j - 1][i - 1] + indicator
+          );
+        }
+      }
+
+      return matrix[str2.length][str1.length];
+    };
+
+    let bestMatch = null;
+    let minDistance = Infinity;
+
+    availableVariables.forEach(variable => {
+      const distance = calculateDistance(target.toLowerCase(), variable.toLowerCase());
+      if (distance < minDistance && distance <= 3) {
+        minDistance = distance;
+        bestMatch = variable;
+      }
+    });
+
+    return bestMatch;
+  },
+
+  // 自动修复常见错误
+  autoFixTemplate: (template: string): { fixed: string; changes: string[] } => {
+    let fixed = template;
+    const changes: string[] = [];
+
+    // 修复多余的空格
+    const spaceFix = fixed.replace(/\{\{\s+([^}]+)\s+\}\}/g, '{{$1}}');
+    if (spaceFix !== fixed) {
+      changes.push('移除了变量中的多余空格');
+      fixed = spaceFix;
+    }
+
+    // 修复单个大括号
+    const bracketFix = fixed.replace(/\{([^{][^}]*[^}])\}/g, '{{$1}}');
+    if (bracketFix !== fixed) {
+      changes.push('修复了单个大括号为双大括号');
+      fixed = bracketFix;
+    }
+
+    // 修复空变量
+    const emptyFix = fixed.replace(/\{\{\s*\}\}/g, '{{variable_name}}');
+    if (emptyFix !== fixed) {
+      changes.push('为空变量添加了占位符名称');
+      fixed = emptyFix;
+    }
+
+    return { fixed, changes };
+  },
+
+  // 获取变量使用统计
+  getVariableStats: (template: string, availableVariables: string[]): {
+    total: number;
+    used: number;
+    unused: number;
+    invalid: number;
+    usageRate: number;
+    details: {
+      used: string[];
+      unused: string[];
+      invalid: string[];
+    };
+  } => {
+    const usedVariables = emailTemplateUtils.extractVariables(template);
+    const unusedVariables = availableVariables.filter(v => !usedVariables.includes(v));
+    const invalidVariables = usedVariables.filter(v => !availableVariables.includes(v));
+
+    const total = availableVariables.length;
+    const used = usedVariables.filter(v => availableVariables.includes(v)).length;
+    const unused = unusedVariables.length;
+    const invalid = invalidVariables.length;
+    const usageRate = total > 0 ? Math.round((used / total) * 100) : 0;
+
+    return {
+      total,
+      used,
+      unused,
+      invalid,
+      usageRate,
+      details: {
+        used: usedVariables.filter(v => availableVariables.includes(v)),
+        unused: unusedVariables,
+        invalid: invalidVariables
+      }
+    };
   }
 };

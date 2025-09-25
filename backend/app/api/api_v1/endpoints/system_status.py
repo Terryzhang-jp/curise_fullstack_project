@@ -20,6 +20,90 @@ from app.models.models import (
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+# 表配置字典 - 避免硬编码
+TABLE_CONFIGS = {
+    "users": {
+        "name": "用户管理",
+        "display_name": "用户管理",
+        "model": User,
+        "icon": "👥",
+        "description": "系统用户账户",
+        "priority": 1
+    },
+    "countries": {
+        "name": "countries",
+        "display_name": "国家数据",
+        "model": Country,
+        "icon": "🌍",
+        "description": "国家和地区信息",
+        "priority": 2
+    },
+    "ports": {
+        "name": "ports",
+        "display_name": "港口数据",
+        "model": Port,
+        "icon": "🚢",
+        "description": "港口和码头信息",
+        "priority": 3
+    },
+    "companies": {
+        "name": "companies",
+        "display_name": "公司数据",
+        "model": Company,
+        "icon": "🏢",
+        "description": "邮轮公司信息",
+        "priority": 3
+    },
+    "ships": {
+        "name": "ships",
+        "display_name": "船舶数据",
+        "model": Ship,
+        "icon": "⛵",
+        "description": "邮轮船舶信息",
+        "priority": 4
+    },
+    "categories": {
+        "name": "categories",
+        "display_name": "分类数据",
+        "model": Category,
+        "icon": "📂",
+        "description": "产品分类信息",
+        "priority": 2
+    },
+    "suppliers": {
+        "name": "suppliers",
+        "display_name": "供应商数据",
+        "model": Supplier,
+        "icon": "🏪",
+        "description": "供应商信息",
+        "priority": 3
+    },
+    "products": {
+        "name": "products",
+        "display_name": "产品数据",
+        "model": Product,
+        "icon": "📦",
+        "description": "产品和商品信息",
+        "priority": 4
+    },
+    "orders": {
+        "name": "orders",
+        "display_name": "订单数据",
+        "model": Order,
+        "icon": "📋",
+        "description": "采购订单信息",
+        "priority": 5
+    },
+    "cruise_orders": {
+        "name": "cruise_orders",
+        "display_name": "邮轮订单",
+        "model": CruiseOrder,
+        "icon": "🛳️",
+        "description": "邮轮专用订单",
+        "priority": 5
+    }
+}
+
 @router.get("/system-status")
 async def get_system_status(
     db: Session = Depends(get_db),
@@ -28,89 +112,17 @@ async def get_system_status(
     """获取系统所有表的数据状态"""
     
     try:
-        # 定义所有表的配置
-        table_configs = [
-            {
-                "name": "用户管理",
-                "table": "users", 
-                "model": User,
-                "icon": "👥",
-                "description": "系统用户账户",
-                "priority": 1
-            },
-            {
-                "name": "国家数据",
-                "table": "countries",
-                "model": Country, 
-                "icon": "🌍",
-                "description": "国家和地区信息",
-                "priority": 2
-            },
-            {
-                "name": "港口数据", 
-                "table": "ports",
-                "model": Port,
-                "icon": "🚢",
-                "description": "港口和码头信息",
-                "priority": 3
-            },
-            {
-                "name": "公司数据",
-                "table": "companies", 
-                "model": Company,
-                "icon": "🏢",
-                "description": "邮轮公司信息",
-                "priority": 3
-            },
-            {
-                "name": "船舶数据",
-                "table": "ships",
-                "model": Ship,
-                "icon": "⛵",
-                "description": "邮轮船舶信息", 
-                "priority": 4
-            },
-            {
-                "name": "产品类别",
-                "table": "categories",
-                "model": Category,
-                "icon": "📂",
-                "description": "产品分类信息",
-                "priority": 2
-            },
-            {
-                "name": "供应商数据",
-                "table": "suppliers",
-                "model": Supplier,
-                "icon": "🏪",
-                "description": "供应商信息",
-                "priority": 3
-            },
-            {
-                "name": "产品数据",
-                "table": "products", 
-                "model": Product,
-                "icon": "📦",
-                "description": "产品和商品信息",
-                "priority": 4
-            },
-            {
-                "name": "订单数据",
-                "table": "orders",
-                "model": Order,
-                "icon": "📋",
-                "description": "采购订单信息",
-                "priority": 5
-            },
-            {
-                "name": "邮轮订单",
-                "table": "cruise_orders", 
-                "model": CruiseOrder,
-                "icon": "🛳️",
-                "description": "邮轮专用订单",
-                "priority": 5
-            }
-        ]
+        # 使用统一的表配置
+        table_configs = []
+        for table_name, config in TABLE_CONFIGS.items():
+            table_configs.append({
+                "name": config["display_name"],
+                "table": table_name,
+                "model": config["model"],
+                "icon": config["icon"],
+                "description": config["description"],
+                "priority": config["priority"]
+            })
         
         # 获取每个表的记录数
         table_status = []
@@ -365,11 +377,11 @@ async def get_table_templates(
             "name": "港口数据",
             "icon": "🚢",
             "description": "港口和码头信息",
-            "columns": ["name", "code", "country_name", "location", "status"],
-            "required_columns": ["name", "country_name"],
+            "columns": ["name", "code", "country_id", "location", "status"],
+            "required_columns": ["name", "country_id"],
             "example_data": [
-                {"name": "上海港", "code": "CNSHA", "country_name": "中国", "location": "上海市", "status": "true"},
-                {"name": "横滨港", "code": "JPYOK", "country_name": "日本", "location": "横滨市", "status": "true"}
+                {"name": "上海港", "code": "CNSHA", "country_id": "1", "location": "上海市", "status": "true"},
+                {"name": "横滨港", "code": "JPYOK", "country_id": "2", "location": "横滨市", "status": "true"}
             ],
             "dependencies": ["countries"],
             "priority": 2
@@ -379,10 +391,10 @@ async def get_table_templates(
             "name": "公司数据",
             "icon": "🏢",
             "description": "邮轮公司信息",
-            "columns": ["name", "country_name", "contact", "email", "phone", "status"],
-            "required_columns": ["name", "country_name"],
+            "columns": ["name", "country_id", "contact", "email", "phone", "status"],
+            "required_columns": ["name", "country_id"],
             "example_data": [
-                {"name": "皇家加勒比", "country_name": "美国", "contact": "John Smith", "email": "contact@rccl.com", "phone": "+1-123-456-7890", "status": "true"}
+                {"name": "皇家加勒比", "country_id": "1", "contact": "John Smith", "email": "contact@rccl.com", "phone": "+1-123-456-7890", "status": "true"}
             ],
             "dependencies": ["countries"],
             "priority": 2
@@ -392,10 +404,10 @@ async def get_table_templates(
             "name": "供应商数据",
             "icon": "🏪",
             "description": "供应商信息",
-            "columns": ["name", "country_name", "contact", "email", "phone", "status"],
-            "required_columns": ["name", "country_name"],
+            "columns": ["name", "country_id", "contact", "email", "phone", "status"],
+            "required_columns": ["name", "country_id"],
             "example_data": [
-                {"name": "ABC食品供应商", "country_name": "中国", "contact": "张三", "email": "zhang@abc.com", "phone": "+86-138-0000-0000", "status": "true"}
+                {"name": "ABC食品供应商", "country_id": "1", "contact": "张三", "email": "zhang@abc.com", "phone": "+86-138-0000-0000", "status": "true"}
             ],
             "dependencies": ["countries"],
             "priority": 2
@@ -405,10 +417,10 @@ async def get_table_templates(
             "name": "船舶数据",
             "icon": "⛵",
             "description": "邮轮船舶信息",
-            "columns": ["name", "company_name", "ship_type", "capacity", "status"],
-            "required_columns": ["name", "company_name", "capacity"],
+            "columns": ["name", "company_id", "ship_type", "capacity", "status"],
+            "required_columns": ["name", "company_id", "capacity"],
             "example_data": [
-                {"name": "海洋魅力号", "company_name": "皇家加勒比", "ship_type": "大型邮轮", "capacity": "3000", "status": "true"}
+                {"name": "海洋魅力号", "company_id": "1", "ship_type": "大型邮轮", "capacity": "3000", "status": "true"}
             ],
             "dependencies": ["companies"],
             "priority": 3
@@ -418,11 +430,11 @@ async def get_table_templates(
             "name": "产品数据", 
             "icon": "📦",
             "description": "产品和商品信息",
-            "columns": ["product_name_en", "product_name_jp", "code", "country_name", "category_name", "supplier_name", "port_name", "unit", "price", "currency", "unit_size", "pack_size", "brand", "country_of_origin", "effective_from", "effective_to"],
-            "required_columns": ["product_name_en", "country_name", "category_name", "effective_from"],
+            "columns": ["product_name_en", "product_name_jp", "code", "country_id", "category_id", "supplier_id", "port_id", "unit", "price", "currency", "unit_size", "pack_size", "brand", "country_of_origin", "effective_from", "effective_to"],
+            "required_columns": ["product_name_en", "country_id", "category_id"],
             "example_data": [
-                {"product_name_en": "Apple Juice", "product_name_jp": "アップルジュース", "code": "JUICE001", "country_name": "中国", "category_name": "饮料", "supplier_name": "ABC食品供应商", "port_name": "上海港", "unit": "瓶", "price": "5.50", "currency": "CNY", "unit_size": "500ml", "pack_size": "24", "brand": "ABC", "country_of_origin": "中国", "effective_from": "2025-01-01", "effective_to": "2025-06-01"},
-                {"product_name_en": "Orange Juice", "product_name_jp": "オレンジジュース", "code": "JUICE002", "country_name": "日本", "category_name": "饮料", "supplier_name": "BAC食品供应公司", "port_name": "神户港", "unit": "瓶", "price": "6.00", "currency": "JPY", "unit_size": "500ml", "pack_size": "12", "brand": "XYZ", "country_of_origin": "日本", "effective_from": "2025-02-01", "effective_to": ""}
+                {"product_name_en": "Apple Juice", "product_name_jp": "アップルジュース", "code": "JUICE001", "country_id": "1", "category_id": "1", "supplier_id": "1", "port_id": "1", "unit": "瓶", "price": "5.50", "currency": "CNY", "unit_size": "500ml", "pack_size": "24", "brand": "ABC", "country_of_origin": "中国", "effective_from": "2025-01-01", "effective_to": "2025-06-01"},
+                {"product_name_en": "Orange Juice", "product_name_jp": "オレンジジュース", "code": "JUICE002", "country_id": "2", "category_id": "1", "supplier_id": "2", "port_id": "2", "unit": "瓶", "price": "6.00", "currency": "JPY", "unit_size": "500ml", "pack_size": "12", "brand": "XYZ", "country_of_origin": "日本", "effective_from": "2025-02-01", "effective_to": ""}
             ],
             "dependencies": ["countries", "categories", "suppliers", "ports"],
             "priority": 4
@@ -793,3 +805,121 @@ def calculate_overall_quality_score(analysis_results: List[Dict]) -> int:
         return 0
 
     return round(sum(valid_scores) / len(valid_scores))
+
+@router.get("/table-info/{table_name}")
+async def get_table_info(
+    table_name: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """获取指定表的详细信息，包括列信息和数据统计"""
+    
+    try:
+        # 检查表名是否有效
+        if table_name not in TABLE_CONFIGS:
+            raise HTTPException(status_code=404, detail=f"表 {table_name} 不存在")
+        
+        config = TABLE_CONFIGS[table_name]
+        model = config["model"]
+        
+        # 获取表的基本信息
+        inspector = inspect(db.bind)
+        
+        # 检查表是否存在于数据库中
+        if table_name not in inspector.get_table_names():
+            raise HTTPException(status_code=404, detail=f"数据库中不存在表 {table_name}")
+        
+        # 获取列信息
+        columns = inspector.get_columns(table_name)
+        column_info = []
+        
+        for col in columns:
+            col_type = str(col['type'])
+            # 简化类型名称
+            if 'VARCHAR' in col_type:
+                col_type = 'String'
+            elif 'INTEGER' in col_type:
+                col_type = 'Integer'
+            elif 'BOOLEAN' in col_type:
+                col_type = 'Boolean'
+            elif 'TIMESTAMP' in col_type or 'DATETIME' in col_type:
+                col_type = 'DateTime'
+            elif 'NUMERIC' in col_type or 'DECIMAL' in col_type:
+                col_type = 'Decimal'
+            elif 'TEXT' in col_type:
+                col_type = 'Text'
+            elif 'JSON' in col_type:
+                col_type = 'JSON'
+                
+            column_info.append({
+                "name": col['name'],
+                "type": col_type,
+                "nullable": col.get('nullable', True),
+                "primary_key": col.get('primary_key', False),
+                "foreign_key": any(fk for fk in inspector.get_foreign_keys(table_name) 
+                                  if col['name'] in fk.get('constrained_columns', []))
+            })
+        
+        # 获取行数
+        row_count = db.query(model).count()
+        
+        # 获取外键关系
+        foreign_keys = inspector.get_foreign_keys(table_name)
+        fk_info = []
+        for fk in foreign_keys:
+            fk_info.append({
+                "column": fk['constrained_columns'][0] if fk['constrained_columns'] else None,
+                "referenced_table": fk['referred_table'],
+                "referenced_column": fk['referred_columns'][0] if fk['referred_columns'] else None
+            })
+        
+        # 获取索引信息
+        indexes = inspector.get_indexes(table_name)
+        index_info = []
+        for idx in indexes:
+            index_info.append({
+                "name": idx['name'],
+                "columns": idx['column_names'],
+                "unique": idx.get('unique', False)
+            })
+        
+        # 获取最近的数据更新时间（如果有created_at或updated_at字段）
+        latest_update = None
+        if hasattr(model, 'updated_at'):
+            latest_record = db.query(model).order_by(model.updated_at.desc()).first()
+            if latest_record and latest_record.updated_at:
+                latest_update = latest_record.updated_at.isoformat()
+        elif hasattr(model, 'created_at'):
+            latest_record = db.query(model).order_by(model.created_at.desc()).first()
+            if latest_record and latest_record.created_at:
+                latest_update = latest_record.created_at.isoformat()
+        
+        # 构建响应
+        response = {
+            "database": {
+                "connected": True,
+                "tables": [{
+                    "name": table_name,
+                    "display_name": config["display_name"],
+                    "description": config["description"],
+                    "icon": config["icon"],
+                    "row_count": row_count,
+                    "columns": [col['name'] for col in column_info],
+                    "column_count": len(column_info),
+                    "accessible": True,
+                    "status": "active" if row_count > 0 else "empty",
+                    "column_details": column_info,
+                    "foreign_keys": fk_info,
+                    "indexes": index_info,
+                    "latest_update": latest_update
+                }]
+            }
+        }
+        
+        return response
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取表 {table_name} 信息时出错: {e}")
+        raise HTTPException(status_code=500, detail=f"获取表信息失败: {str(e)}")

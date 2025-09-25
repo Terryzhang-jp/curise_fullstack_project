@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Upload, FileText, AlertCircle } from 'lucide-react';
-import { cruiseOrdersApi, CruiseOrderUploadResponse } from '@/lib/api/cruise-orders';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Upload, FileText, AlertCircle, MapPin, Globe } from 'lucide-react';
+import { cruiseOrdersApi, CruiseOrderUploadResponse, Country, Port } from '@/lib/api/cruise-orders';
 import { toast } from 'sonner';
 
 interface CruiseOrderUploadProps {
@@ -14,6 +16,56 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+
+  // 地理位置选择状态
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [ports, setPorts] = useState<Port[]>([]);
+  const [selectedCountryId, setSelectedCountryId] = useState<number | null>(null);
+  const [selectedPortId, setSelectedPortId] = useState<number | null>(null);
+  const [isLoadingCountries, setIsLoadingCountries] = useState(false);
+  const [isLoadingPorts, setIsLoadingPorts] = useState(false);
+
+  // 加载国家列表
+  useEffect(() => {
+    const loadCountries = async () => {
+      setIsLoadingCountries(true);
+      try {
+        const countriesData = await cruiseOrdersApi.getCountries();
+        setCountries(countriesData);
+      } catch (error) {
+        console.error('加载国家列表失败:', error);
+        toast.error('加载国家列表失败');
+      } finally {
+        setIsLoadingCountries(false);
+      }
+    };
+
+    loadCountries();
+  }, []);
+
+  // 当选择国家时，加载对应的港口列表
+  useEffect(() => {
+    if (selectedCountryId) {
+      const loadPorts = async () => {
+        setIsLoadingPorts(true);
+        try {
+          const portsData = await cruiseOrdersApi.getPorts(selectedCountryId);
+          setPorts(portsData);
+          setSelectedPortId(null); // 重置港口选择
+        } catch (error) {
+          console.error('加载港口列表失败:', error);
+          toast.error('加载港口列表失败');
+        } finally {
+          setIsLoadingPorts(false);
+        }
+      };
+
+      loadPorts();
+    } else {
+      setPorts([]);
+      setSelectedPortId(null);
+    }
+  }, [selectedCountryId]);
 
   const handleFileSelect = (selectedFile: File) => {
     if (!selectedFile.name.endsWith('.xlsx') && !selectedFile.name.endsWith('.xls')) {
@@ -55,11 +107,21 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
       return;
     }
 
-    console.log('开始上传文件:', file.name);
+    if (!selectedCountryId) {
+      toast.error('请选择目的地国家');
+      return;
+    }
+
+    if (!selectedPortId) {
+      toast.error('请选择目的地港口');
+      return;
+    }
+
+    console.log('开始上传文件:', file.name, '国家ID:', selectedCountryId, '港口ID:', selectedPortId);
     setIsUploading(true);
     try {
       console.log('调用API上传文件...');
-      const result = await cruiseOrdersApi.uploadFile(file);
+      const result = await cruiseOrdersApi.uploadFile(file, selectedCountryId, selectedPortId);
       console.log('上传成功:', result);
       toast.success(`成功解析 ${result.total_orders} 个订单，${result.total_products} 个产品`);
       onUploadComplete(result);
@@ -74,6 +136,8 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
 
   const handleReset = () => {
     setFile(null);
+    setSelectedCountryId(null);
+    setSelectedPortId(null);
   };
 
   return (
@@ -81,8 +145,65 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
       <div className="text-center">
         <h2 className="text-xl font-semibold mb-2">上传邮轮订单文件</h2>
         <p className="text-gray-600">
-          支持Excel格式 (.xlsx, .xls)，文件应包含订单头部信息和产品明细
+          请先选择目的地国家和港口，然后上传Excel格式的订单文件
         </p>
+      </div>
+
+      {/* 地理位置选择区域 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg border">
+        <div className="space-y-2">
+          <Label htmlFor="country-select" className="flex items-center gap-2">
+            <Globe className="h-4 w-4" />
+            目的地国家 <span className="text-red-500">*</span>
+          </Label>
+          <Select
+            value={selectedCountryId?.toString() || ''}
+            onValueChange={(value) => setSelectedCountryId(value ? parseInt(value) : null)}
+            disabled={isLoadingCountries}
+          >
+            <SelectTrigger id="country-select">
+              <SelectValue placeholder={isLoadingCountries ? "加载中..." : "选择国家"} />
+            </SelectTrigger>
+            <SelectContent>
+              {countries.map((country) => (
+                <SelectItem key={country.id} value={country.id.toString()}>
+                  {country.name} ({country.code})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="port-select" className="flex items-center gap-2">
+            <MapPin className="h-4 w-4" />
+            目的地港口 <span className="text-red-500">*</span>
+          </Label>
+          <Select
+            value={selectedPortId?.toString() || ''}
+            onValueChange={(value) => setSelectedPortId(value ? parseInt(value) : null)}
+            disabled={!selectedCountryId || isLoadingPorts}
+          >
+            <SelectTrigger id="port-select">
+              <SelectValue
+                placeholder={
+                  !selectedCountryId
+                    ? "请先选择国家"
+                    : isLoadingPorts
+                      ? "加载中..."
+                      : "选择港口"
+                }
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {ports.map((port) => (
+                <SelectItem key={port.id} value={port.id.toString()}>
+                  {port.name} {port.code && `(${port.code})`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* 文件上传区域 */}
@@ -166,7 +287,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
       <div className="flex justify-end space-x-3">
         <Button
           onClick={handleUpload}
-          disabled={!file || isUploading}
+          disabled={!file || !selectedCountryId || !selectedPortId || isUploading}
           className="px-8"
         >
           {isUploading ? (

@@ -1,6 +1,24 @@
 import axiosInstance from './axios';
 import { API_ENDPOINTS } from './endpoints';
 
+// 国家和港口相关接口
+export interface Country {
+  id: number;
+  name: string;
+  code: string;
+  status: boolean;
+}
+
+export interface Port {
+  id: number;
+  name: string;
+  code?: string;
+  country_id: number;
+  location?: string;
+  status: boolean;
+  country?: Country;
+}
+
 export interface CruiseOrderProduct {
   product_id?: string;
   product_name: string;
@@ -100,11 +118,26 @@ export interface CruiseOrderMatchResponse {
 }
 
 export const cruiseOrdersApi = {
+  // 获取国家列表
+  getCountries: async (): Promise<Country[]> => {
+    const response = await axiosInstance.get('/countries/');
+    return response.data;
+  },
+
+  // 获取港口列表（可按国家过滤）
+  getPorts: async (countryId?: number): Promise<Port[]> => {
+    const params = countryId ? { country_id: countryId } : {};
+    const response = await axiosInstance.get('/ports/', { params });
+    return response.data;
+  },
+
   // 上传邮轮订单文件
-  uploadFile: async (file: File): Promise<CruiseOrderUploadResponse> => {
+  uploadFile: async (file: File, countryId: number, portId: number): Promise<CruiseOrderUploadResponse> => {
     const formData = new FormData();
     formData.append('file', file);
-    
+    formData.append('country_id', countryId.toString());
+    formData.append('port_id', portId.toString());
+
     const response = await axiosInstance.post(`${API_ENDPOINTS.CRUISE_ORDERS}/upload`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',

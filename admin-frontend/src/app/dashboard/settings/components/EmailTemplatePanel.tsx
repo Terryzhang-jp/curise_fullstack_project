@@ -37,6 +37,8 @@ import {
   TEMPLATE_VARIABLES 
 } from '../types/email-template';
 import { emailTemplatesApi, emailTemplateUtils } from '@/lib/api/email-templates';
+import EnhancedTemplateEditor from './EnhancedTemplateEditor';
+import TemplateGuide from './TemplateGuide';
 
 interface EmailTemplatePanelProps {
   refreshTrigger?: number;
@@ -49,6 +51,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showPreviewDialog, setShowPreviewDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [useEnhancedEditor, setUseEnhancedEditor] = useState(true);
   const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null);
   const [previewContent, setPreviewContent] = useState<{ subject: string; content: string } | null>(null);
   
@@ -98,8 +101,9 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
   };
 
   // 创建模板
-  const handleCreate = async () => {
-    const validation = emailTemplateUtils.validateTemplate(formData);
+  const handleCreate = async (templateData?: EmailTemplateCreate) => {
+    const dataToValidate = templateData || formData;
+    const validation = emailTemplateUtils.validateTemplate(dataToValidate);
     if (!validation.valid) {
       toast.error(validation.errors[0]);
       return;
@@ -107,7 +111,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
 
     setIsSubmitting(true);
     try {
-      await emailTemplatesApi.createTemplate(formData);
+      await emailTemplatesApi.createTemplate(dataToValidate);
       toast.success('邮件模板创建成功');
       setShowCreateDialog(false);
       resetForm();
@@ -121,10 +125,11 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
   };
 
   // 更新模板
-  const handleUpdate = async () => {
+  const handleUpdate = async (templateData?: EmailTemplateUpdate) => {
     if (!selectedTemplate) return;
 
-    const validation = emailTemplateUtils.validateTemplate(formData);
+    const dataToValidate = templateData || formData;
+    const validation = emailTemplateUtils.validateTemplate(dataToValidate);
     if (!validation.valid) {
       toast.error(validation.errors[0]);
       return;
@@ -132,7 +137,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
 
     setIsSubmitting(true);
     try {
-      await emailTemplatesApi.updateTemplate(selectedTemplate.id, formData);
+      await emailTemplatesApi.updateTemplate(selectedTemplate.id, dataToValidate);
       toast.success('邮件模板更新成功');
       setShowEditDialog(false);
       resetForm();
@@ -218,10 +223,29 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={() => setShowCreateDialog(true)} className="flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            新建模板
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button onClick={() => setShowCreateDialog(true)} className="flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              新建模板
+            </Button>
+            <TemplateGuide
+              onTemplateSelect={(templateType, content) => {
+                setFormData(prev => ({ ...prev, content }));
+                setSelectedTemplateType(templateType);
+                setShowCreateDialog(true);
+              }}
+            />
+            <div className="flex items-center gap-2 ml-auto">
+              <span className="text-sm text-gray-600">编辑器模式：</span>
+              <Button
+                variant={useEnhancedEditor ? "default" : "outline"}
+                size="sm"
+                onClick={() => setUseEnhancedEditor(!useEnhancedEditor)}
+              >
+                {useEnhancedEditor ? "增强版" : "经典版"}
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -333,8 +357,32 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
         </CardContent>
       </Card>
 
-      {/* 创建模板对话框 */}
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+      {/* 增强版模板编辑器 */}
+      {useEnhancedEditor && (
+        <>
+          <EnhancedTemplateEditor
+            isOpen={showCreateDialog}
+            onClose={() => setShowCreateDialog(false)}
+            mode="create"
+            initialData={formData}
+            onSave={handleCreate}
+            isSubmitting={isSubmitting}
+          />
+
+          <EnhancedTemplateEditor
+            isOpen={showEditDialog}
+            onClose={() => setShowEditDialog(false)}
+            mode="edit"
+            initialData={formData}
+            onSave={handleUpdate}
+            isSubmitting={isSubmitting}
+          />
+        </>
+      )}
+
+      {/* 经典版创建模板对话框 */}
+      {!useEnhancedEditor && (
+        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>新建邮件模板</DialogTitle>
@@ -432,9 +480,11 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      )}
 
-      {/* 编辑模板对话框 */}
-      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+      {/* 经典版编辑模板对话框 */}
+      {!useEnhancedEditor && (
+        <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>编辑邮件模板</DialogTitle>
@@ -506,6 +556,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      )}
 
       {/* 预览模板对话框 */}
       <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>

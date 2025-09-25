@@ -24,6 +24,7 @@ interface ProductSupplierAssignment {
   unitPrice: number;
   totalPrice: number;
   currency: string;
+  originalPoNumber?: string; // 🔧 添加原始PO编号字段
 }
 
 export default function CruiseOrdersPage() {
@@ -77,8 +78,8 @@ export default function CruiseOrdersPage() {
   const currentStepIndex = steps.findIndex(step => step.key === currentStep);
 
   return (
-    <div className="p-6">
-      <div className="mb-8">
+    <div className="p-6 min-h-screen flex flex-col">
+      <div className="mb-8 flex-shrink-0">
         <h1 className="text-3xl font-bold">邮轮订单导入</h1>
         <p className="text-gray-600 mt-2">
           上传邮轮订单Excel文件，系统会自动解析订单和产品信息
@@ -86,7 +87,7 @@ export default function CruiseOrdersPage() {
       </div>
 
       {/* 步骤指示器 */}
-      <div className="mb-8">
+      <div className="mb-8 flex-shrink-0">
         <div className="flex items-center justify-between">
           {steps.map((step, index) => {
             const Icon = step.icon;
@@ -122,7 +123,10 @@ export default function CruiseOrdersPage() {
       </div>
 
       {/* 步骤内容 */}
-      <div className="bg-white rounded-lg shadow-sm border p-6">
+      <div className={`flex-1 bg-white rounded-lg shadow-sm border flex flex-col ${
+        currentStep === 'email-preparation' ? 'min-h-[600px]' : 'overflow-auto'
+      }`}>
+        <div className={currentStep === 'email-preparation' ? 'flex-1 flex flex-col' : 'p-6'}>
         {currentStep === 'upload' && (
           <CruiseOrderUpload onUploadComplete={handleUploadComplete} />
         )}
@@ -178,6 +182,7 @@ export default function CruiseOrdersPage() {
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

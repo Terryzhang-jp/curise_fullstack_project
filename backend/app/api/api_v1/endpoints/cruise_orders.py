@@ -1,5 +1,5 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks, Form
 from sqlalchemy.orm import Session
 import os
 import shutil
@@ -20,7 +20,7 @@ from app.schemas.cruise_order import (
 )
 from app.services.cruise_excel_parser import CruiseExcelParser
 from app.services.cruise_product_matcher import CruiseProductMatcher
-from app.models.models import Order as OrderModel, OrderItem as OrderItemModel, Product as ProductModel, Supplier, Ship, Port
+from app.models.models import Order as OrderModel, OrderItem as OrderItemModel, Product as ProductModel, Supplier, Ship, Port, Country
 from app.schemas.order import OrderCreate
 
 router = APIRouter()
@@ -34,12 +34,30 @@ _temp_storage = {}
 async def upload_cruise_order_file(
     *,
     db: Session = Depends(deps.get_db),
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    country_id: int = Form(...),
+    port_id: int = Form(...)
 ):
     """
     上传邮轮订单Excel文件并解析
     """
     try:
+        logger.info(f"开始上传邮轮订单文件: {file.filename}, 国家ID: {country_id}, 港口ID: {port_id}")
+
+        # 验证国家和港口是否存在
+        country = db.query(Country).filter(Country.id == country_id).first()
+        if not country:
+            raise HTTPException(status_code=400, detail=f"国家ID {country_id} 不存在")
+
+        port = db.query(Port).filter(Port.id == port_id).first()
+        if not port:
+            raise HTTPException(status_code=400, detail=f"港口ID {port_id} 不存在")
+
+        # 验证港口是否属于指定国家
+        if port.country_id != country_id:
+            raise HTTPException(status_code=400, detail=f"港口 {port.name} 不属于国家 {country.name}")
+
+        logger.info(f"地理位置验证通过: {country.name} - {port.name}")
         logger.info(f"开始上传邮轮订单文件: {file.filename}")
         
         # 验证文件类型
@@ -71,11 +89,15 @@ async def upload_cruise_order_file(
             # 生成上传ID
             upload_id = int(datetime.now().timestamp() * 1000)
             
-            # 临时存储解析结果
+            # 临时存储解析结果，包含地理位置信息
             _temp_storage[upload_id] = {
                 'file_name': file.filename,
                 'orders': valid_orders,
                 'errors': errors,
+                'country_id': country_id,
+                'port_id': port_id,
+                'country_name': country.name,
+                'port_name': port.name,
                 'created_at': datetime.now()
             }
             
@@ -263,8 +285,21 @@ def match_cruise_order_products(
 
         logger.info(f"开始匹配 {len(all_products)} 个产品")
 
-        # 使用产品匹配器，传递送货时间信息
-        matcher = CruiseProductMatcher(db)
+        # 获取地理位置信息
+        upload_data = _temp_storage[upload_id]
+        country_id = upload_data.get('country_id')
+        port_id = upload_data.get('port_id')
+
+        if not country_id or not port_id:
+            raise HTTPException(
+                status_code=400,
+                detail="缺少地理位置信息，请重新上传文件"
+            )
+
+        logger.info(f"使用地理位置过滤: 国家ID={country_id}, 港口ID={port_id}")
+
+        # 使用产品匹配器，传递地理位置信息
+        matcher = CruiseProductMatcher(db, country_id, port_id)
         match_results = []
 
         # 逐个匹配产品，传递对应的送货时间

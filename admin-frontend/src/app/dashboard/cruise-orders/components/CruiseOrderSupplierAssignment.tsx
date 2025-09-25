@@ -17,11 +17,12 @@ import {
   Mail,
   Phone
 } from 'lucide-react';
-import { 
-  CruiseOrderUploadResponse, 
+import {
+  CruiseOrderUploadResponse,
   CruiseOrderMatchResponse,
   ProductMatchResult,
-  cruiseOrdersApi 
+  CruiseOrderHeader,
+  cruiseOrdersApi
 } from '@/lib/api/cruise-orders';
 import { toast } from 'sonner';
 import axiosInstance from '@/lib/api/axios';
@@ -69,7 +70,11 @@ interface ProductSupplierAssignment {
   deliveryDate?: string;
   shipCode?: string;
   voyageNumber?: string;
-  poNumber?: string;
+  originalPoNumber?: string;
+  // 🔧 添加包装规格字段
+  packSize?: string;
+  // 🔧 添加单位字段
+  unit?: string;
 }
 
 export function CruiseOrderSupplierAssignment({ 
@@ -226,32 +231,57 @@ export function CruiseOrderSupplierAssignment({
     }));
   };
 
+  // 🔧 新增：创建产品ID到订单的映射表
+  const createProductToOrderMapping = (uploadData: CruiseOrderUploadResponse) => {
+    const mapping = new Map<string, CruiseOrderHeader>();
+
+    uploadData.orders.forEach(order => {
+      order.products.forEach(product => {
+        if (product.product_id) {
+          mapping.set(product.product_id, order);
+        }
+      });
+    });
+
+    return mapping;
+  };
+
   const handleNext = () => {
     // 收集所有选中的产品分配
     const finalAssignments: ProductSupplierAssignment[] = [];
 
+    // 🔧 创建产品到订单的映射
+    const productToOrderMap = createProductToOrderMapping(uploadData);
+
     supplierGroups.forEach(group => {
       group.products.forEach(product => {
         if (product.selected) {
-          // 从uploadData中获取订单信息
-          const orderInfo = uploadData.orders[0]; // 假设所有产品来自同一个订单
+          // 🔧 修复：根据产品ID找到对应的原始订单
+          const originOrder = productToOrderMap.get(product.matchResult.cruise_product.product_id || '');
+
+          // 🔧 使用默认订单作为兜底（如果映射失败）
+          const orderInfo = originOrder || uploadData.orders[0];
 
           finalAssignments.push({
             productIndex: product.productIndex,
             supplierId: group.id,
             supplierName: group.name,
-            productCode: product.matchResult.cruise_product.item_code || '',
+            productCode: product.matchResult.matched_product?.code || product.matchResult.cruise_product.item_code || '', // 🔧 优先使用数据库产品代码
             productName: product.matchResult.cruise_product.product_name,
             productNameJp: product.matchResult.matched_product?.product_name_jp || '', // 🔧 添加日语名称
             quantity: product.editableQuantity,
             unitPrice: product.editablePrice,
             totalPrice: product.editablePrice * product.editableQuantity,
             currency: product.currency,
-            // 添加订单级别信息
+            // 🔧 使用正确的原始订单信息
             deliveryDate: orderInfo?.delivery_date,
             shipCode: orderInfo?.ship_code,
-            voyageNumber: orderInfo?.ship_code || 'ML-1017', // 使用ship_code作为voyage_number
-            poNumber: orderInfo?.po_number
+            voyageNumber: orderInfo?.ship_code || 'ML-1017',
+            originalPoNumber: orderInfo?.po_number || '', // 🔧 使用原始PO号
+            // 🔧 添加包装规格数据
+            packSize: product.matchResult.matched_product?.pack_size || '',
+            // 🔧 添加单位数据
+            unit: product.matchResult.matched_product?.unit || ''
           });
         }
       });

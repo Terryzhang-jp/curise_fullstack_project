@@ -50,6 +50,19 @@ const axiosV2Instance = axios.create({
   maxRedirects: API_CONFIG.MAX_REDIRECTS,
 });
 
+// 创建API v3的axios实例
+const v3BaseURL = `${finalBaseURL}/api/v3`;
+console.log("🔧 API v3 baseURL:", v3BaseURL);
+
+const axiosV3Instance = axios.create({
+  baseURL: v3BaseURL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+  timeout: API_CONFIG.TIMEOUT,
+  maxRedirects: API_CONFIG.MAX_REDIRECTS,
+});
+
 // API v1的请求拦截器函数
 const addV1AuthInterceptor = (instance: any) => {
   instance.interceptors.request.use(
@@ -131,6 +144,29 @@ const addResponseInterceptor = (instance: any) => {
   );
 };
 
+// API v3的请求拦截器函数（不添加额外前缀）
+const addV3AuthInterceptor = (instance: any) => {
+  instance.interceptors.request.use(
+    (config: any) => {
+      console.log("🔍 Axios V3拦截器 - 请求:", {
+        url: config.url,
+        baseURL: config.baseURL,
+        fullUrl: config.baseURL + config.url
+      });
+
+      // V3不需要添加额外的前缀，baseURL已经包含了/api/v3
+      
+      // 从store获取token
+      const token = getAuthToken();
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    },
+    (error: any) => Promise.reject(error)
+  );
+};
+
 // 为API v1实例添加拦截器
 addV1AuthInterceptor(axiosInstance);
 addResponseInterceptor(axiosInstance);
@@ -139,5 +175,9 @@ addResponseInterceptor(axiosInstance);
 addV2AuthInterceptor(axiosV2Instance);
 addResponseInterceptor(axiosV2Instance);
 
+// 为API v3实例添加拦截器
+addV3AuthInterceptor(axiosV3Instance);
+addResponseInterceptor(axiosV3Instance);
+
 export default axiosInstance;
-export { axiosV2Instance };
+export { axiosV2Instance, axiosV3Instance };

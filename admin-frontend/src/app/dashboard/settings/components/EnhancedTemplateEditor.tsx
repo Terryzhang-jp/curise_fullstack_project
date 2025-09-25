@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -61,9 +61,20 @@ export default function EnhancedTemplateEditor({
   // 新增状态：变量选择器折叠和预览对话框
   const [isVariableSelectorCollapsed, setIsVariableSelectorCollapsed] = useState(false);
   const [showPreviewDialog, setShowPreviewDialog] = useState(false);
-  
+
   const subjectEditorRef = useRef<HTMLTextAreaElement>(null);
   const contentEditorRef = useRef<HTMLTextAreaElement>(null);
+
+  // 监听initialData变化，更新formData（修复编辑模式数据加载问题）
+  useEffect(() => {
+    if (initialData) {
+      setFormData({
+        name: initialData.name || '',
+        subject: initialData.subject || '',
+        content: initialData.content || ''
+      });
+    }
+  }, [initialData]);
 
   // 重置表单
   const resetForm = useCallback(() => {

@@ -157,7 +157,7 @@ export default function EmailSendLock({
       </Card>
 
       {/* 邮件发送区域 */}
-      <div className={`transition-all duration-300 ${isLocked ? 'opacity-50 pointer-events-none' : ''}`}>
+      <div className="transition-all duration-300">
         {children}
       </div>
 

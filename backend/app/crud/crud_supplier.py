@@ -40,21 +40,28 @@ class CRUDSupplier(CRUDBase[Supplier, SupplierCreate, SupplierUpdate]):
         )
     
     def create(
-        self, db: Session, *, obj_in: SupplierCreate
+        self, db: Session, *, obj_in: Union[SupplierCreate, Dict[str, Any]]
     ) -> Supplier:
+        # 处理输入数据类型 - 支持字典和Pydantic对象
+        if isinstance(obj_in, dict):
+            create_data = obj_in.copy()  # 字典路径（DataImportService使用）
+        else:
+            create_data = obj_in.dict(exclude_unset=True)  # Pydantic路径（现有API使用）
+        
         db_obj = Supplier(
-            name=obj_in.name,
-            country_id=obj_in.country_id,
-            contact=obj_in.contact,
-            email=obj_in.email,
-            phone=obj_in.phone,
-            status=obj_in.status
+            name=create_data.get('name'),
+            country_id=create_data.get('country_id'),
+            contact=create_data.get('contact'),
+            email=create_data.get('email'),
+            phone=create_data.get('phone'),
+            status=create_data.get('status', True)
         )
         
         # 如果提供了类别ID列表，添加类别关联
-        if hasattr(obj_in, 'category_ids') and obj_in.category_ids:
+        category_ids = create_data.get('category_ids')
+        if category_ids:
             categories = db.query(Category).filter(
-                Category.id.in_(obj_in.category_ids)
+                Category.id.in_(category_ids)
             ).all()
             db_obj.categories = categories
             

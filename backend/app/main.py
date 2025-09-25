@@ -6,6 +6,7 @@ import logging
 from app.core.config import settings
 from app.api.api_v1.api import api_router
 from app.api.api_v2.api import api_router as api_v2_router
+from app.api.api_v3.api import api_router as api_v3_router
 from app.core.init_app import init_superadmin
 from app.db.session import SessionLocal
 
@@ -71,6 +72,7 @@ async def list_routes():
 # 注册 API 路由
 app.include_router(api_router, prefix=settings.API_V1_STR)
 app.include_router(api_v2_router, prefix="/api/v2")
+app.include_router(api_v3_router, prefix="/api/v3")
 
 @app.get("/")
 def read_root():

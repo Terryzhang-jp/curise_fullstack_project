@@ -158,13 +158,13 @@ def create_product(
                 product_data[date_field] = f"{product_data[date_field]}T00:00:00"
 
     if product_in.code:
-        product_obj = crud.product.get_by_code_and_country(
-            db, code=product_in.code, country_id=product_in.country_id
+        product_obj = crud.product.get_by_code_country_and_port(
+            db, code=product_in.code, country_id=product_in.country_id, port_id=product_in.port_id
         )
         if product_obj:
             raise HTTPException(
                 status_code=400,
-                detail="该国家已存在相同产品代码",
+                detail="该国家和港口已存在相同产品代码",
             )
 
     # 检查数据库唯一约束: country_id + product_name_en + port_id
@@ -224,6 +224,48 @@ def update_product(
             status_code=404,
             detail="产品不存在",
         )
+
+    # 检查产品代码重复（如果更新了代码、国家或港口）
+    if ("code" in product_data and product_data["code"]) or \
+       ("country_id" in product_data) or \
+       ("port_id" in product_data):
+
+        # 获取更新后的值
+        new_code = product_data.get("code", product_obj.code)
+        new_country_id = product_data.get("country_id", product_obj.country_id)
+        new_port_id = product_data.get("port_id", product_obj.port_id)
+
+        if new_code:
+            existing_product = crud.product.get_by_code_country_and_port(
+                db, code=new_code, country_id=new_country_id, port_id=new_port_id
+            )
+            # 如果找到了其他产品（不是当前产品），则报错
+            if existing_product and existing_product.id != product_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="该国家和港口已存在相同产品代码",
+                )
+
+    # 检查产品名称重复（如果更新了名称、国家或港口）
+    if ("product_name_en" in product_data) or \
+       ("country_id" in product_data) or \
+       ("port_id" in product_data):
+
+        # 获取更新后的值
+        new_name = product_data.get("product_name_en", product_obj.product_name_en)
+        new_country_id = product_data.get("country_id", product_obj.country_id)
+        new_port_id = product_data.get("port_id", product_obj.port_id)
+
+        existing_product = crud.product.get_by_unique_constraint(
+            db, country_id=new_country_id, product_name_en=new_name, port_id=new_port_id
+        )
+        # 如果找到了其他产品（不是当前产品），则报错
+        if existing_product and existing_product.id != product_id:
+            raise HTTPException(
+                status_code=400,
+                detail="该国家和港口已存在同名产品",
+            )
+
     return crud.product.update(db, db_obj=product_obj, obj_in=product_data)
 
 @router.get("/{product_id}", response_model=Product)

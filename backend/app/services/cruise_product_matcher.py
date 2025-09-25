@@ -12,9 +12,11 @@ logger = logging.getLogger(__name__)
 
 class CruiseProductMatcher:
     """邮轮订单产品匹配器"""
-    
-    def __init__(self, db: Session):
+
+    def __init__(self, db: Session, country_id: int = None, port_id: int = None):
         self.db = db
+        self.country_id = country_id
+        self.port_id = port_id
         self.logger = logging.getLogger(__name__)
     
     def match_products(self, cruise_products: List[CruiseOrderProduct], delivery_date: datetime = None) -> List[ProductMatchResult]:
@@ -30,10 +32,21 @@ class CruiseProductMatcher:
         """
         try:
             self.logger.info(f"开始匹配 {len(cruise_products)} 个产品，送货时间: {delivery_date}")
+            self.logger.info(f"地理位置过滤: 国家ID={self.country_id}, 港口ID={self.port_id}")
 
-            # 获取数据库中的所有产品
-            db_products = self.db.query(ProductModel).filter(ProductModel.status == True).all()
-            self.logger.info(f"数据库中有 {len(db_products)} 个活跃产品")
+            # 获取数据库中指定地理位置的产品
+            query = self.db.query(ProductModel).filter(ProductModel.status == True)
+
+            if self.country_id and self.port_id:
+                # 只匹配指定国家和港口的产品
+                query = query.filter(
+                    ProductModel.country_id == self.country_id,
+                    ProductModel.port_id == self.port_id
+                )
+                self.logger.info(f"应用地理位置过滤: 国家ID={self.country_id}, 港口ID={self.port_id}")
+
+            db_products = query.all()
+            self.logger.info(f"过滤后数据库中有 {len(db_products)} 个符合条件的产品")
 
             match_results = []
 
@@ -94,6 +107,10 @@ class CruiseProductMatcher:
                     "currency": best_match.currency,
                     "supplier_id": best_match.supplier_id,
                     "category_id": best_match.category_id,
+                    # 🔧 添加包装规格相关字段
+                    "pack_size": best_match.pack_size,
+                    "unit_size": best_match.unit_size,
+                    "unit": best_match.unit,
                 }
             
             result = ProductMatchResult(
@@ -119,104 +136,114 @@ class CruiseProductMatcher:
     
     def _calculate_match_score(self, cruise_product: CruiseOrderProduct, db_product: ProductModel, delivery_date: datetime = None) -> tuple[float, str, bool]:
         """
-        计算匹配分数
+        简化的匹配分数计算
+
+        只有两种情况：
+        1. 产品代码 + 国家 + 港口完全匹配 = 1.0分
+        2. 名称相似度 * 0.7 + 地理位置匹配 * 0.3
 
         Returns:
             tuple[float, str, bool]: (分数, 匹配原因, 时间验证结果)
         """
-        score = 0.0
-        reasons = []
-
-        # 🔍 DEBUG: 添加匹配过程日志
-        self.logger.info(f"🎯 开始计算匹配分数:")
+        self.logger.info(f"🎯 简化匹配算法:")
         self.logger.info(f"  邮轮产品: {cruise_product.product_name}")
         self.logger.info(f"  邮轮产品代码: {cruise_product.item_code}")
         self.logger.info(f"  数据库产品: {db_product.product_name_en}")
         self.logger.info(f"  数据库产品代码: {db_product.code}")
-        self.logger.info(f"  送货时间: {delivery_date}")
+        self.logger.info(f"  数据库产品国家: {db_product.country_id}, 港口: {db_product.port_id}")
 
-        # 1. Item Code完全匹配 (最高优先级)
-        if cruise_product.item_code and db_product.code:
-            code_match = cruise_product.item_code.upper() == db_product.code.upper()
-            self.logger.info(f"  🔍 代码匹配检查: '{cruise_product.item_code.upper()}' == '{db_product.code.upper()}' = {code_match}")
-            if code_match:
-                score = 1.0
-                reasons.append("产品代码完全匹配")
-                self.logger.info(f"  ✅ 代码完全匹配，分数: {score}")
+        # 情况1：产品代码 + 国家 + 港口完全匹配
+        if (cruise_product.item_code and db_product.code and
+            cruise_product.item_code.upper() == db_product.code.upper() and
+            db_product.country_id == self.country_id and
+            db_product.port_id == self.port_id):
 
-                # 代码匹配后，进行时间验证
-                if delivery_date:
-                    time_valid = self._is_time_range_valid(db_product, delivery_date)
-                    self.logger.info(f"  ⏰ 时间验证结果: {time_valid}")
-                    if time_valid:
-                        reasons.append("送货时间在有效期内")
-                    else:
-                        reasons.append("送货时间超出有效期范围")
-                    return score, "; ".join(reasons), time_valid
+            score = 1.0
+            reasons = ["产品代码+国家+港口完全匹配"]
+            self.logger.info(f"  ✅ 完全匹配，分数: {score}")
+
+            # 进行时间验证
+            time_valid = True
+            if delivery_date:
+                time_valid = self._is_time_range_valid(db_product, delivery_date)
+                if time_valid:
+                    reasons.append("送货时间在有效期内")
                 else:
-                    # 没有送货时间，跳过时间验证
-                    return score, "; ".join(reasons), True
+                    reasons.append("送货时间超出有效期范围")
+
+            return score, "; ".join(reasons), time_valid
         
-        # 2. 产品名称相似度匹配
-        name_scores = []
-        
+        # 情况2：名称相似度 * 0.7 + 地理位置匹配 * 0.3
+        else:
+            reasons = []
+
+            # 计算名称相似度
+            name_similarity = self._calculate_name_similarity(cruise_product.product_name, db_product)
+            self.logger.info(f"  📝 名称相似度: {name_similarity:.3f}")
+
+            # 计算地理位置匹配分数
+            geo_score = self._calculate_geo_match_score(db_product)
+            self.logger.info(f"  🌍 地理位置匹配: {geo_score:.3f}")
+
+            # 最终分数 = 名称相似度 * 0.7 + 地理位置 * 0.3
+            final_score = name_similarity * 0.7 + geo_score * 0.3
+
+            # 添加匹配原因
+            if name_similarity > 0.5:
+                reasons.append(f"名称相似度 ({name_similarity:.2f})")
+            if geo_score > 0:
+                reasons.append(f"地理位置匹配 ({geo_score:.2f})")
+
+            # 时间验证
+            time_valid = True
+            if delivery_date and final_score > 0:
+                time_valid = self._is_time_range_valid(db_product, delivery_date)
+                if time_valid:
+                    reasons.append("送货时间在有效期内")
+                else:
+                    reasons.append("送货时间超出有效期范围")
+
+            self.logger.info(f"  📊 最终分数: {final_score:.3f} = {name_similarity:.3f}*0.7 + {geo_score:.3f}*0.3")
+
+            return final_score, "; ".join(reasons) if reasons else "无明显匹配特征", time_valid
+
+    def _calculate_name_similarity(self, cruise_name: str, db_product: ProductModel) -> float:
+        """计算名称相似度"""
+        similarities = []
+
         # 与英文名称比较
         if db_product.product_name_en:
-            similarity = SequenceMatcher(None, 
-                cruise_product.product_name.upper(), 
+            similarity = SequenceMatcher(None,
+                cruise_name.upper(),
                 db_product.product_name_en.upper()
             ).ratio()
-            name_scores.append(similarity)
-            if similarity > 0.8:
-                reasons.append(f"英文名称相似度高 ({similarity:.2f})")
-        
-        # 跳过中文名称比较，因为Product模型没有product_name_zh字段
-        # if db_product.product_name_zh:
-        #     similarity = SequenceMatcher(None, 
-        #         cruise_product.product_name.upper(), 
-        #         db_product.product_name_zh.upper()
-        #     ).ratio()
-        #     name_scores.append(similarity)
-        #     if similarity > 0.8:
-        #         reasons.append(f"中文名称相似度高 ({similarity:.2f})")
-        
+            similarities.append(similarity)
+
         # 与日文名称比较
         if db_product.product_name_jp:
-            similarity = SequenceMatcher(None, 
-                cruise_product.product_name.upper(), 
+            similarity = SequenceMatcher(None,
+                cruise_name.upper(),
                 db_product.product_name_jp.upper()
             ).ratio()
-            name_scores.append(similarity)
-            if similarity > 0.8:
-                reasons.append(f"日文名称相似度高 ({similarity:.2f})")
-        
-        # 取最高的名称相似度
-        if name_scores:
-            max_name_score = max(name_scores)
-            score += max_name_score * 0.8  # 名称匹配权重0.8
-        
-        # 3. 关键词匹配
-        keyword_score = self._calculate_keyword_match(cruise_product.product_name, db_product)
-        score += keyword_score * 0.2  # 关键词匹配权重0.2
-        
-        if keyword_score > 0.5:
-            reasons.append("包含关键词匹配")
-        
-        # 确保分数不超过1.0
-        score = min(score, 1.0)
+            similarities.append(similarity)
 
-        # 最后进行时间验证（如果有匹配分数）
-        time_valid = True  # 默认时间验证通过
-        if delivery_date and score > 0:
-            time_valid = self._is_time_range_valid(db_product, delivery_date)
-            self.logger.info(f"  ⏰ 时间验证结果: {time_valid}")
-            if time_valid:
-                reasons.append("送货时间在有效期内")
-            else:
-                reasons.append("送货时间超出有效期范围")
+        # 返回最高相似度
+        return max(similarities) if similarities else 0.0
 
-        return score, "; ".join(reasons) if reasons else "无明显匹配特征", time_valid
-    
+    def _calculate_geo_match_score(self, db_product: ProductModel) -> float:
+        """计算地理位置匹配分数"""
+        score = 0.0
+
+        # 国家匹配 (权重0.7)
+        if db_product.country_id == self.country_id:
+            score += 0.7
+
+        # 港口匹配 (权重0.3)
+        if db_product.port_id == self.port_id:
+            score += 0.3
+
+        return min(score, 1.0)  # 确保不超过1.0
+
     def _calculate_keyword_match(self, cruise_name: str, db_product: ProductModel) -> float:
         """计算关键词匹配分数"""
         cruise_words = set(cruise_name.upper().split())

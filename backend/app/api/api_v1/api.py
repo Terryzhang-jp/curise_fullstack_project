@@ -22,6 +22,8 @@ from app.api.api_v1.endpoints import (
     file_upload,
     products_upload,
     email_settings,
+    data_validation,
+    data_import,
 )
 
 api_router = APIRouter()
@@ -49,3 +51,5 @@ api_router.include_router(system_status.router, prefix="/system", tags=["system-
 api_router.include_router(file_upload.router, prefix="/file-upload", tags=["file-upload"])
 api_router.include_router(products_upload.router, prefix="/file-upload", tags=["products-upload"])
 api_router.include_router(email_settings.router, prefix="/email-settings", tags=["email-settings"])
+api_router.include_router(data_validation.router, prefix="/data-validation", tags=["data-validation"])
+api_router.include_router(data_import.router, prefix="/data-import", tags=["data-import"])
