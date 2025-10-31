@@ -8,3 +8,4 @@ FIRST_SUPERADMIN_PASSWORD: adminpassword
 FRONTEND_URL: https://curisedbfronted.vercel.app
 ALLOWED_ORIGINS: https://curisedbfronted-7btioeip0-terryzhang-jps-projects.vercel.app,https://curisedbfronted.vercel.app,https://curisedbfronted-rmcopkonz-terryzhang-jps-projects.vercel.app,http://localhost:3000
 LOG_LEVEL: INFO
+GOOGLE_API_KEY: AIzaSyC_aH8bWT0jnufhol8wjoV6p48oNw6fFiA
