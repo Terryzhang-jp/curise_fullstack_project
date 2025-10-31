@@ -72,11 +72,13 @@ class ImportValidationResult:
 
 class DataImportService:
     """数据导入服务"""
-    
+
     def __init__(self, db: Session, table_name: str):
         self.db = db
         self.table_name = table_name
         self._setup_crud_mapping()
+        # 进度回调函数
+        self.progress_callback = None
         
     def _setup_crud_mapping(self):
         """设置CRUD映射"""
@@ -92,9 +94,13 @@ class DataImportService:
         
         if self.table_name not in self.crud_mapping:
             raise ValueError(f"不支持的表名: {self.table_name}")
-            
+
         self.crud = self.crud_mapping[self.table_name]
-    
+
+    def set_progress_callback(self, callback):
+        """设置进度回调函数"""
+        self.progress_callback = callback
+
     def import_data_with_callback(
         self, 
         excel_data: List[Dict[str, Any]],
@@ -110,9 +116,10 @@ class DataImportService:
         
         try:
             for index, row_data in enumerate(excel_data):
-                # 发送进度信息
-                if progress_callback:
-                    progress_callback(ImportProgress(
+                # 发送进度信息（优先使用 self.progress_callback）
+                callback = self.progress_callback or progress_callback
+                if callback:
+                    callback(ImportProgress(
                         row_index=index + 1,
                         total_rows=result.total_rows,
                         current_data=row_data,
@@ -130,10 +137,11 @@ class DataImportService:
                     self.db.commit()
                     
                     result.add_success()
-                    
+
                     # 发送成功状态
-                    if progress_callback:
-                        progress_callback(ImportProgress(
+                    callback = self.progress_callback or progress_callback
+                    if callback:
+                        callback(ImportProgress(
                             row_index=index + 1,
                             total_rows=result.total_rows,
                             current_data=row_data,
@@ -145,34 +153,36 @@ class DataImportService:
                     self.db.rollback()
                     error_msg = str(e)
                     result.add_error(index + 1, row_data, error_msg)
-                    
+
                     # 发送错误状态
-                    if progress_callback:
-                        progress_callback(ImportProgress(
+                    callback = self.progress_callback or progress_callback
+                    if callback:
+                        callback(ImportProgress(
                             row_index=index + 1,
                             total_rows=result.total_rows,
                             current_data=row_data,
                             status='error',
                             error=error_msg
                         ))
-                    
+
                     logger.error(f"导入第{index + 1}行失败: {error_msg}")
                     
                 except Exception as e:
                     # 其他错误
                     error_msg = f"未知错误: {str(e)}"
                     result.add_error(index + 1, row_data, error_msg)
-                    
+
                     # 发送错误状态
-                    if progress_callback:
-                        progress_callback(ImportProgress(
+                    callback = self.progress_callback or progress_callback
+                    if callback:
+                        callback(ImportProgress(
                             row_index=index + 1,
                             total_rows=result.total_rows,
                             current_data=row_data,
                             status='error',
                             error=error_msg
                         ))
-                    
+
                     logger.error(f"导入第{index + 1}行发生未知错误: {error_msg}")
             
         except Exception as e:

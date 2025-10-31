@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Check, AlertTriangle, Loader2, ArrowLeft, Database, CheckCircle } from 'lucide-react';
 import { DataImportService, ImportResult, ImportValidationResult } from '@/lib/api/data-import';
 import * as XLSX from 'xlsx';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 
 interface ImportStep {
   id: string;
@@ -19,6 +20,7 @@ interface ImportStep {
 }
 
 export default function DataImportPage() {
+  const { tp } = usePageTranslation('data-upload-import');
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedTable = searchParams.get('table');
@@ -32,24 +34,30 @@ export default function DataImportPage() {
   const [validationResult, setValidationResult] = useState<ImportValidationResult | null>(null);
   const [currentStep, setCurrentStep] = useState<'import' | 'validate' | 'complete'>('import');
 
+  // 行级进度状态
+  const [currentRow, setCurrentRow] = useState(0);
+  const [totalRows, setTotalRows] = useState(0);
+  const [progressMessage, setProgressMessage] = useState<string>('');
+  const [cancelImport, setCancelImport] = useState<(() => void) | null>(null);
+
   // 导入步骤
   const [importSteps, setImportSteps] = useState<ImportStep[]>([
     {
       id: 'start',
-      title: '开始导入',
-      description: '初始化数据导入过程',
+      title: tp('import_steps.start.title'),
+      description: tp('import_steps.start.description'),
       status: 'pending'
     },
     {
       id: 'process',
-      title: '处理数据',
-      description: '逐行处理并导入Excel数据',
+      title: tp('import_steps.process.title'),
+      description: tp('import_steps.process.description'),
       status: 'pending'
     },
     {
       id: 'commit',
-      title: '提交到数据库',
-      description: '将所有数据提交到数据库',
+      title: tp('import_steps.commit.title'),
+      description: tp('import_steps.commit.description'),
       status: 'pending'
     }
   ]);
@@ -58,14 +66,14 @@ export default function DataImportPage() {
   const [validationSteps, setValidationSteps] = useState<ImportStep[]>([
     {
       id: 'count-check',
-      title: '数量检查',
-      description: '验证导入的记录数量是否正确',
+      title: tp('validation_steps.count_check.title'),
+      description: tp('validation_steps.count_check.description'),
       status: 'pending'
     },
     {
       id: 'content-check',
-      title: '内容检查',
-      description: '抽样检查数据内容是否正确存储',
+      title: tp('validation_steps.content_check.title'),
+      description: tp('validation_steps.content_check.description'),
       status: 'pending'
     }
   ]);
@@ -142,106 +150,155 @@ export default function DataImportPage() {
     }
   }, [selectedTable, fileName]);
 
-  // 开始导入数据
+  // 开始导入数据（使用流式导入）
   const startImport = useCallback(async () => {
     console.log('🔍 导入前检查:');
     console.log('- selectedTable:', selectedTable);
     console.log('- fileName:', fileName);
     console.log('- excelData:', excelData);
-    
+
     if (!excelData || !selectedTable) {
       console.error('❌ 数据检查失败:');
       console.error('- excelData存在:', !!excelData);
       console.error('- selectedTable存在:', !!selectedTable);
-      alert(`数据未准备就绪！\n- 表格: ${selectedTable || '未选择'}\n- 数据: ${excelData ? '已加载' : '未加载'}`);
+      alert(`${tp('alerts.data_not_ready')}\n- ${tp('file_info.target_table')} ${selectedTable || tp('alerts.data_not_ready')}\n- ${tp('file_info.source_file')} ${excelData ? tp('console_messages.excel_parsed') : tp('console_messages.no_excel_data')}`)
       return;
     }
 
     setIsImporting(true);
     setImportResult(null);
-    
-    // 重置步骤状态
+
+    // 重置步骤状态和进度
     setImportSteps(steps => steps.map(step => ({ ...step, status: 'pending', error: undefined })));
+    setCurrentRow(0);
+    setTotalRows(excelData.data.length);
+    setProgressMessage('');
 
     try {
-      console.log('🚀 开始数据导入流程');
+      console.log('🚀 开始数据导入流程（流式）');
 
       // 步骤1: 开始导入
-      setImportSteps(steps => 
-        steps.map(step => 
+      setImportSteps(steps =>
+        steps.map(step =>
           step.id === 'start' ? { ...step, status: 'running' } : step
         )
       );
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      setImportSteps(steps => 
-        steps.map(step => 
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      setImportSteps(steps =>
+        steps.map(step =>
           step.id === 'start' ? { ...step, status: 'success' } : step
         )
       );
 
-      // 步骤2: 处理数据
-      setImportSteps(steps => 
-        steps.map(step => 
-          step.id === 'process' ? { ...step, status: 'running' } : step
-        )
-      );
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      // 步骤3: 提交到数据库
-      setImportSteps(steps => 
-        steps.map(step => 
-          step.id === 'commit' ? { ...step, status: 'running' } : step
+      // 步骤2 & 3: 使用流式导入
+      setImportSteps(steps =>
+        steps.map(step =>
+          step.id === 'process' || step.id === 'commit' ? { ...step, status: 'running' } : step
         )
       );
 
-      // 执行实际导入
-      const result = await DataImportService.importData(selectedTable, excelData.data);
-      setImportResult(result);
+      // 执行流式导入
+      const cancel = DataImportService.streamImport(
+        selectedTable,
+        excelData.data,
+        {
+          onProgress: (event) => {
+            console.log('📊 导入进度:', event);
+            setCurrentRow(event.row_index);
+            setTotalRows(event.total_rows);
+            setProgressMessage(event.message);
 
-      if (result.is_success) {
-        setImportSteps(steps => 
-          steps.map(step => 
-            step.id === 'process' || step.id === 'commit' 
-              ? { ...step, status: 'success' } 
-              : step
-          )
-        );
-        
-        // 自动进入验证阶段
-        setCurrentStep('validate');
-      } else {
-        setImportSteps(steps => 
-          steps.map(step => 
-            step.id === 'commit' 
-              ? { 
-                  ...step, 
-                  status: 'error',
-                  error: `导入失败: ${result.error_rows}行出错` 
-                } 
-              : step
-          )
-        );
-      }
+            // 如果有错误，更新步骤状态
+            if (event.status === 'error' && event.error) {
+              console.error('❌ 行导入错误:', event.error);
+            }
+          },
+          onComplete: (event) => {
+            console.log('✅ 导入完成:', event.result);
+            setImportResult(event.result);
+
+            if (event.result.is_success) {
+              setImportSteps(steps =>
+                steps.map(step =>
+                  step.id === 'process' || step.id === 'commit'
+                    ? { ...step, status: 'success' }
+                    : step
+                )
+              );
+
+              // 自动进入验证阶段
+              setCurrentStep('validate');
+            } else {
+              setImportSteps(steps =>
+                steps.map(step =>
+                  step.id === 'commit'
+                    ? {
+                        ...step,
+                        status: 'error',
+                        error: tp('alerts.import_failed', { count: event.result.error_rows })
+                      }
+                    : step
+                )
+              );
+            }
+
+            setIsImporting(false);
+            setCancelImport(null);
+          },
+          onError: (event) => {
+            console.error('❌ 导入错误:', event);
+            alert(`导入失败: ${event.message}`);
+            setImportSteps(steps =>
+              steps.map(step =>
+                step.status === 'running'
+                  ? { ...step, status: 'error', error: event.message }
+                  : step
+              )
+            );
+            setIsImporting(false);
+            setCancelImport(null);
+          }
+        }
+      );
+
+      setCancelImport(() => cancel);
 
     } catch (error: any) {
       console.error('❌ 导入过程发生错误:', error);
-      setImportSteps(steps => 
-        steps.map(step => 
-          step.status === 'running' 
-            ? { ...step, status: 'error', error: error.message || '导入失败' }
+      setImportSteps(steps =>
+        steps.map(step =>
+          step.status === 'running'
+            ? { ...step, status: 'error', error: error.message || tp('alerts.import_error') }
             : step
         )
       );
-    } finally {
       setIsImporting(false);
+      setCancelImport(null);
     }
   }, [excelData, selectedTable]);
+
+  // 取消导入
+  const handleCancelImport = useCallback(() => {
+    if (cancelImport) {
+      cancelImport();
+      setIsImporting(false);
+      setCancelImport(null);
+      setImportSteps(steps =>
+        steps.map(step =>
+          step.status === 'running'
+            ? { ...step, status: 'error', error: '用户取消导入' }
+            : step
+        )
+      );
+      alert('导入已取消');
+    }
+  }, [cancelImport]);
 
   // 开始验证
   const startValidation = useCallback(async () => {
     if (!excelData || !selectedTable) {
-      alert('数据未准备就绪');
+      alert(tp('alerts.data_not_ready'));
       return;
     }
 
@@ -282,7 +339,7 @@ export default function DataImportPage() {
             return {
               ...step,
               status: countOk ? 'success' : 'error',
-              error: countOk ? undefined : `数量不匹配: 期望${result.imported_count}, 实际${result.total_count}`
+              error: countOk ? undefined : tp('alerts.count_mismatch', { expected: result.imported_count, actual: result.total_count })
             };
           }
           if (step.id === 'content-check') {
@@ -290,7 +347,7 @@ export default function DataImportPage() {
             return {
               ...step,
               status: contentOk ? 'success' : 'error',
-              error: contentOk ? undefined : `有${result.missing_records.length}条记录缺失`
+              error: contentOk ? undefined : tp('alerts.missing_records', { count: result.missing_records.length })
             };
           }
           return step;
@@ -306,7 +363,7 @@ export default function DataImportPage() {
       setValidationSteps(steps => 
         steps.map(step => 
           step.status === 'running' 
-            ? { ...step, status: 'error', error: error.message || '验证失败' }
+            ? { ...step, status: 'error', error: error.message || tp('alerts.validation_failed') }
             : step
         )
       );
@@ -342,13 +399,13 @@ export default function DataImportPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <Card className="w-96">
           <CardHeader>
-            <CardTitle>参数错误</CardTitle>
+            <CardTitle>{tp('alerts.data_not_ready')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p>缺少必要的参数，请重新开始导入流程。</p>
+            <p>{tp('alerts.data_not_ready')}</p>
             <Button onClick={() => router.push('/dashboard/data-upload')} className="mt-4">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              返回上传页面
+              {tp('page_header.back_button')}
             </Button>
           </CardContent>
         </Card>
@@ -367,14 +424,14 @@ export default function DataImportPage() {
             className="mb-4"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
-            返回验证页面
+            {tp('page_header.back_button')}
           </Button>
-          
+
           <div className="text-center">
-            <h1 className="text-2xl font-bold mb-2">数据导入</h1>
+            <h1 className="text-2xl font-bold mb-2">{tp('page_header.title')}</h1>
             <p className="text-gray-600">
-              表格: <span className="font-medium">{selectedTable}</span> | 
-              文件: <span className="font-medium">{fileName}</span>
+              {tp('file_info.target_table')} <span className="font-medium">{selectedTable}</span> |
+              {tp('file_info.source_file')} <span className="font-medium">{fileName}</span>
             </p>
           </div>
         </div>
@@ -383,7 +440,7 @@ export default function DataImportPage() {
         <Card className="mb-6">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium">总体进度</span>
+              <span className="text-sm font-medium">{tp('overall_progress.title')}</span>
               <span className="text-sm text-gray-500">{Math.round(getOverallProgress())}%</span>
             </div>
             <Progress value={getOverallProgress()} className="h-2" />
@@ -395,10 +452,10 @@ export default function DataImportPage() {
           <CardHeader>
             <CardTitle className="flex items-center">
               <Database className="h-5 w-5 mr-2" />
-              阶段1: 数据导入
+              {tp('stage1.title')}
             </CardTitle>
             <CardDescription>
-              将Excel数据写入数据库
+              {tp('stage1.description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -416,15 +473,60 @@ export default function DataImportPage() {
                     step.status === 'error' ? 'destructive' :
                     step.status === 'running' ? 'secondary' : 'outline'
                   }>
-                    {step.status === 'success' ? '完成' :
-                     step.status === 'error' ? '失败' :
-                     step.status === 'running' ? '进行中' : '等待'}
+                    {step.status === 'success' ? tp('step_status.completed') :
+                     step.status === 'error' ? tp('step_status.failed') :
+                     step.status === 'running' ? tp('step_status.in_progress') : tp('step_status.waiting')}
                   </Badge>
                 </div>
               ))}
-              
+
+              {/* 行级进度显示 */}
+              {isImporting && totalRows > 0 && (
+                <div className="mt-6 space-y-4">
+                  <div className="bg-blue-50 rounded-lg border border-blue-200 p-6">
+                    <div className="mb-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm font-medium text-blue-900">
+                          {progressMessage || '正在导入数据...'}
+                        </span>
+                        <span className="text-sm text-blue-700 font-semibold">
+                          {currentRow} / {totalRows} 行
+                        </span>
+                      </div>
+                      <div className="w-full bg-blue-200 rounded-full h-4 overflow-hidden">
+                        <div
+                          className="bg-blue-600 h-full transition-all duration-300 flex items-center justify-center"
+                          style={{ width: `${totalRows > 0 ? Math.round((currentRow / totalRows) * 100) : 0}%` }}
+                        >
+                          <span className="text-xs font-bold text-white px-2">
+                            {totalRows > 0 ? Math.round((currentRow / totalRows) * 100) : 0}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-blue-700 space-y-1">
+                      <p>• 正在逐行写入数据库...</p>
+                      <p>• 请耐心等待，不要关闭页面</p>
+                    </div>
+
+                    {/* 取消按钮 */}
+                    <div className="mt-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCancelImport}
+                        className="w-full border-blue-300 text-blue-700 hover:bg-blue-100"
+                      >
+                        取消导入
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="pt-4">
-                <Button 
+                <Button
                   onClick={startImport}
                   disabled={isImporting || currentStep !== 'import'}
                   className="w-full"
@@ -432,17 +534,17 @@ export default function DataImportPage() {
                   {isImporting ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      导入中...
+                      {tp('stage1.importing')}
                     </>
                   ) : currentStep !== 'import' ? (
                     <>
                       <Check className="h-4 w-4 mr-2" />
-                      导入已完成
+                      {tp('stage1.import_completed')}
                     </>
                   ) : (
                     <>
                       <Database className="h-4 w-4 mr-2" />
-                      开始导入
+                      {tp('stage1.start_import')}
                     </>
                   )}
                 </Button>
@@ -451,15 +553,15 @@ export default function DataImportPage() {
               {/* 导入结果 */}
               {importResult && (
                 <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                  <h4 className="font-medium mb-2">导入结果</h4>
+                  <h4 className="font-medium mb-2">{tp('import_results.title')}</h4>
                   <div className="grid grid-cols-3 gap-4 text-sm">
-                    <div>总行数: <span className="font-medium">{importResult.total_rows}</span></div>
-                    <div className="text-green-600">成功: <span className="font-medium">{importResult.success_rows}</span></div>
-                    <div className="text-red-600">失败: <span className="font-medium">{importResult.error_rows}</span></div>
+                    <div>{tp('import_results.total_rows', { count: importResult.total_rows })}</div>
+                    <div className="text-green-600">{tp('import_results.success_rows', { count: importResult.success_rows })}</div>
+                    <div className="text-red-600">{tp('import_results.error_rows', { count: importResult.error_rows })}</div>
                   </div>
                   {importResult.errors.length > 0 && (
                     <div className="mt-2">
-                      <p className="text-sm text-red-600">部分行导入失败，请检查数据格式</p>
+                      <p className="text-sm text-red-600">{tp('import_results.partial_failure')}</p>
                     </div>
                   )}
                 </div>
@@ -474,10 +576,10 @@ export default function DataImportPage() {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <CheckCircle className="h-5 w-5 mr-2" />
-                阶段2: 验证导入
+                {tp('stage2.title')}
               </CardTitle>
               <CardDescription>
-                验证数据是否正确写入数据库
+                {tp('stage2.description')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -495,9 +597,9 @@ export default function DataImportPage() {
                       step.status === 'error' ? 'destructive' :
                       step.status === 'running' ? 'secondary' : 'outline'
                     }>
-                      {step.status === 'success' ? '完成' :
-                       step.status === 'error' ? '失败' :
-                       step.status === 'running' ? '进行中' : '等待'}
+                      {step.status === 'success' ? tp('step_status.completed') :
+                       step.status === 'error' ? tp('step_status.failed') :
+                       step.status === 'running' ? tp('step_status.in_progress') : tp('step_status.waiting')}
                     </Badge>
                   </div>
                 ))}
@@ -511,17 +613,17 @@ export default function DataImportPage() {
                     {isValidating ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        验证中...
+                        {tp('stage2.validating')}
                       </>
                     ) : currentStep === 'complete' ? (
                       <>
                         <Check className="h-4 w-4 mr-2" />
-                        验证已完成
+                        {tp('stage2.validation_completed')}
                       </>
                     ) : (
                       <>
                         <CheckCircle className="h-4 w-4 mr-2" />
-                        开始验证
+                        {tp('stage2.start_validation')}
                       </>
                     )}
                   </Button>
@@ -530,18 +632,18 @@ export default function DataImportPage() {
                 {/* 验证结果 */}
                 {validationResult && (
                   <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                    <h4 className="font-medium mb-2">验证结果</h4>
+                    <h4 className="font-medium mb-2">{tp('validation_results.title')}</h4>
                     <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>本次导入: <span className="font-medium text-green-600">{validationResult.imported_count}</span> 条</div>
-                      <div>数据库总计: <span className="font-medium">{validationResult.total_count}</span> 条</div>
+                      <div>{tp('validation_results.imported_count', { count: validationResult.imported_count })}</div>
+                      <div>{tp('validation_results.total_count', { count: validationResult.total_count })}</div>
                     </div>
                     {validationResult.missing_records.length > 0 ? (
                       <div className="mt-2">
-                        <p className="text-sm text-red-600">验证发现问题: {validationResult.missing_records.length} 个</p>
+                        <p className="text-sm text-red-600">{tp('validation_results.validation_issues', { count: validationResult.missing_records.length })}</p>
                       </div>
                     ) : (
                       <div className="mt-2">
-                        <p className="text-sm text-green-600">✅ 数据导入验证通过</p>
+                        <p className="text-sm text-green-600">{tp('validation_results.validation_passed')}</p>
                       </div>
                     )}
                   </div>
@@ -558,15 +660,15 @@ export default function DataImportPage() {
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Check className="h-8 w-8 text-green-600" />
               </div>
-              <h3 className="text-lg font-semibold mb-2">导入完成！</h3>
-              <p className="text-gray-600 mb-4">数据已成功导入到数据库并通过验证。</p>
-              
+              <h3 className="text-lg font-semibold mb-2">{tp('completion.title')}</h3>
+              <p className="text-gray-600 mb-4">{tp('completion.description')}</p>
+
               <div className="flex space-x-4 justify-center">
                 <Button onClick={() => router.push('/dashboard/data-upload')}>
-                  继续上传其他文件
+                  {tp('completion.continue_upload')}
                 </Button>
                 <Button variant="outline" onClick={() => router.push(`/dashboard/${selectedTable}`)}>
-                  查看导入的数据
+                  {tp('completion.view_imported_data')}
                 </Button>
               </div>
             </CardContent>
