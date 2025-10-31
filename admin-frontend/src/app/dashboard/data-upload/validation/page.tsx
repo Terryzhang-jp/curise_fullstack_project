@@ -21,6 +21,7 @@ import {
 import * as XLSX from 'xlsx';
 import { DataTableService, type TableInfo } from '@/lib/api/data-table';
 import { DataValidationService, type ValidationReport, type ConflictData } from '@/lib/api/data-validation';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 
 // 验证步骤状态
 type ValidationStatus = 'pending' | 'running' | 'success' | 'error';
@@ -53,9 +54,10 @@ interface ExcelData {
 interface StepProgressProps {
   steps: ValidationStep[];
   currentStep: number;
+  tp: (key: string) => string;
 }
 
-const StepProgress: React.FC<StepProgressProps> = ({ steps, currentStep }) => {
+const StepProgress: React.FC<StepProgressProps> = ({ steps, currentStep, tp }) => {
   return (
     <div className="space-y-4">
       {steps.map((step, index) => (
@@ -99,15 +101,15 @@ const StepProgress: React.FC<StepProgressProps> = ({ steps, currentStep }) => {
           <div className="flex-shrink-0">
             {step.status === 'success' && (
               <Badge variant="default" className="bg-green-100 text-green-800">
-                完成
+                {tp('step_status.completed')}
               </Badge>
             )}
             {step.status === 'error' && (
-              <Badge variant="destructive">失败</Badge>
+              <Badge variant="destructive">{tp('step_status.failed')}</Badge>
             )}
             {step.status === 'running' && (
               <Badge variant="outline" className="border-blue-500 text-blue-600">
-                进行中
+                {tp('step_status.in_progress')}
               </Badge>
             )}
           </div>
@@ -118,8 +120,70 @@ const StepProgress: React.FC<StepProgressProps> = ({ steps, currentStep }) => {
 };
 
 
+// 翻译后端验证消息的函数
+const translateBackendMessage = (message: string, tp: (key: string, params?: any) => string): string => {
+  // 检查是否是后端翻译键格式
+  if (message.includes('VALIDATION_')) {
+    const parts = message.split('|');
+    const key = parts[0];
+
+    if (key === 'VALIDATION_DUPLICATE_FIELDS_ERROR' && parts.length >= 4) {
+      return tp('validation_messages_backend.VALIDATION_DUPLICATE_FIELDS_ERROR', {
+        row: parts[1],
+        fields: parts[2],
+        id: parts[3]
+      });
+    }
+    if (key === 'VALIDATION_DUPLICATE_FIELDS_SUGGESTION' && parts.length >= 2) {
+      return tp('validation_messages_backend.VALIDATION_DUPLICATE_FIELDS_SUGGESTION', {
+        fields: parts[1]
+      });
+    }
+    if (key === 'VALIDATION_DUPLICATE_FIELDS_ACTION') {
+      return tp('validation_messages_backend.VALIDATION_DUPLICATE_FIELDS_ACTION');
+    }
+    if (key === 'VALIDATION_FOREIGN_KEY_ERROR' && parts.length >= 5) {
+      return tp('validation_messages_backend.VALIDATION_FOREIGN_KEY_ERROR', {
+        row: parts[1],
+        field: parts[2],
+        value: parts[3],
+        table: parts[4]
+      });
+    }
+    if (key === 'VALIDATION_FOREIGN_KEY_SUGGESTION' && parts.length >= 4) {
+      return tp('validation_messages_backend.VALIDATION_FOREIGN_KEY_SUGGESTION', {
+        field: parts[1],
+        value: parts[2],
+        table: parts[3]
+      });
+    }
+    if (key === 'VALIDATION_FOREIGN_KEY_ACTION' && parts.length >= 3) {
+      return tp('validation_messages_backend.VALIDATION_FOREIGN_KEY_ACTION', {
+        field: parts[1],
+        table: parts[2]
+      });
+    }
+    if (key === 'VALIDATION_DUPLICATE_ROW_ERROR' && parts.length >= 3) {
+      return tp('validation_messages_backend.VALIDATION_DUPLICATE_ROW_ERROR', {
+        row: parts[1],
+        id: parts[2]
+      });
+    }
+    if (key === 'VALIDATION_DUPLICATE_ROW_SUGGESTION') {
+      return tp('validation_messages_backend.VALIDATION_DUPLICATE_ROW_SUGGESTION');
+    }
+    if (key === 'VALIDATION_DUPLICATE_ROW_ACTION') {
+      return tp('validation_messages_backend.VALIDATION_DUPLICATE_ROW_ACTION');
+    }
+  }
+
+  // 如果不是翻译键格式，返回原消息
+  return message;
+};
+
 // 主验证页面
 export default function ValidationPage() {
+  const { tp } = usePageTranslation('data-upload-validation');
   const searchParams = useSearchParams();
   const router = useRouter();
   
@@ -144,31 +208,39 @@ export default function ValidationPage() {
   const [step2Validating, setStep2Validating] = useState(false);
   const [step2Results, setStep2Results] = useState<any>(null);
   const [step2CurrentStep, setStep2CurrentStep] = useState(-1);
+
+  // 行级进度状态
+  const [currentRow, setCurrentRow] = useState(0);
+  const [totalRows, setTotalRows] = useState(0);
+  const [currentStepKey, setCurrentStepKey] = useState<string>('');
+  const [currentStepName, setCurrentStepName] = useState<string>('');
+  const [progressMessage, setProgressMessage] = useState<string>('');
+  const [cancelValidation, setCancelValidation] = useState<(() => void) | null>(null);
   
   // 第二阶段验证步骤定义
   const [step2ValidationSteps, setStep2ValidationSteps] = useState<ValidationStep[]>([
     {
       id: 'uniqueness-check',
-      title: '唯一性验证',
-      description: '检查数据是否与现有记录重复',
+      title: tp('validation_steps.uniqueness_check.title'),
+      description: tp('validation_steps.uniqueness_check.description'),
       status: 'pending'
     },
     {
-      id: 'foreign-key-check', 
-      title: '外键引用验证',
-      description: '验证外键ID在引用表中是否存在',
+      id: 'foreign-key-check',
+      title: tp('validation_steps.foreign_key_check.title'),
+      description: tp('validation_steps.foreign_key_check.description'),
       status: 'pending'
     },
     {
       id: 'duplicate-full-row-check',
-      title: '完全相同数据行验证', 
-      description: '检查是否存在完全相同的数据记录',
+      title: tp('validation_steps.duplicate_full_row_check.title'),
+      description: tp('validation_steps.duplicate_full_row_check.description'),
       status: 'pending'
     },
     {
       id: 'business-rules-check',
-      title: '业务规则验证',
-      description: '验证数据是否符合业务规则要求',
+      title: tp('validation_steps.business_rules_check.title'),
+      description: tp('validation_steps.business_rules_check.description'),
       status: 'pending'
     }
   ]);
@@ -177,26 +249,26 @@ export default function ValidationPage() {
   const [validationSteps, setValidationSteps] = useState<ValidationStep[]>([
     {
       id: 'column-completeness',
-      title: '列名完整性验证',
-      description: '检查Excel的列名是否包含所有必填字段和可选字段',
+      title: tp('validation_steps.column_completeness.title'),
+      description: tp('validation_steps.column_completeness.description'),
       status: 'pending'
     },
     {
       id: 'required-fields',
-      title: '必填字段完整性验证', 
-      description: '检查必填字段的列是否存在',
+      title: tp('validation_steps.required_fields.title'),
+      description: tp('validation_steps.required_fields.description'),
       status: 'pending'
     },
     {
       id: 'duplicate-rows',
-      title: '数据重复性检验',
-      description: '检查Excel内是否有完全相同的行（重复数据）',
+      title: tp('validation_steps.duplicate_rows.title'),
+      description: tp('validation_steps.duplicate_rows.description'),
       status: 'pending'
     },
     {
       id: 'empty-required',
-      title: '必填字段空值检验',
-      description: '检查必填字段的所有行是否都有值（无空值）',
+      title: tp('validation_steps.empty_required.title'),
+      description: tp('validation_steps.empty_required.description'),
       status: 'pending'
     }
   ]);
@@ -302,12 +374,12 @@ export default function ValidationPage() {
   // 开始验证
   const startValidation = useCallback(async () => {
     if (!excelData) {
-      alert('Excel文件未加载，请返回重新上传文件');
+      alert(tp('alerts.excel_not_loaded'));
       return;
     }
     
     if (!tableInfo) {
-      alert('表结构信息未加载，请稍后再试');
+      alert(tp('alerts.table_info_not_loaded'));
       return;
     }
 
@@ -369,10 +441,10 @@ export default function ValidationPage() {
     }
   }, [excelData, tableInfo, validationSteps]);
 
-  // 开始第二步验证
+  // 开始第二步验证（使用流式API）
   const startStep2Validation = useCallback(async () => {
     if (!excelData || !selectedTable) {
-      alert('数据未准备就绪');
+      alert(tp('alerts.data_not_ready'));
       return;
     }
 
@@ -382,116 +454,161 @@ export default function ValidationPage() {
       return;
     }
 
-    console.log('🚀 开始第二步验证：与数据库对比');
+    console.log('🚀 开始第二步流式验证：与数据库对比');
     setStep2Validating(true);
     setStep2Results(null);
-    setStep2CurrentStep(0);
+    setStep2CurrentStep(-1);
+    setCurrentRow(0);
+    setTotalRows(excelData.data.length);
 
     // 重置第二步验证状态
     setStep2ValidationSteps(steps => steps.map(step => ({ ...step, status: 'pending', error: undefined })));
 
-    console.log('🚀 开始第二步验证：与数据库对比');
+    // 启动流式验证
+    const cancel = DataValidationService.streamValidation(
+      selectedTable,
+      excelData.data,
+      {
+        check_uniqueness: true,
+        check_foreign_keys: true,
+        strict_mode: false
+      },
+      {
+        // 进度事件处理
+        onProgress: (event) => {
+          console.log('📊 进度更新:', event);
+          setCurrentRow(event.current);
+          setTotalRows(event.total);
+          setCurrentStepKey(event.step);
+          setCurrentStepName(event.step_name);
+          setProgressMessage(event.message);
 
-    try {
-      // 依次显示验证步骤（模拟步骤进度）
-      for (let i = 0; i < step2ValidationSteps.length; i++) {
-        setStep2CurrentStep(i);
-        
-        // 更新当前步骤为运行状态
-        setStep2ValidationSteps(steps => 
-          steps.map((step, index) => 
-            index === i ? { ...step, status: 'running' } : step
-          )
-        );
+          // 更新对应步骤为运行状态
+          setStep2ValidationSteps(steps =>
+            steps.map(step =>
+              step.id === `${event.step}-check` || step.id === event.step.replace('_', '-') + '-check'
+                ? { ...step, status: 'running' }
+                : step
+            )
+          );
+        },
 
-        // 模拟验证延迟
-        await new Promise(resolve => setTimeout(resolve, 800));
+        // 步骤完成处理
+        onStepComplete: (event) => {
+          console.log('✅ 步骤完成:', event);
+
+          // 根据步骤类型更新对应的验证步骤状态
+          const stepId = `${event.step.replace('_', '-')}-check`;
+          setStep2ValidationSteps(steps =>
+            steps.map(step =>
+              step.id === stepId
+                ? {
+                    ...step,
+                    status: event.conflicts_found > 0 ? 'error' : 'success',
+                    error: event.conflicts_found > 0 ? `发现 ${event.conflicts_found} 个冲突` : undefined
+                  }
+                : step
+            )
+          );
+        },
+
+        // 完成事件处理
+        onComplete: (event) => {
+          console.log('🎉 验证完成:', event.report);
+          setStep2Results(event.report);
+          setStep2Validating(false);
+          setCancelValidation(null);
+
+          // 最终更新所有步骤状态
+          setStep2ValidationSteps(steps => steps.map((step) => {
+            let hasError = false;
+            let errorMessage = '';
+
+            switch (step.id) {
+              case 'uniqueness-check':
+                hasError = event.report.summary.uniqueness_conflicts > 0;
+                errorMessage = hasError ? `发现 ${event.report.summary.uniqueness_conflicts} 个唯一性冲突` : '';
+                break;
+              case 'foreign-key-check':
+                hasError = event.report.summary.foreign_key_conflicts > 0;
+                errorMessage = hasError ? `发现 ${event.report.summary.foreign_key_conflicts} 个外键错误` : '';
+                break;
+              case 'duplicate-full-row-check':
+                hasError = (event.report.summary.duplicate_full_row_conflicts || 0) > 0;
+                errorMessage = hasError ? `发现 ${event.report.summary.duplicate_full_row_conflicts} 个完全重复行` : '';
+                break;
+              case 'business-rules-check':
+                hasError = event.report.summary.business_rule_conflicts > 0;
+                errorMessage = hasError ? `发现 ${event.report.summary.business_rule_conflicts} 个业务规则违反` : '';
+                break;
+            }
+
+            return {
+              ...step,
+              status: hasError ? 'error' : 'success',
+              error: errorMessage
+            };
+          }));
+        },
+
+        // 错误事件处理
+        onError: (event) => {
+          console.error('❌ 验证错误:', event);
+          alert(`验证失败: ${event.message}`);
+          setStep2Validating(false);
+          setCancelValidation(null);
+
+          // 标记当前步骤为失败
+          if (currentStepKey) {
+            const stepId = `${currentStepKey.replace('_', '-')}-check`;
+            setStep2ValidationSteps(steps =>
+              steps.map(step =>
+                step.id === stepId
+                  ? { ...step, status: 'error', error: event.message }
+                  : step
+              )
+            );
+          }
+        }
       }
+    );
 
-      // 执行实际的API调用
-      const report = await DataValidationService.compareWithDatabase(
-        selectedTable,
-        excelData.data,
-        {
-          check_uniqueness: true,
-          check_foreign_keys: true,
-          strict_mode: false
-        }
-      );
+    // 保存取消函数
+    setCancelValidation(() => cancel);
+  }, [excelData, selectedTable, currentStepKey]);
 
-      // 根据验证结果更新步骤状态
-      setStep2ValidationSteps(steps => steps.map((step) => {
-        let hasError = false;
-        let errorMessage = '';
-        
-        switch (step.id) {
-          case 'uniqueness-check':
-            hasError = report.summary.uniqueness_conflicts > 0;
-            errorMessage = hasError ? `发现 ${report.summary.uniqueness_conflicts} 个唯一性冲突` : '';
-            break;
-          case 'foreign-key-check':
-            hasError = report.summary.foreign_key_conflicts > 0;
-            errorMessage = hasError ? `发现 ${report.summary.foreign_key_conflicts} 个外键错误` : '';
-            break;
-          case 'duplicate-full-row-check':
-            hasError = (report.summary.duplicate_full_row_conflicts || 0) > 0;
-            errorMessage = hasError ? `发现 ${report.summary.duplicate_full_row_conflicts} 个完全重复行` : '';
-            break;
-          case 'business-rules-check':
-            hasError = report.summary.business_rule_conflicts > 0;
-            errorMessage = hasError ? `发现 ${report.summary.business_rule_conflicts} 个业务规则违反` : '';
-            break;
-        }
-
-        return {
-          ...step,
-          status: hasError ? 'error' : 'success',
-          error: errorMessage
-        };
-      }));
-
-      console.log('📊 设置第二步验证结果:', report);
-      setStep2Results(report);
-      console.log('✅ 第二步验证完成:', report);
-
-    } catch (error) {
-      console.error('❌ 第二步验证失败:', error);
-      
-      // 标记当前步骤为失败
-      setStep2ValidationSteps(steps => 
-        steps.map((step, index) => 
-          index === step2CurrentStep 
-            ? { ...step, status: 'error', error: '验证失败，请检查网络连接' }
-            : step
-        )
-      );
-      
-      alert('第二步验证失败，请检查网络连接或联系技术支持');
-    } finally {
+  // 取消验证
+  const handleCancelValidation = useCallback(() => {
+    if (cancelValidation) {
+      cancelValidation();
       setStep2Validating(false);
-      setStep2CurrentStep(-1);
+      setCancelValidation(null);
+      setCurrentRow(0);
+      setTotalRows(0);
+      setProgressMessage('');
+      console.log('🛑 用户取消验证');
     }
-  }, [excelData, selectedTable, step2ValidationSteps.length]);
+  }, [cancelValidation]);
 
   // 处理冲突解决
   const handleConflictResolution = useCallback((action: 'skip' | 'update' | 'cancel') => {
     console.log('用户选择的冲突处理方式:', action);
-    
+
     switch (action) {
       case 'cancel':
-        alert('导入已取消');
+        alert(tp('alerts.import_cancelled'));
         router.push('/dashboard/data-upload');
         break;
       case 'skip':
-        alert('将跳过冲突数据，继续导入有效数据');
+        alert(tp('alerts.skip_conflicts'));
         // TODO: 实现跳过冲突数据的导入逻辑
         break;
       case 'update':
-        alert('将更新现有数据');
+        alert(tp('alerts.update_existing'));
         // TODO: 实现更新现有数据的导入逻辑
         break;
     }
-  }, [router]);
+  }, [router, tp]);
 
   // 执行具体的验证步骤
   const executeValidationStep = async (stepId: string, data: ExcelData | null): Promise<ValidationResult> => {
@@ -526,7 +643,7 @@ export default function ValidationPage() {
         if (missingRequired.length > 0) {
           return { 
             isValid: false, 
-            message: `缺少必需列: ${missingRequired.join(', ')}`,
+            message: tp('validation_messages.missing_required_columns', { columns: missingRequired.join(', ') }),
             details: { 
               missingRequired,
               excelColumns: data.headers,
@@ -570,17 +687,17 @@ export default function ValidationPage() {
         if (missingRequired.length > 0) {
           return {
             isValid: false,
-            message: `Excel中缺少必填字段: ${missingRequired.join(', ')}`,
+            message: tp('validation_messages.missing_excel_fields', { fields: missingRequired.join(', ') }),
             details: { 
               missingRequired,
-              note: "自增主键字段(如id)无需在Excel中提供"
+              note: tp('validation_messages.auto_increment_note')
             }
           };
         }
         
         return { 
           isValid: true, 
-          message: `所有 ${requiredColumns.length} 个必填字段都存在`
+          message: tp('validation_messages.all_required_present', { count: requiredColumns.length })
         };
       }
 
@@ -651,7 +768,7 @@ export default function ValidationPage() {
         if (emptyFields.length > 0) {
           return {
             isValid: false,
-            message: `发现 ${emptyFields.length} 个必填字段为空`,
+            message: tp('validation_messages.empty_required_fields', { count: emptyFields.length }),
             details: { 
               emptyFields,
               summary: emptyFields.reduce((acc, field) => {
@@ -664,12 +781,12 @@ export default function ValidationPage() {
         
         return { 
           isValid: true, 
-          message: `所有必填字段都有值 (检查了 ${requiredColumns.length} 个字段)`
+          message: tp('validation_messages.all_required_filled', { count: requiredColumns.length })
         };
       }
 
       default:
-        return { isValid: false, message: '未知的验证步骤' };
+        return { isValid: false, message: tp('validation_messages.unknown_step') };
     }
   };
 
@@ -684,12 +801,12 @@ export default function ValidationPage() {
             onClick={() => router.push('/dashboard/data-upload')}
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
-            返回
+            {tp('page_header.back_button')}
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">数据验证</h1>
+            <h1 className="text-3xl font-bold">{tp('page_header.title')}</h1>
             <p className="text-gray-600 mt-1">
-              验证上传的Excel文件数据完整性和正确性
+              {tp('page_header.description')}
             </p>
           </div>
         </div>
@@ -700,42 +817,45 @@ export default function ValidationPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            文件信息
+            {tp('file_info.title')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <span className="text-sm font-medium text-gray-700">目标数据表:</span>
+              <span className="text-sm font-medium text-gray-700">{tp('file_info.target_table')}</span>
               <p className="text-lg font-semibold mb-2">{selectedTable}</p>
               {loadingTableInfo ? (
                 <div className="flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="text-sm text-gray-600">加载表结构...</span>
+                  <span className="text-sm text-gray-600">{tp('file_info.loading_structure')}</span>
                 </div>
               ) : tableInfo ? (
                 <div className="text-sm text-gray-600">
-                  <p>总字段: {tableInfo.column_count}</p>
-                  <p>必填字段: {tableInfo.column_details.filter(col => !col.nullable || col.primary_key).length}</p>
-                  <p>数据行数: {tableInfo.row_count}</p>
+                  <p>{tp('file_info.total_fields', { count: tableInfo.column_count })}</p>
+                  <p>{tp('file_info.required_fields', { count: tableInfo.column_details.filter(col => !col.nullable || col.primary_key).length })}</p>
+                  <p>{tp('file_info.data_rows', { count: tableInfo.row_count })}</p>
                 </div>
               ) : (
-                <p className="text-sm text-red-600">表结构加载失败</p>
+                <p className="text-sm text-red-600">{tp('file_info.structure_load_failed')}</p>
               )}
             </div>
             <div>
-              <span className="text-sm font-medium text-gray-700">上传文件:</span>
+              <span className="text-sm font-medium text-gray-700">{tp('file_info.uploaded_file')}</span>
               <p className="text-lg font-semibold mb-2">{fileName}</p>
               {excelData ? (
                 <div className="text-sm text-gray-600">
-                  <p>Excel列数: {excelData.headers.length}</p>
-                  <p>数据行数: {excelData.rows.length}</p>
-                  <p>列名: {excelData.headers.slice(0, 3).join(', ')}{excelData.headers.length > 3 ? '...' : ''}</p>
+                  <p>{tp('file_info.excel_columns', { count: excelData.headers.length })}</p>
+                  <p>{tp('file_info.data_rows', { count: excelData.rows.length })}</p>
+                  <p>{tp('file_info.column_names', {
+                    names: excelData.headers.slice(0, 3).join(', '),
+                    more: excelData.headers.length > 3 ? '...' : ''
+                  })}</p>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="text-sm text-gray-600">解析文件中...</span>
+                  <span className="text-sm text-gray-600">{tp('file_info.parsing_file')}</span>
                 </div>
               )}
             </div>
@@ -755,7 +875,7 @@ export default function ValidationPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <StepProgress steps={validationSteps} currentStep={currentStep} />
+          <StepProgress steps={validationSteps} currentStep={currentStep} tp={tp} />
           
           <div className="flex justify-center">
             <Button 
@@ -766,22 +886,22 @@ export default function ValidationPage() {
               {isValidating ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  验证中...
+                  {tp('step1.validating')}
                 </>
               ) : !excelData ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  加载文件中...
+                  {tp('step1.loading_file')}
                 </>
               ) : !tableInfo ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  加载表信息中...
+                  {tp('step1.loading_table_info')}
                 </>
               ) : (
                 <>
                   <Play className="h-4 w-4 mr-2" />
-                  开始验证
+                  {tp('step1.start_validation')}
                 </>
               )}
             </Button>
@@ -795,17 +915,17 @@ export default function ValidationPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Database className="h-5 w-5" />
-              步骤2: 数据库对比验证
+              {tp('step2.title')}
             </CardTitle>
             <CardDescription>
-              验证Excel数据与数据库现有数据的冲突情况
+              {tp('step2.description')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {!step2Validating && !step2Results && (
               <div className="text-center py-8">
                 <Database className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                <p className="text-gray-600 mb-4">准备与数据库进行数据对比验证</p>
+                <p className="text-gray-600 mb-4">{tp('step2.prepare_message')}</p>
                 <Button 
                   onClick={startStep2Validation} 
                   disabled={step2Validating}
@@ -814,12 +934,12 @@ export default function ValidationPage() {
                   {step2Validating ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      验证中...
+                      {tp('step2.validating_database')}
                     </>
                   ) : (
                     <>
                       <Database className="h-4 w-4 mr-2" />
-                      开始数据库验证
+                      {tp('step2.start_database_validation')}
                     </>
                   )}
                 </Button>
@@ -827,17 +947,60 @@ export default function ValidationPage() {
             )}
 
             {step2Validating && (
-              <div className="space-y-4">
-                <StepProgress steps={step2ValidationSteps} currentStep={step2CurrentStep} />
-                <div className="text-center py-4">
-                  <p className="text-sm text-gray-500">正在进行数据库对比验证...</p>
+              <div className="space-y-6">
+                {/* 行级进度显示 */}
+                <div className="bg-white rounded-lg border p-6">
+                  <div className="mb-4">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-sm font-medium text-gray-700">
+                        {currentStepName || '准备中...'}
+                      </span>
+                      <span className="text-sm text-gray-500">
+                        {currentRow} / {totalRows} 行
+                      </span>
+                    </div>
+
+                    {/* 进度条 */}
+                    <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+                      <div
+                        className="bg-blue-600 h-full transition-all duration-300 ease-out flex items-center justify-center text-xs text-white font-medium"
+                        style={{ width: `${totalRows > 0 ? Math.round((currentRow / totalRows) * 100) : 0}%` }}
+                      >
+                        {totalRows > 0 && Math.round((currentRow / totalRows) * 100) > 10 && `${Math.round((currentRow / totalRows) * 100)}%`}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 详细信息 */}
+                  <div className="space-y-2 text-sm text-gray-600">
+                    <p>{progressMessage}</p>
+
+                    {totalRows > 0 && currentRow > 0 && currentRow < totalRows && (
+                      <p className="text-gray-500">
+                        预计剩余时间: {Math.floor((totalRows - currentRow) * 1.0 / 60)} 分 {Math.floor((totalRows - currentRow) * 1.0) % 60} 秒
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 取消按钮 */}
+                  <div className="mt-4">
+                    <button
+                      onClick={handleCancelValidation}
+                      className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
+                    >
+                      取消验证
+                    </button>
+                  </div>
                 </div>
+
+                {/* 验证步骤进度 */}
+                <StepProgress steps={step2ValidationSteps} currentStep={step2CurrentStep} tp={tp} />
               </div>
             )}
 
             {step2Results && !step2Validating && (
               <div className="space-y-6">
-                <StepProgress steps={step2ValidationSteps} currentStep={-1} />
+                <StepProgress steps={step2ValidationSteps} currentStep={-1} tp={tp} />
                 
                 {/* 验证结果展示 */}
                 <div className="border rounded-lg p-4 bg-gray-50">
@@ -847,27 +1010,27 @@ export default function ValidationPage() {
                     ) : (
                       <AlertCircle className="h-5 w-5 text-amber-600" />
                     )}
-                    <h3 className="font-medium text-gray-900">验证结果</h3>
+                    <h3 className="font-medium text-gray-900">{tp('results.title')}</h3>
                   </div>
                   <div className="grid grid-cols-4 gap-4 text-center text-sm">
                     <div>
                       <div className="text-xl font-semibold text-gray-700">{step2Results.total_rows}</div>
-                      <div className="text-gray-600">总行数</div>
+                      <div className="text-gray-600">{tp('results.total_rows')}</div>
                     </div>
                     <div>
                       <div className="text-xl font-semibold text-green-600">{step2Results.valid_rows}</div>
-                      <div className="text-gray-600">有效行数</div>
+                      <div className="text-gray-600">{tp('results.valid_rows')}</div>
                     </div>
                     <div>
                       <div className="text-xl font-semibold text-amber-600">{step2Results.conflict_rows}</div>
-                      <div className="text-gray-600">冲突行数</div>
+                      <div className="text-gray-600">{tp('results.conflict_rows')}</div>
                     </div>
                     <div>
                       <div className="text-xl font-semibold text-red-600">
-                        {step2Results.summary.uniqueness_conflicts + step2Results.summary.foreign_key_conflicts + 
+                        {step2Results.summary.uniqueness_conflicts + step2Results.summary.foreign_key_conflicts +
                          step2Results.summary.business_rule_conflicts + (step2Results.summary.duplicate_full_row_conflicts || 0)}
                       </div>
-                      <div className="text-gray-600">冲突总数</div>
+                      <div className="text-gray-600">{tp('results.total_conflicts')}</div>
                     </div>
                   </div>
                 </div>
@@ -876,32 +1039,32 @@ export default function ValidationPage() {
                 {step2Results.conflicts.length > 0 && (
                   <div className="border rounded-lg p-4">
                     <h3 className="font-medium text-gray-900 mb-3">
-                      发现 {step2Results.conflicts.length} 个数据冲突
+                      {tp('results.conflicts_found', { count: step2Results.conflicts.length })}
                     </h3>
                     <div className="space-y-3">
                       {step2Results.conflicts.map((conflict: any, index: number) => (
                         <div key={index} className="border rounded p-3 bg-gray-50">
                           <div className="flex items-start justify-between mb-2">
                             <div className="flex items-center gap-2 text-sm">
-                              <span className="font-medium">第 {conflict.row_index + 2} 行</span>
+                              <span className="font-medium">{tp('results.row_number', { number: conflict.row_index + 2 })}</span>
                               <span className="px-2 py-1 bg-white border rounded text-xs">
-                                {conflict.conflict_type === 'duplicate' ? '重复数据' :
-                                 conflict.conflict_type === 'reference_error' ? '引用错误' :
-                                 conflict.conflict_type === 'duplicate_full_row' ? '完全重复' : '业务规则'}
+                                {conflict.conflict_type === 'duplicate' ? tp('conflict_types.duplicate') :
+                                 conflict.conflict_type === 'reference_error' ? tp('conflict_types.reference_error') :
+                                 conflict.conflict_type === 'duplicate_full_row' ? tp('conflict_types.duplicate_full_row') : tp('conflict_types.business_rules')}
                               </span>
                               {conflict.severity_level === 'high' && (
-                                <span className="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">高危</span>
+                                <span className="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">{tp('conflict_types.high_severity')}</span>
                               )}
                             </div>
                           </div>
-                          
+
                           <div className="text-sm text-gray-700 space-y-1">
                             {conflict.specific_error_message && (
-                              <div><strong>错误:</strong> {conflict.specific_error_message}</div>
+                              <div><strong>{tp('results.error_label')}</strong> {translateBackendMessage(conflict.specific_error_message, tp)}</div>
                             )}
-                            <div><strong>建议:</strong> {conflict.suggestion}</div>
+                            <div><strong>{tp('results.suggestion_label')}</strong> {translateBackendMessage(conflict.suggestion, tp)}</div>
                             {conflict.suggested_action && (
-                              <div><strong>操作:</strong> {conflict.suggested_action}</div>
+                              <div><strong>{tp('results.action_label')}</strong> {translateBackendMessage(conflict.suggested_action, tp)}</div>
                             )}
                           </div>
                         </div>
@@ -914,14 +1077,14 @@ export default function ValidationPage() {
                 {step2Results.is_valid && (
                   <div className="pt-6 border-t">
                     <div className="text-center">
-                      <h3 className="text-lg font-medium mb-2">验证通过！</h3>
-                      <p className="text-gray-600 mb-4">数据已通过所有验证，现在可以导入到数据库。</p>
-                      <Button 
+                      <h3 className="text-lg font-medium mb-2">{tp('import_actions.validation_passed')}</h3>
+                      <p className="text-gray-600 mb-4">{tp('import_actions.ready_to_import')}</p>
+                      <Button
                         onClick={() => router.push(`/dashboard/data-upload/import?table=${selectedTable}&fileName=${fileName}`)}
                         size="lg"
                         className="w-full max-w-md"
                       >
-                        开始导入数据
+                        {tp('import_actions.start_import')}
                       </Button>
                     </div>
                   </div>
@@ -930,20 +1093,20 @@ export default function ValidationPage() {
                 {!step2Results.is_valid && (
                   <div className="pt-6 border-t">
                     <div className="text-center">
-                      <h3 className="text-lg font-medium text-orange-600 mb-2">存在验证问题</h3>
-                      <p className="text-gray-600 mb-4">请先解决上述验证问题，或选择跳过冲突数据继续导入。</p>
+                      <h3 className="text-lg font-medium text-orange-600 mb-2">{tp('import_actions.validation_issues')}</h3>
+                      <p className="text-gray-600 mb-4">{tp('import_actions.resolve_or_skip')}</p>
                       <div className="flex space-x-4 justify-center">
-                        <Button 
+                        <Button
                           variant="outline"
                           onClick={() => handleConflictResolution('skip')}
                         >
-                          跳过冲突数据导入
+                          {tp('import_actions.skip_conflicts')}
                         </Button>
-                        <Button 
+                        <Button
                           onClick={() => router.push(`/dashboard/data-upload/import?table=${selectedTable}&fileName=${fileName}`)}
                           className="bg-orange-600 hover:bg-orange-700"
                         >
-                          忽略警告继续导入
+                          {tp('import_actions.ignore_warnings')}
                         </Button>
                       </div>
                     </div>

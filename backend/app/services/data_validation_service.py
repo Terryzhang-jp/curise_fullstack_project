@@ -113,6 +113,9 @@ class DataValidationService:
         self.excel_data = excel_data
         self.options = options
         self.table_rules = self._get_table_rules()
+        # 进度回调函数（用于流式响应）
+        self.progress_callback = None
+        self.step_complete_callback = None
 
     def _get_table_rules(self) -> Dict[str, Any]:
         """获取表的验证规则"""
@@ -202,6 +205,14 @@ class DataValidationService:
         """公开获取表规则的方法"""
         return self.table_rules
 
+    def set_progress_callback(self, callback):
+        """设置进度回调函数"""
+        self.progress_callback = callback
+
+    def set_step_complete_callback(self, callback):
+        """设置步骤完成回调函数"""
+        self.step_complete_callback = callback
+
     async def validate(self) -> ValidationReport:
         """执行完整验证"""
         report = ValidationReport(len(self.excel_data))
@@ -238,15 +249,25 @@ class DataValidationService:
         """检查一组字段的唯一性"""
         # 检查Excel数据中每一行是否与数据库冲突
         for i, row in enumerate(self.excel_data):
+            # 发送进度回调（如果已设置）
+            if self.progress_callback:
+                await self.progress_callback(
+                    current=i + 1,
+                    total=len(self.excel_data),
+                    step="uniqueness_check",
+                    step_name="唯一性检查",
+                    message=f"正在检查第 {i + 1} 行唯一性..."
+                )
+
             # 构建查询条件
             conditions = []
             params = {}
-            
+
             for field in fields:
                 if field in row and row[field] is not None:
                     conditions.append(f"{field} = :{field}")
                     params[field] = row[field]
-            
+
             if not conditions:
                 continue  # 如果没有值可以比较，跳过
             
@@ -266,10 +287,10 @@ class DataValidationService:
                         database_row=database_row,
                         conflict_fields=fields,
                         conflict_type="duplicate",
-                        suggestion=f"字段 {', '.join(fields)} 的组合已存在，建议修改这些字段的值或选择更新现有记录",
-                        specific_error_message=f"第 {i+2} 行的字段组合 [{', '.join(fields)}] 与数据库记录ID={database_row.get('id', 'unknown')} 冲突",
+                        suggestion=f"VALIDATION_DUPLICATE_FIELDS_SUGGESTION|{', '.join(fields)}",
+                        specific_error_message=f"VALIDATION_DUPLICATE_FIELDS_ERROR|{i+2}|{', '.join(fields)}|{database_row.get('id', 'unknown')}",
                         affected_columns=fields,
-                        suggested_action="修改冲突字段的值或选择更新现有记录",
+                        suggested_action="VALIDATION_DUPLICATE_FIELDS_ACTION",
                         severity_level="medium"
                     )
                     
@@ -289,9 +310,19 @@ class DataValidationService:
     async def _check_foreign_key(self, fk_field: str, ref_table: str, report: ValidationReport):
         """检查单个外键"""
         for i, row in enumerate(self.excel_data):
+            # 发送进度回调（如果已设置）
+            if self.progress_callback:
+                await self.progress_callback(
+                    current=i + 1,
+                    total=len(self.excel_data),
+                    step="foreign_key_check",
+                    step_name="外键检查",
+                    message=f"正在检查第 {i + 1} 行外键关系..."
+                )
+
             if fk_field not in row or row[fk_field] is None:
                 continue
-            
+
             fk_value = row[fk_field]
             
             # 查询引用表中是否存在该值
@@ -308,10 +339,10 @@ class DataValidationService:
                         database_row={},
                         conflict_fields=[fk_field],
                         conflict_type="reference_error",
-                        suggestion=f"外键 {fk_field}={fk_value} 在 {ref_table} 表中不存在，请检查引用的ID是否正确",
-                        specific_error_message=f"第 {i+2} 行的外键字段 {fk_field}={fk_value} 在引用表 {ref_table} 中找不到对应记录",
+                        suggestion=f"VALIDATION_FOREIGN_KEY_SUGGESTION|{fk_field}|{fk_value}|{ref_table}",
+                        specific_error_message=f"VALIDATION_FOREIGN_KEY_ERROR|{i+2}|{fk_field}|{fk_value}|{ref_table}",
                         affected_columns=[fk_field],
-                        suggested_action=f"检查 {fk_field} 的值是否正确，或先在 {ref_table} 表中创建相关记录",
+                        suggested_action=f"VALIDATION_FOREIGN_KEY_ACTION|{fk_field}|{ref_table}",
                         severity_level="high"
                     )
                     
@@ -333,8 +364,18 @@ class DataValidationService:
             return
         
         logger.info(f"检查字段: {business_fields}")
-        
+
         for i, excel_row in enumerate(self.excel_data):
+            # 发送进度回调（如果已设置）
+            if self.progress_callback:
+                await self.progress_callback(
+                    current=i + 1,
+                    total=len(self.excel_data),
+                    step="duplicate_check",
+                    step_name="重复行检查",
+                    message=f"正在检查第 {i + 1} 行是否重复..."
+                )
+
             # 构建完整数据行的查询条件
             conditions = []
             params = {}
@@ -368,16 +409,16 @@ class DataValidationService:
                     database_row = dict(result._mapping) if hasattr(result, '_mapping') else dict(result)
                     
                     # 构建详细的错误信息
-                    specific_error = f"第 {i+2} 行数据与数据库中ID={database_row.get('id', 'unknown')}的记录完全相同"
-                    suggested_action = "建议删除此行或修改部分字段值使其与现有数据有所区别"
-                    
+                    specific_error = f"VALIDATION_DUPLICATE_ROW_ERROR|{i+2}|{database_row.get('id', 'unknown')}"
+                    suggested_action = "VALIDATION_DUPLICATE_ROW_ACTION"
+
                     conflict = ConflictData(
                         row_index=i,
                         excel_row=excel_row,
                         database_row=database_row,
                         conflict_fields=business_fields,
                         conflict_type="duplicate_full_row",
-                        suggestion="检测到完全相同的数据行，这可能导致数据重复。建议检查数据源或删除重复行。",
+                        suggestion="VALIDATION_DUPLICATE_ROW_SUGGESTION",
                         specific_error_message=specific_error,
                         affected_columns=business_fields,
                         suggested_action=suggested_action,
