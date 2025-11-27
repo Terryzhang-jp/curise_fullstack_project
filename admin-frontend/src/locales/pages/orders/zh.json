@@ -1,0 +1,43 @@
+{
+  "page_header": {
+    "title": "订单管理",
+    "description": "管理系统中的订单信息"
+  },
+  "actions": {
+    "upload_order": "上传订单",
+    "view": "查看"
+  },
+  "statistics": {
+    "total_orders": "总订单数",
+    "not_started_orders": "未开始处理",
+    "partially_processed_orders": "部分处理",
+    "fully_processed_orders": "完全处理"
+  },
+  "filters": {
+    "filter_by_status": "按状态筛选",
+    "all_status": "所有状态",
+    "not_started": "未开始处理",
+    "partially_processed": "部分处理",
+    "fully_processed": "完全处理"
+  },
+  "table_headers": {
+    "order_no": "订单号",
+    "ship": "船舶",
+    "company": "公司",
+    "port": "港口",
+    "order_date": "订单日期",
+    "delivery_date": "交付日期",
+    "total_amount": "总金额",
+    "status": "状态",
+    "actions": "操作"
+  },
+  "status": {
+    "not_started": "未开始",
+    "partially_processed": "部分处理",
+    "fully_processed": "完全处理"
+  },
+  "messages": {
+    "loading": "加载中...",
+    "no_data": "暂无订单数据"
+  }
+}

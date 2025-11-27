@@ -1,0 +1,100 @@
+{
+  "page_header": {
+    "title": "データインポート",
+    "description": "検証済みデータをデータベースにインポート",
+    "back_button": "検証に戻る"
+  },
+  "file_info": {
+    "title": "ファイル情報",
+    "target_table": "対象データテーブル：",
+    "source_file": "ソースファイル：",
+    "data_rows": "データ行数：{count}"
+  },
+  "import_steps": {
+    "start": {
+      "title": "インポート開始",
+      "description": "データインポートプロセスを初期化"
+    },
+    "process": {
+      "title": "データ処理",
+      "description": "Excelデータを行毎に処理してインポート"
+    },
+    "commit": {
+      "title": "データベースに送信",
+      "description": "全データをデータベースに送信"
+    }
+  },
+  "validation_steps": {
+    "count_check": {
+      "title": "数量チェック",
+      "description": "インポートされたレコード数が正しいか検証"
+    },
+    "content_check": {
+      "title": "内容チェック",
+      "description": "データ内容が正しく保存されているかサンプリングチェック"
+    }
+  },
+  "step_status": {
+    "completed": "完了",
+    "failed": "失敗",
+    "in_progress": "実行中",
+    "waiting": "待機中"
+  },
+  "stage1": {
+    "title": "ステージ1：データインポート",
+    "description": "Excelデータをデータベースに書き込み",
+    "importing": "インポート中...",
+    "import_completed": "インポート完了",
+    "start_import": "インポート開始"
+  },
+  "stage2": {
+    "title": "ステージ2：インポート検証",
+    "description": "データが正しくデータベースに書き込まれたか検証",
+    "validating": "検証中...",
+    "validation_completed": "検証完了",
+    "start_validation": "検証開始"
+  },
+  "import_results": {
+    "title": "インポート結果",
+    "total_rows": "総行数：{count}",
+    "success_rows": "成功：{count}",
+    "error_rows": "失敗：{count}",
+    "partial_failure": "一部の行のインポートが失敗しました。データ形式をご確認ください"
+  },
+  "validation_results": {
+    "title": "検証結果",
+    "imported_count": "今回のインポート：{count}件",
+    "total_count": "データベース合計：{count}件",
+    "validation_issues": "検証で発見した問題：{count}個",
+    "validation_passed": "✅ データインポート検証通過"
+  },
+  "completion": {
+    "title": "インポート完了！",
+    "description": "データが正常にデータベースにインポートされ、検証を通過しました。",
+    "continue_upload": "他のファイルのアップロードを継続",
+    "view_imported_data": "インポートしたデータを表示"
+  },
+  "alerts": {
+    "data_not_ready": "データの準備ができていません",
+    "import_failed": "インポート失敗：{count}行でエラー",
+    "import_error": "インポート失敗",
+    "count_mismatch": "数量不一致：期待値{expected}、実際{actual}",
+    "missing_records": "{count}件のレコードが不足",
+    "validation_failed": "検証に失敗しました。ネットワーク接続をご確認いただくか、技術サポートにお問い合わせください"
+  },
+  "overall_progress": {
+    "title": "全体進捗状況"
+  },
+  "console_messages": {
+    "loading_excel": "Excelデータの読み込み開始...",
+    "excel_found": "sessionStorage内のファイルデータを発見",
+    "excel_parsed": "Excelデータ解析完了",
+    "no_excel_data": "アップロードされたファイルデータが見つかりません",
+    "starting_import": "データインポートフロー開始",
+    "import_success": "データインポート完了",
+    "import_error": "インポートプロセスでエラーが発生：",
+    "starting_validation": "インポート検証フロー開始",
+    "validation_success": "検証完了",
+    "validation_error": "検証プロセスでエラーが発生："
+  }
+}

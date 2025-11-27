@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import useAuthStore from "@/lib/auth/authStore";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 // 菜单项类型
 type MenuItem = {
-  title: string;
+  titleKey: string;  // 翻译键
   href: string;
   icon?: string;
   roles?: string[];  // 允许访问的角色
@@ -14,7 +15,7 @@ type MenuItem = {
 
 // 菜单分类类型
 type MenuCategory = {
-  title: string;
+  titleKey: string;  // 翻译键
   icon?: string;
   items: MenuItem[];
 };
@@ -27,101 +28,118 @@ interface SidebarProps {
 // 分类菜单配置
 const menuCategories: MenuCategory[] = [
   {
-    title: "仪表盘",
+    titleKey: "categories.dashboard.title",
     icon: "📊",
     items: [
       {
-        title: "仪表盘",
+        titleKey: "categories.dashboard.items.dashboard",
         href: "/dashboard",
         icon: "📊",
       },
     ],
   },
   {
-    title: "数据管理",
+    titleKey: "categories.data_management.title",
     icon: "💾",
     items: [
       {
-        title: "产品管理",
+        titleKey: "categories.data_management.items.products",
         href: "/dashboard/products",
         icon: "📦",
       },
       {
-        title: "分类管理",
+        titleKey: "categories.data_management.items.categories",
         href: "/dashboard/categories",
         icon: "🏷️",
       },
       {
-        title: "供应商管理",
+        titleKey: "categories.data_management.items.suppliers",
         href: "/dashboard/suppliers",
         icon: "🏭",
       },
       {
-        title: "订单管理",
+        titleKey: "categories.data_management.items.orders",
         href: "/dashboard/orders",
         icon: "📋",
       },
       {
-        title: "国家管理",
+        titleKey: "categories.data_management.items.countries",
         href: "/dashboard/countries",
         icon: "🌎",
       },
       {
-        title: "港口管理",
+        titleKey: "categories.data_management.items.ports",
         href: "/dashboard/ports",
         icon: "🚢",
       },
       {
-        title: "公司管理",
+        titleKey: "categories.data_management.items.companies",
         href: "/dashboard/companies",
         icon: "🏢",
       },
       {
-        title: "船舶管理",
+        titleKey: "categories.data_management.items.ships",
         href: "/dashboard/ships",
         icon: "⚓",
       },
     ],
   },
   {
-    title: "功能模块",
+    titleKey: "categories.functional_modules.title",
     icon: "⚡",
     items: [
       {
-        title: "邮轮订单导入",
+        titleKey: "categories.functional_modules.items.cruise_orders",
         href: "/dashboard/cruise-orders",
         icon: "🚢",
+      },
+      {
+        titleKey: "categories.functional_modules.items.order_repository",
+        href: "/dashboard/order-repository",
+        icon: "📚",
       },
     ],
   },
   {
-    title: "数据上传",
+    titleKey: "categories.data_upload.title",
     icon: "⬆️",
     items: [
       {
-        title: "数据上传中心",
+        titleKey: "categories.data_upload.items.upload_center",
         href: "/dashboard/data-upload",
         icon: "⬆️",
       },
     ],
   },
   {
-    title: "系统管理",
+    titleKey: "categories.system_management.title",
     icon: "⚙️",
     items: [
       {
-        title: "系统状态检查",
+        titleKey: "categories.system_management.items.system_check",
         href: "/dashboard/system-check",
         icon: "🔍",
       },
       {
-        title: "用户管理",
+        titleKey: "categories.system_management.items.users",
         href: "/dashboard/users",
         icon: "👥",
         roles: ["superadmin", "admin"], // 只有管理员和超级管理员可以访问
       },
       {
-        title: "系统设置",
+        titleKey: "categories.system_management.items.online_users",
+        href: "/dashboard/sessions",
+        icon: "👤",
+        roles: ["superadmin", "admin"], // 只有管理员和超级管理员可以访问
+      },
+      {
+        titleKey: "categories.system_management.items.audit_logs",
+        href: "/dashboard/audit-logs",
+        icon: "📝",
+        roles: ["superadmin", "admin"], // 只有管理员和超级管理员可以访问
+      },
+      {
+        titleKey: "categories.system_management.items.settings",
         href: "/dashboard/settings",
         icon: "⚙️",
         roles: ["superadmin"], // 只有超级管理员可以访问
@@ -133,6 +151,9 @@ const menuCategories: MenuCategory[] = [
 export default function Sidebar({ isCollapsed = false }: SidebarProps) {
   const pathname = usePathname();
   const { user } = useAuthStore();
+
+  // 翻译Hook
+  const { tp, t } = usePageTranslation('sidebar');
 
   // 根据用户角色筛选菜单分类和菜单项
   const filteredMenuCategories = menuCategories.map(category => ({
@@ -162,14 +183,14 @@ export default function Sidebar({ isCollapsed = false }: SidebarProps) {
             <span className="text-xl font-bold">🚢</span>
           </div>
         ) : (
-          <h2 className="text-xl font-bold">邮轮供应链管理</h2>
+          <h2 className="text-xl font-bold">{tp('title')}</h2>
         )}
       </div>
 
       {/* 导航菜单 */}
       <nav className="mt-6 flex-1 overflow-y-auto pb-8 scrollbar-thin scrollbar-thumb-secondary scrollbar-track-transparent hover:scrollbar-thumb-secondary/80">
         {filteredMenuCategories.map((category) => (
-          <div key={category.title} className="mb-6">
+          <div key={category.titleKey} className="mb-6">
             {/* 分类标题 */}
             {!isCollapsed && (
               <div className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-muted-foreground/20">
@@ -177,11 +198,11 @@ export default function Sidebar({ isCollapsed = false }: SidebarProps) {
                   {category.icon && (
                     <span className="mr-2">{category.icon}</span>
                   )}
-                  {category.title}
+                  {tp(category.titleKey)}
                 </div>
               </div>
             )}
-            
+
             {/* 分类下的菜单项 */}
             <ul className="mt-2">
               {category.items.map((item) => (
@@ -193,7 +214,7 @@ export default function Sidebar({ isCollapsed = false }: SidebarProps) {
                         ? "bg-secondary text-secondary-foreground"
                         : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
                     } ${isCollapsed ? 'justify-center' : ''}`}
-                    title={isCollapsed ? item.title : undefined}
+                    title={isCollapsed ? tp(item.titleKey) : undefined}
                   >
                     {item.icon && (
                       <span className={`transition-all duration-200 ${isCollapsed ? 'mx-auto' : 'mr-3'}`}>
@@ -202,7 +223,7 @@ export default function Sidebar({ isCollapsed = false }: SidebarProps) {
                     )}
                     {!isCollapsed && (
                       <span className="transition-opacity duration-200 opacity-100">
-                        {item.title}
+                        {tp(item.titleKey)}
                       </span>
                     )}
                   </Link>

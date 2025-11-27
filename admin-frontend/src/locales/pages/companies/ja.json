@@ -1,0 +1,59 @@
+{
+  "page_header": {
+    "title": "会社管理",
+    "description": "システム内の会社情報を管理します"
+  },
+  "actions": {
+    "add_company": "会社追加",
+    "edit": "編集"
+  },
+  "table_headers": {
+    "id": "ID",
+    "company_name": "会社名",
+    "country": "所属国",
+    "contact": "連絡先",
+    "contact_info": "連絡方法",
+    "status": "ステータス",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "有効",
+    "disabled": "無効"
+  },
+  "contact_info": {
+    "phone": "電話",
+    "email": "メール"
+  },
+  "form": {
+    "add_title": "会社追加",
+    "edit_title": "会社編集",
+    "company_name_label": "会社名",
+    "company_name_placeholder": "会社名を入力してください",
+    "country_label": "所属国",
+    "country_placeholder": "国を選択してください",
+    "contact_label": "連絡先",
+    "contact_placeholder": "連絡先名を入力してください",
+    "email_label": "メールアドレス",
+    "email_placeholder": "メールアドレスを入力してください",
+    "phone_label": "電話番号",
+    "phone_placeholder": "電話番号を入力してください",
+    "status_label": "有効ステータス",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "saving": "送信中..."
+  },
+  "messages": {
+    "loading": "読み込み中...",
+    "no_data": "データがありません",
+    "load_error": "読み込み失敗",
+    "add_success": "会社が正常に追加されました",
+    "update_success": "会社が正常に更新されました",
+    "create_error": "作成に失敗しました",
+    "update_error": "更新に失敗しました",
+    "name_required": "会社名は必須です",
+    "country_required": "所属国を選択してください",
+    "email_invalid": "有効なメールアドレスを入力してください",
+    "phone_invalid": "有効な電話番号を入力してください",
+    "country_fallback": "国ID: {countryId}"
+  }
+}

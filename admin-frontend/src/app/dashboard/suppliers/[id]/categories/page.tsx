@@ -10,8 +10,10 @@ import { getSupplier, updateSupplierCategories } from "@/lib/api/suppliers";
 import { getCategories } from "@/lib/api/categories";
 import { Category, SupplierCategoryUpdate } from "@/lib/api/types";
 import { toast } from "sonner";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function SupplierCategoriesPage() {
+  const { tp } = usePageTranslation('supplier-categories');
   const params = useParams();
   const router = useRouter();
   const supplierId = parseInt(params.id as string, 10);
@@ -43,13 +45,13 @@ export default function SupplierCategoriesPage() {
   const updateCategoriesMutation = useMutation({
     mutationFn: () => updateSupplierCategories(supplierId, { category_ids: selectedCategories }),
     onSuccess: () => {
-      toast.success("供应商类别更新成功");
+      toast.success(tp('messages.update_success'));
       setIsEditing(false);
       // 刷新供应商数据
       refetchSupplier();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.detail || "更新失败");
+      toast.error(error?.response?.data?.detail || tp('messages.update_failed'));
     },
   });
 
@@ -89,34 +91,34 @@ export default function SupplierCategoriesPage() {
   };
 
   if (isLoadingSupplier) {
-    return <div className="p-6">加载中...</div>;
+    return <div className="p-6">{tp('loading.loading')}</div>;
   }
 
   if (!supplier) {
-    return <div className="p-6">未找到供应商</div>;
+    return <div className="p-6">{tp('loading.supplier_not_found')}</div>;
   }
 
   return (
     <div>
       <div className="mb-6">
         <Button variant="outline" size="sm" onClick={handleBack} className="mb-4">
-          返回供应商列表
+          {tp('actions.back_to_suppliers')}
         </Button>
         <PageHeader
-          title={`${supplier.name} - 管理类别`}
-          description="管理供应商所属的类别"
+          title={tp('page_header.title_template').replace('{{name}}', supplier.name)}
+          description={tp('page_header.description')}
           actions={
             isEditing ? (
               <div className="flex space-x-2">
                 <Button variant="outline" onClick={handleCancel}>
-                  取消
+                  {tp('actions.cancel')}
                 </Button>
                 <Button onClick={handleSave} disabled={updateCategoriesMutation.isPending}>
-                  {updateCategoriesMutation.isPending ? "保存中..." : "保存"}
+                  {updateCategoriesMutation.isPending ? tp('actions.saving') : tp('actions.save')}
                 </Button>
               </div>
             ) : (
-              <Button onClick={handleStartEdit}>编辑类别</Button>
+              <Button onClick={handleStartEdit}>{tp('actions.edit_categories')}</Button>
             )
           }
         />
@@ -126,10 +128,10 @@ export default function SupplierCategoriesPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-12">选择</TableHead>
-              <TableHead>ID</TableHead>
-              <TableHead>名称</TableHead>
-              <TableHead>描述</TableHead>
+              <TableHead className="w-12">{tp('table_headers.select')}</TableHead>
+              <TableHead>{tp('table_headers.id')}</TableHead>
+              <TableHead>{tp('table_headers.name')}</TableHead>
+              <TableHead>{tp('table_headers.description')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -147,13 +149,13 @@ export default function SupplierCategoriesPage() {
                   </TableCell>
                   <TableCell>{category.id}</TableCell>
                   <TableCell>{category.name}</TableCell>
-                  <TableCell>{category.description || "-"}</TableCell>
+                  <TableCell>{category.description || tp('values.no_data')}</TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-8">
-                  暂无类别数据
+                  {tp('empty_state.no_categories')}
                 </TableCell>
               </TableRow>
             )}

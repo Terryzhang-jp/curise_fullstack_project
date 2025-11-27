@@ -1,0 +1,33 @@
+{
+  "loading": {
+    "loading": "加载中...",
+    "supplier_not_found": "未找到供应商"
+  },
+  "actions": {
+    "back_to_suppliers": "返回供应商列表",
+    "edit_categories": "编辑类别",
+    "cancel": "取消",
+    "save": "保存",
+    "saving": "保存中..."
+  },
+  "page_header": {
+    "title_template": "{{name}} - 管理类别",
+    "description": "管理供应商所属的类别"
+  },
+  "table_headers": {
+    "select": "选择",
+    "id": "ID",
+    "name": "名称",
+    "description": "描述"
+  },
+  "messages": {
+    "update_success": "供应商类别更新成功",
+    "update_failed": "更新失败"
+  },
+  "empty_state": {
+    "no_categories": "暂无类别数据"
+  },
+  "values": {
+    "no_data": "-"
+  }
+}

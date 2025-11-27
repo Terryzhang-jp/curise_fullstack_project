@@ -12,6 +12,8 @@ export interface User {
   full_name: string | null;
   role: UserRole;
   is_active: boolean;
+  is_default_password?: boolean; // 是否使用默认密码
+  last_login?: string; // 最后登录时间
 }
 
 // 认证状态类型
@@ -28,6 +30,8 @@ interface AuthState {
   logout: () => void;
   // 获取当前用户信息
   getCurrentUser: () => Promise<void>;
+  // 设置用户信息
+  setUser: (user: User) => void;
   // 清除错误信息
   clearError: () => void;
 }
@@ -47,18 +51,17 @@ const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const data = await loginApi(email, password);
-          
+
           set({
             token: data.access_token,
+            user: data.user, // 保存登录返回的用户信息
             isAuthenticated: true,
             isLoading: false,
+            isInitialized: true,
           });
-          
+
           // 同步到localStorage以确保兼容性
           localStorage.setItem("token", data.access_token);
-
-          // 登录成功后获取用户信息
-          await get().getCurrentUser();
         } catch (error: any) {
           set({
             error: error?.response?.data?.detail || "登录失败",
@@ -85,16 +88,16 @@ const useAuthStore = create<AuthState>()(
 
       getCurrentUser: async () => {
         const state = get();
-        
+
         // 如果已有用户信息，无需重复获取
         if (state.user && state.isInitialized) return;
-        
+
         const token = state.token;
         if (!token) {
-          set({ 
-            isAuthenticated: false, 
-            isInitialized: true, 
-            isLoading: false 
+          set({
+            isAuthenticated: false,
+            isInitialized: true,
+            isLoading: false
           });
           return;
         }
@@ -119,6 +122,10 @@ const useAuthStore = create<AuthState>()(
           });
           localStorage.removeItem("token");
         }
+      },
+
+      setUser: (user: User) => {
+        set({ user });
       },
 
       clearError: () => {

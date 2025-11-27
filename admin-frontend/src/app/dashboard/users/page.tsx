@@ -5,10 +5,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import PageHeader from "@/components/layout/PageHeader";
-import { getUsers, User } from "@/lib/api/users";
+import { getUsers, User, resetUserPassword, unlockUser } from "@/lib/api/users";
 import UserForm from "./UserForm";
+import { usePageTranslation } from "@/lib/i18n/hooks";
+import { toast } from "react-hot-toast";
+import useAuthStore from "@/lib/auth/authStore";
 
 export default function UsersPage() {
+  const { tp } = usePageTranslation('users');
+  const { user: currentUser } = useAuthStore();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
@@ -16,6 +21,9 @@ export default function UsersPage() {
     queryKey: ["users"],
     queryFn: getUsers,
   });
+
+  // 检查当前用户是否为超级管理员
+  const isSuperAdmin = currentUser?.role === "superadmin";
 
   const handleAddUser = () => {
     setSelectedUser(null);
@@ -32,29 +40,55 @@ export default function UsersPage() {
     setSelectedUser(null);
   };
 
+  const handleResetPassword = async (userId: number, userEmail: string) => {
+    if (!confirm(`确定要重置用户 ${userEmail} 的密码吗？`)) return;
+
+    try {
+      const response = await resetUserPassword(userId);
+
+      // 显示临时密码
+      alert(`密码重置成功！\n\n临时密码：${response.temp_password}\n\n请将此密码告知用户。用户首次登录时将被要求修改密码。`);
+
+      toast.success('密码重置成功');
+    } catch (error: any) {
+      toast.error(error.response?.data?.detail || '重置失败');
+    }
+  };
+
+  const handleUnlockUser = async (userId: number, userEmail: string) => {
+    if (!confirm(`确定要解锁用户 ${userEmail} 吗？`)) return;
+
+    try {
+      await unlockUser(userId);
+      toast.success('用户已解锁');
+    } catch (error: any) {
+      toast.error(error.response?.data?.detail || '解锁失败');
+    }
+  };
+
   return (
     <div>
       <PageHeader
-        title="用户管理"
-        description="管理系统用户"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
-          <Button onClick={handleAddUser}>添加用户</Button>
+          <Button onClick={handleAddUser}>{tp('actions.add_user')}</Button>
         }
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>邮箱</TableHead>
-                <TableHead>姓名</TableHead>
-                <TableHead>角色</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>创建时间</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.email')}</TableHead>
+                <TableHead>{tp('table_headers.name')}</TableHead>
+                <TableHead>{tp('table_headers.role')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.created_at')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -74,10 +108,10 @@ export default function UsersPage() {
                         }`}
                       >
                         {user.role === "admin"
-                          ? "管理员"
+                          ? tp('roles.admin')
                           : user.role === "super_admin"
-                          ? "超级管理员"
-                          : "普通用户"}
+                          ? tp('roles.super_admin')
+                          : tp('roles.user')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -88,7 +122,7 @@ export default function UsersPage() {
                             : "bg-gray-100 text-gray-800"
                         }`}
                       >
-                        {user.is_active ? "已激活" : "未激活"}
+                        {user.is_active ? tp('status.active') : tp('status.inactive')}
                       </span>
                     </TableCell>
                     <TableCell>{new Date(user.created_at).toLocaleDateString()}</TableCell>
@@ -99,8 +133,28 @@ export default function UsersPage() {
                           size="sm"
                           onClick={() => handleEditUser(user)}
                         >
-                          编辑
+                          {tp('actions.edit')}
                         </Button>
+                        {isSuperAdmin && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-orange-600 hover:text-orange-700"
+                              onClick={() => handleResetPassword(user.id, user.email)}
+                            >
+                              重置密码
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-blue-600 hover:text-blue-700"
+                              onClick={() => handleUnlockUser(user.id, user.email)}
+                            >
+                              解锁
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -108,7 +162,7 @@ export default function UsersPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8">
-                    暂无用户数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

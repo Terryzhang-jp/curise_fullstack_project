@@ -10,8 +10,10 @@ import { getCategories, deleteCategory } from "@/lib/api/categories";
 import type { Category } from "@/lib/api/types";
 import { toast } from "sonner";
 import CategoryForm from "./components/CategoryForm";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function CategoriesPage() {
+  const { tp, t } = usePageTranslation('categories');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
@@ -38,9 +40,9 @@ export default function CategoriesPage() {
     try {
       await deleteCategory(id);
       refetch();
-      toast.success("分类删除成功");
+      toast.success(tp('messages.delete_success'));
     } catch (error) {
-      toast.error("删除失败");
+      toast.error(tp('messages.delete_error'));
     }
   };
 
@@ -48,36 +50,36 @@ export default function CategoriesPage() {
   const handleSuccess = () => {
     setIsAddModalOpen(false);
     refetch();
-    toast.success(editingCategory ? "类别更新成功" : "类别添加成功");
+    toast.success(editingCategory ? tp('messages.update_success') : tp('messages.add_success'));
   };
 
   if (!categories) {
-    return <div className="flex justify-center py-8">加载中...</div>;
+    return <div className="flex justify-center py-8">{tp('messages.loading')}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title="类别管理"
-        description="管理系统中的产品类别信息"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
-          <Button onClick={handleAdd}>添加类别</Button>
+          <Button onClick={handleAdd}>{tp('actions.add_category')}</Button>
         }
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>名称</TableHead>
-                <TableHead>代码</TableHead>
-                <TableHead>描述</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.id')}</TableHead>
+                <TableHead>{tp('table_headers.name')}</TableHead>
+                <TableHead>{tp('table_headers.code')}</TableHead>
+                <TableHead>{tp('table_headers.description')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -87,7 +89,7 @@ export default function CategoriesPage() {
                     <TableCell>{category.id}</TableCell>
                     <TableCell>{category.name}</TableCell>
                     <TableCell>{category.code}</TableCell>
-                    <TableCell>{category.description || "-"}</TableCell>
+                    <TableCell>{category.description || tp('placeholders.dash')}</TableCell>
                     <TableCell>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -96,7 +98,7 @@ export default function CategoriesPage() {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {category.status ? "启用" : "禁用"}
+                        {category.status ? tp('status.enabled') : tp('status.disabled')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -106,7 +108,7 @@ export default function CategoriesPage() {
                           size="sm"
                           onClick={() => handleEdit(category)}
                         >
-                          编辑
+                          {tp('actions.edit')}
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -114,22 +116,22 @@ export default function CategoriesPage() {
                               variant="destructive"
                               size="sm"
                             >
-                              删除
+                              {tp('actions.delete')}
                             </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>确认删除</AlertDialogTitle>
+                              <AlertDialogTitle>{tp('dialogs.delete_confirm_title')}</AlertDialogTitle>
                               <AlertDialogDescription>
-                                确定要删除类别 &quot;{category.name}&quot; 吗？此操作无法撤销。
+                                {tp('dialogs.delete_confirm_description', { categoryName: category.name })}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>取消</AlertDialogCancel>
+                              <AlertDialogCancel>{tp('dialogs.cancel')}</AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={() => handleDelete(category.id)}
                               >
-                                确认删除
+                                {tp('dialogs.confirm_delete')}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -141,7 +143,7 @@ export default function CategoriesPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8">
-                    暂无数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

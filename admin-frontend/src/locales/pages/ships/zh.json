@@ -1,0 +1,52 @@
+{
+  "page_header": {
+    "title": "船舶管理",
+    "description": "管理系统中的船舶信息"
+  },
+  "actions": {
+    "add_ship": "添加船舶",
+    "edit": "编辑"
+  },
+  "table_headers": {
+    "id": "ID",
+    "ship_name": "船舶名称",
+    "company": "所属公司",
+    "ship_type": "船舶类型",
+    "capacity": "容量",
+    "status": "状态",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "启用",
+    "disabled": "禁用"
+  },
+  "form": {
+    "add_title": "添加船舶",
+    "edit_title": "编辑船舶",
+    "ship_name_label": "船舶名称",
+    "ship_name_placeholder": "请输入船舶名称",
+    "company_label": "所属公司",
+    "company_placeholder": "请选择公司",
+    "ship_type_label": "船舶类型",
+    "ship_type_placeholder": "请输入船舶类型",
+    "capacity_label": "容量",
+    "capacity_placeholder": "请输入容量",
+    "status_label": "启用",
+    "cancel": "取消",
+    "create": "创建",
+    "update": "更新"
+  },
+  "messages": {
+    "loading": "加载中...",
+    "no_data": "暂无数据",
+    "load_error": "加载失败",
+    "add_success": "船舶添加成功",
+    "update_success": "船舶更新成功",
+    "create_error": "创建失败",
+    "update_error": "更新失败",
+    "name_required": "船舶名称不能为空",
+    "company_required": "请选择所属公司",
+    "capacity_required": "容量必须大于0",
+    "company_fallback": "公司ID: {companyId}"
+  }
+}

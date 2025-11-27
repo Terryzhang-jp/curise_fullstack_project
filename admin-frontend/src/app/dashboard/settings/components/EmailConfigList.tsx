@@ -19,6 +19,7 @@ import {
 import { toast } from 'sonner';
 import type { EmailConfig, EmailConfigList as EmailConfigListType } from '../types/email-config';
 import { emailSettingsApi, emailConfigUtils } from '@/lib/api/email-settings';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 
 interface EmailConfigListProps {
   onConfigSelect?: (config: EmailConfig) => void;
@@ -26,11 +27,12 @@ interface EmailConfigListProps {
   refreshTrigger?: number;
 }
 
-export default function EmailConfigList({ 
-  onConfigSelect, 
+export default function EmailConfigList({
+  onConfigSelect,
   onCreateNew,
-  refreshTrigger 
+  refreshTrigger
 }: EmailConfigListProps) {
+  const { tp } = usePageTranslation('settings');
   const [configList, setConfigList] = useState<EmailConfigListType | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<{ [key: number]: string }>({});
@@ -43,7 +45,7 @@ export default function EmailConfigList({
       setConfigList(data);
     } catch (error: any) {
       console.error('加载邮件配置失败:', error);
-      toast.error('加载配置失败');
+      toast.error(tp('email_config_list.load_error'));
     } finally {
       setLoading(false);
     }
@@ -60,11 +62,11 @@ export default function EmailConfigList({
     
     try {
       await emailSettingsApi.activateConfig(configId);
-      toast.success('配置已激活');
+      toast.success(tp('email_config_list.config_activated'));
       await loadConfigs(); // 重新加载列表
     } catch (error: any) {
       console.error('激活配置失败:', error);
-      toast.error(error.response?.data?.detail || '激活失败');
+      toast.error(error.response?.data?.detail || tp('email_config_list.activation_failed'));
     } finally {
       setActionLoading(prev => {
         const newState = { ...prev };
@@ -77,8 +79,8 @@ export default function EmailConfigList({
   // 删除配置
   const handleDeleteConfig = async (config: EmailConfig) => {
     const confirmMessage = config.is_active
-      ? `确定要删除当前激活的配置"${config.display_name}"吗？删除后系统将没有激活的邮件配置，邮件功能将无法使用。此操作不可恢复。`
-      : `确定要删除配置"${config.display_name}"吗？此操作不可恢复。`;
+      ? tp('email_config_list.delete_active_confirm', { name: config.display_name })
+      : tp('email_config_list.delete_inactive_confirm', { name: config.display_name });
 
     if (!confirm(confirmMessage)) {
       return;
@@ -88,11 +90,11 @@ export default function EmailConfigList({
 
     try {
       await emailSettingsApi.deleteConfig(config.id);
-      toast.success('配置已删除');
+      toast.success(tp('email_config_list.config_deleted'));
       await loadConfigs(); // 重新加载列表
     } catch (error: any) {
       console.error('删除配置失败:', error);
-      toast.error(error.response?.data?.detail || '删除失败');
+      toast.error(error.response?.data?.detail || tp('email_config_list.deletion_failed'));
     } finally {
       setActionLoading(prev => {
         const newState = { ...prev };
@@ -131,7 +133,7 @@ export default function EmailConfigList({
       <Card>
         <CardContent className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          加载中...
+          {tp('email_config_list.loading')}
         </CardContent>
       </Card>
     );
@@ -143,7 +145,7 @@ export default function EmailConfigList({
         <CardContent className="py-8">
           <Alert>
             <AlertCircle className="h-4 w-4" />
-            <AlertDescription>加载配置失败，请刷新页面重试</AlertDescription>
+            <AlertDescription>{tp('email_config_list.load_failed')}</AlertDescription>
           </Alert>
         </CardContent>
       </Card>
@@ -159,16 +161,16 @@ export default function EmailConfigList({
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Mail className="h-5 w-5" />
-                邮件配置管理
+                {tp('email_config_list.title')}
               </CardTitle>
               <CardDescription>
-                管理系统邮件发送配置，共 {configList.total} 个配置
+                {tp('email_config_list.description', { count: configList.total })}
               </CardDescription>
             </div>
             {onCreateNew && (
               <Button onClick={onCreateNew}>
                 <Mail className="mr-2 h-4 w-4" />
-                新建配置
+                {tp('email_config_list.create_config')}
               </Button>
             )}
           </div>
@@ -181,22 +183,22 @@ export default function EmailConfigList({
           <CardHeader>
             <CardTitle className="text-green-700 flex items-center gap-2">
               <CheckCircle className="h-5 w-5" />
-              当前激活配置
+              {tp('email_config_list.current_active')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <p className="text-sm font-medium">配置名称</p>
+                <p className="text-sm font-medium">{tp('email_config_list.config_name')}</p>
                 <p className="text-sm text-gray-600">{configList.active_config.display_name}</p>
               </div>
               <div>
-                <p className="text-sm font-medium">Gmail地址</p>
+                <p className="text-sm font-medium">{tp('email_config_list.gmail_address')}</p>
                 <p className="text-sm text-gray-600">{configList.active_config.gmail_address}</p>
               </div>
               <div>
-                <p className="text-sm font-medium">已发送邮件</p>
-                <p className="text-sm text-gray-600">{configList.active_config.emails_sent} 封</p>
+                <p className="text-sm font-medium">{tp('email_config_list.emails_sent')}</p>
+                <p className="text-sm text-gray-600">{configList.active_config.emails_sent} {tp('email_config_list.emails_unit')}</p>
               </div>
             </div>
           </CardContent>
@@ -208,10 +210,10 @@ export default function EmailConfigList({
         <Card>
           <CardContent className="py-8 text-center">
             <Mail className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-500 mb-4">还没有邮件配置</p>
+            <p className="text-gray-500 mb-4">{tp('email_config_list.no_configs')}</p>
             {onCreateNew && (
               <Button onClick={onCreateNew}>
-                创建第一个配置
+                {tp('email_config_list.create_first')}
               </Button>
             )}
           </CardContent>
@@ -231,21 +233,21 @@ export default function EmailConfigList({
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                       <div>
-                        <p className="text-gray-500">Gmail地址</p>
+                        <p className="text-gray-500">{tp('email_config_list.gmail_address')}</p>
                         <p className="font-medium">{config.gmail_address}</p>
                       </div>
                       <div>
-                        <p className="text-gray-500">发件人名称</p>
+                        <p className="text-gray-500">{tp('email_config_list.sender_name')}</p>
                         <p className="font-medium">{config.sender_name}</p>
                       </div>
                       <div>
-                        <p className="text-gray-500">已发送邮件</p>
-                        <p className="font-medium">{config.emails_sent} 封</p>
+                        <p className="text-gray-500">{tp('email_config_list.emails_sent')}</p>
+                        <p className="font-medium">{config.emails_sent} {tp('email_config_list.emails_unit')}</p>
                       </div>
                       <div>
                         <p className="text-gray-500 flex items-center gap-1">
                           {getTestResultIcon(config)}
-                          最后测试
+                          {tp('email_config_list.last_test')}
                         </p>
                         <p className="font-medium">
                           {emailConfigUtils.formatDateTime(config.last_test_at)}
@@ -257,7 +259,7 @@ export default function EmailConfigList({
                       <Alert className="mt-3 border-red-200 bg-red-50">
                         <XCircle className="h-4 w-4 text-red-500" />
                         <AlertDescription className="text-red-700">
-                          测试失败: {config.last_test_error}
+                          {tp('email_config_list.test_failed')}: {config.last_test_error}
                         </AlertDescription>
                       </Alert>
                     )}
@@ -270,7 +272,7 @@ export default function EmailConfigList({
                       variant={config.is_active ? "default" : "outline"}
                       onClick={() => handleActivateConfig(config.id)}
                       disabled={actionLoading[config.id] === 'activating'}
-                      title={config.is_active ? "当前激活配置" : "点击激活此配置"}
+                      title={config.is_active ? tp('email_config_list.current_active_tooltip') : tp('email_config_list.activate_tooltip')}
                     >
                       {actionLoading[config.id] === 'activating' ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -297,7 +299,7 @@ export default function EmailConfigList({
                       onClick={() => handleDeleteConfig(config)}
                       disabled={actionLoading[config.id] === 'deleting'}
                       className="text-red-600 hover:text-red-700"
-                      title="删除此配置"
+                      title={tp('email_config_list.delete_tooltip')}
                     >
                       {actionLoading[config.id] === 'deleting' ? (
                         <Loader2 className="h-4 w-4 animate-spin" />

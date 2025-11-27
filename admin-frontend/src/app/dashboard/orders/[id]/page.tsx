@@ -7,8 +7,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import PageHeader from "@/components/layout/PageHeader";
 import { getOrderById, OrderItem } from "@/lib/api/orders";
 import { formatDateTime } from "@/lib/utils";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function OrderDetailPage() {
+  const { tp } = usePageTranslation('order-details');
   const params = useParams();
   const router = useRouter();
   const orderId = Number(params.id);
@@ -23,21 +25,21 @@ export default function OrderDetailPage() {
   };
 
   if (isLoading) {
-    return <div className="flex justify-center py-8">加载中...</div>;
+    return <div className="flex justify-center py-8">{tp('loading.loading')}</div>;
   }
 
   if (!order) {
-    return <div className="flex justify-center py-8">订单不存在</div>;
+    return <div className="flex justify-center py-8">{tp('loading.not_found')}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title={`订单详情 - ${order.order_no}`}
-        description="查看订单详细信息"
+        title={`${tp('page_header.title')} - ${order.order_no}`}
+        description={tp('page_header.description')}
         actions={
           <Button variant="outline" onClick={handleBack}>
-            返回
+            {tp('actions.back')}
           </Button>
         }
       />
@@ -45,14 +47,14 @@ export default function OrderDetailPage() {
       {/* 订单基本信息 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="text-lg font-medium mb-4">基本信息</h3>
+          <h3 className="text-lg font-medium mb-4">{tp('sections.basic_info')}</h3>
           <dl className="grid grid-cols-2 gap-4">
             <div>
-              <dt className="text-sm font-medium text-gray-500">订单号</dt>
+              <dt className="text-sm font-medium text-gray-500">{tp('fields.order_no')}</dt>
               <dd className="mt-1">{order.order_no}</dd>
             </div>
             <div>
-              <dt className="text-sm font-medium text-gray-500">状态</dt>
+              <dt className="text-sm font-medium text-gray-500">{tp('fields.status')}</dt>
               <dd className="mt-1">
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -64,44 +66,44 @@ export default function OrderDetailPage() {
                   }`}
                 >
                   {order.status === "fully_processed"
-                    ? "完全处理"
+                    ? tp('status_values.fully_processed')
                     : order.status === "partially_processed"
-                    ? "部分处理"
-                    : "未开始"}
+                    ? tp('status_values.partially_processed')
+                    : tp('status_values.not_started')}
                 </span>
               </dd>
             </div>
             <div>
-              <dt className="text-sm font-medium text-gray-500">订单日期</dt>
+              <dt className="text-sm font-medium text-gray-500">{tp('fields.order_date')}</dt>
               <dd className="mt-1">{formatDateTime(order.order_date)}</dd>
             </div>
             <div>
-              <dt className="text-sm font-medium text-gray-500">交付日期</dt>
+              <dt className="text-sm font-medium text-gray-500">{tp('fields.delivery_date')}</dt>
               <dd className="mt-1">
-                {order.delivery_date ? formatDateTime(order.delivery_date) : "-"}
+                {order.delivery_date ? formatDateTime(order.delivery_date) : tp('empty_states.no_data')}
               </dd>
             </div>
             <div>
-              <dt className="text-sm font-medium text-gray-500">总金额</dt>
+              <dt className="text-sm font-medium text-gray-500">{tp('fields.total_amount')}</dt>
               <dd className="mt-1">¥{order.total_amount.toFixed(2)}</dd>
             </div>
           </dl>
         </div>
 
         <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="text-lg font-medium mb-4">相关信息</h3>
+          <h3 className="text-lg font-medium mb-4">{tp('sections.related_info')}</h3>
           <dl className="grid grid-cols-2 gap-4">
             <div>
-              <dt className="text-sm font-medium text-gray-500">船舶</dt>
-              <dd className="mt-1">{order.ship?.name || "-"}</dd>
+              <dt className="text-sm font-medium text-gray-500">{tp('fields.ship')}</dt>
+              <dd className="mt-1">{order.ship?.name || tp('empty_states.no_data')}</dd>
             </div>
             <div>
-              <dt className="text-sm font-medium text-gray-500">公司</dt>
-              <dd className="mt-1">{order.company?.name || "-"}</dd>
+              <dt className="text-sm font-medium text-gray-500">{tp('fields.company')}</dt>
+              <dd className="mt-1">{order.company?.name || tp('empty_states.no_data')}</dd>
             </div>
             <div>
-              <dt className="text-sm font-medium text-gray-500">港口</dt>
-              <dd className="mt-1">{order.port?.name || "-"}</dd>
+              <dt className="text-sm font-medium text-gray-500">{tp('fields.port')}</dt>
+              <dd className="mt-1">{order.port?.name || tp('empty_states.no_data')}</dd>
             </div>
           </dl>
         </div>
@@ -109,16 +111,16 @@ export default function OrderDetailPage() {
 
       {/* 订单项目列表 */}
       <div className="bg-white p-6 rounded-lg shadow">
-        <h3 className="text-lg font-medium mb-4">订单项目</h3>
+        <h3 className="text-lg font-medium mb-4">{tp('sections.order_items')}</h3>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>产品名称</TableHead>
-              <TableHead>供应商</TableHead>
-              <TableHead>数量</TableHead>
-              <TableHead>单价</TableHead>
-              <TableHead>总价</TableHead>
-              <TableHead>状态</TableHead>
+              <TableHead>{tp('fields.product_name')}</TableHead>
+              <TableHead>{tp('fields.supplier')}</TableHead>
+              <TableHead>{tp('fields.quantity')}</TableHead>
+              <TableHead>{tp('fields.unit_price')}</TableHead>
+              <TableHead>{tp('fields.total_price')}</TableHead>
+              <TableHead>{tp('fields.status')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -138,7 +140,7 @@ export default function OrderDetailPage() {
                           : "bg-yellow-100 text-yellow-800"
                       }`}
                     >
-                      {item.status === "processed" ? "已处理" : "未处理"}
+                      {item.status === "processed" ? tp('status_values.processed') : tp('status_values.unprocessed')}
                     </span>
                   </TableCell>
                 </TableRow>
@@ -146,7 +148,7 @@ export default function OrderDetailPage() {
             ) : (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-8">
-                  暂无订单项目
+                  {tp('empty_states.no_order_items')}
                 </TableCell>
               </TableRow>
             )}

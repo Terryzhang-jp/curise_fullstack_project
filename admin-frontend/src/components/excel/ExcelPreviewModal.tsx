@@ -18,7 +18,7 @@ interface ProductItem {
   product_code: string;
   product_name_en: string;
   product_name_jp: string;
-  description: string;
+  pack_size: string;  // 🔧 修复：改为pack_size与后端一致
   quantity: number;
   unit: string;
   unit_price: number;
@@ -389,7 +389,15 @@ export default function ExcelPreviewModal({
               <div className="space-y-4">
                 {editedData.products.map((product, index) => (
                   <div key={index} className="border rounded-lg p-4">
-                    <div className="grid grid-cols-4 gap-4">
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <Label>PO号</Label>
+                        <Input
+                          value={product.po_number}
+                          onChange={(e) => updateProduct(index, 'po_number', e.target.value)}
+                          disabled={!isEditing}
+                        />
+                      </div>
                       <div>
                         <Label>产品代码</Label>
                         <Input
@@ -417,8 +425,8 @@ export default function ExcelPreviewModal({
                       <div>
                         <Label>描述</Label>
                         <Input
-                          value={product.description}
-                          onChange={(e) => updateProduct(index, 'description', e.target.value)}
+                          value={product.pack_size}
+                          onChange={(e) => updateProduct(index, 'pack_size', e.target.value)}
                           disabled={!isEditing}
                         />
                       </div>

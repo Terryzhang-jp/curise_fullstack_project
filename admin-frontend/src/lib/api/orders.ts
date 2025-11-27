@@ -64,10 +64,16 @@ export async function getOrderStatistics(): Promise<OrderStatistics> {
   return data;
 }
 
+/**
+ * 上传订单Excel文件
+ *
+ * 注意：Excel文件上传和解析可能需要较长时间
+ */
 export async function uploadOrders(formData: FormData): Promise<void> {
   await axiosInstance.post(`${API_ENDPOINTS.ORDERS}/upload`, formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
+    timeout: 60000, // 1分钟超时，适配Excel文件上传和解析
   });
 }

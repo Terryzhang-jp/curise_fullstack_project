@@ -1,0 +1,77 @@
+{
+  "page_header": {
+    "title": "製品管理",
+    "description": "システム内の製品情報を管理"
+  },
+  "actions": {
+    "bulk_import": "一括インポート",
+    "add_product": "製品追加",
+    "edit": "編集",
+    "delete": "削除",
+    "clear_filters": "フィルターとソートをクリア"
+  },
+  "search_and_filters": {
+    "search_placeholder": "製品名またはコードで検索...",
+    "select_category": "カテゴリ選択",
+    "all_categories": "すべてのカテゴリ",
+    "select_country": "国選択",
+    "all_countries": "すべての国",
+    "select_port": "港選択",
+    "all_ports": "すべての港"
+  },
+  "table_headers": {
+    "id": "ID",
+    "product_name_en": "英語名",
+    "product_name_jp": "日本語名",
+    "code": "コード",
+    "category": "カテゴリ",
+    "country": "国",
+    "supplier": "サプライヤー",
+    "port": "港",
+    "unit": "単位",
+    "unit_size": "単位サイズ",
+    "pack_size": "パックサイズ",
+    "brand": "ブランド",
+    "currency": "通貨",
+    "price": "価格",
+    "effective_from": "開始日",
+    "effective_to": "終了日",
+    "status": "ステータス",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "有効",
+    "disabled": "無効",
+    "expired": "期限切れ",
+    "not_effective": "未発効",
+    "effective": "有効期間内"
+  },
+  "search_results": {
+    "search_found": "\"{searchTerm}\"の検索結果: {count}件",
+    "total_products": "（合計 {total}製品）",
+    "total_count": "合計 {count}製品",
+    "sort_by_id_asc": "ID 昇順ソート",
+    "sort_by_id_desc": "ID 降順ソート",
+    "sort_by_name_asc": "英語名 昇順ソート",
+    "sort_by_name_desc": "英語名 降順ソート"
+  },
+  "messages": {
+    "loading": "読み込み中...",
+    "load_error": "読み込み失敗",
+    "no_data": "データがありません",
+    "delete_success": "製品を削除しました",
+    "delete_error": "削除失敗",
+    "update_success": "製品を更新しました",
+    "add_success": "製品を追加しました",
+    "get_detail_error": "製品詳細の取得失敗"
+  },
+  "dialogs": {
+    "delete_confirm_title": "削除の確認",
+    "delete_confirm_description": "製品 \"{productName}\" を削除しますか？この操作は元に戻せません。",
+    "cancel": "キャンセル",
+    "confirm_delete": "削除確認"
+  },
+  "placeholders": {
+    "dash": "-"
+  }
+}

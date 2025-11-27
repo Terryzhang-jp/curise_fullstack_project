@@ -106,11 +106,14 @@ class CruiseExcelParser:
             
             # 货币在列4 (index 4)
             currency = str(row.iloc[4]).strip() if len(row) > 4 and pd.notna(row.iloc[4]) else "JPY"
-            
+
+            # 🔧 修复：从Excel第5列读取VOYAGE CODE
+            ship_code = str(row.iloc[5]).strip() if len(row) > 5 and pd.notna(row.iloc[5]) else ""
+
             order = CruiseOrderHeader(
                 po_number=po_number,
                 ship_name=ship_name,
-                ship_code="ML-0954",  # 从描述中可以看到
+                ship_code=ship_code,  # ✅ 使用真实数据
                 supplier_name=supplier_name,
                 destination_port=destination_port,
                 delivery_date=delivery_date,
@@ -119,7 +122,7 @@ class CruiseExcelParser:
                 products=[]
             )
             
-            self.logger.debug(f"解析HEADER行: PO={po_number}, Ship={ship_name}, Supplier={supplier_name}")
+            self.logger.info(f"📋 解析HEADER行: PO={po_number}, Ship={ship_name}, VOYAGE={ship_code}, Supplier={supplier_name}")
             return order
             
         except Exception as e:

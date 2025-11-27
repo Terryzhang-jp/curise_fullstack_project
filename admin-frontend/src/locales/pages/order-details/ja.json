@@ -1,0 +1,44 @@
+{
+  "page_header": {
+    "title": "注文詳細",
+    "description": "注文の詳細情報を確認"
+  },
+  "actions": {
+    "back": "戻る"
+  },
+  "loading": {
+    "loading": "読み込み中...",
+    "not_found": "注文が存在しません"
+  },
+  "sections": {
+    "basic_info": "基本情報",
+    "related_info": "関連情報",
+    "order_items": "注文項目"
+  },
+  "fields": {
+    "order_no": "注文番号",
+    "status": "ステータス",
+    "order_date": "注文日",
+    "delivery_date": "納期日",
+    "total_amount": "総金額",
+    "ship": "船舶",
+    "company": "会社",
+    "port": "港湾",
+    "product_name": "商品名",
+    "supplier": "サプライヤー",
+    "quantity": "数量",
+    "unit_price": "単価",
+    "total_price": "合計価格"
+  },
+  "status_values": {
+    "fully_processed": "完全処理済み",
+    "partially_processed": "部分処理済み",
+    "not_started": "未開始",
+    "processed": "処理済み",
+    "unprocessed": "未処理"
+  },
+  "empty_states": {
+    "no_order_items": "注文項目がありません",
+    "no_data": "-"
+  }
+}

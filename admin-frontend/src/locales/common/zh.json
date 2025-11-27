@@ -1,0 +1,56 @@
+{
+  "buttons": {
+    "save": "保存",
+    "cancel": "取消",
+    "submit": "提交",
+    "edit": "编辑",
+    "delete": "删除",
+    "add": "添加",
+    "search": "搜索",
+    "reset": "重置",
+    "confirm": "确认",
+    "back": "返回",
+    "next": "下一步",
+    "previous": "上一步",
+    "finish": "完成"
+  },
+  "messages": {
+    "loading": "加载中...",
+    "success": "操作成功",
+    "error": "操作失败",
+    "confirm_delete": "确定要删除这个项目吗？",
+    "no_data": "暂无数据",
+    "network_error": "网络连接错误，请重试",
+    "validation_error": "输入验证失败"
+  },
+  "forms": {
+    "required_field": "此字段为必填项",
+    "invalid_email": "请输入有效的邮箱地址",
+    "invalid_format": "格式不正确",
+    "min_length": "长度不能少于 {min} 个字符",
+    "max_length": "长度不能超过 {max} 个字符"
+  },
+  "email_lock": {
+    "locked_title": "🔒 邮件发送已锁定",
+    "unlocked_title": "🔓 邮件发送已解锁",
+    "lock_message_default": "邮件发送已锁定，防止误触发送",
+    "unlock_message": "可以发送邮件，请谨慎操作",
+    "confirmation_text_default": "我确认我即将发送",
+    "auto_lock_countdown": "自动锁定倒计时: {time}",
+    "unlock_button": "解锁发送",
+    "lock_button": "锁定发送",
+    "unlock_dialog_title": "确认解锁邮件发送",
+    "unlock_dialog_description": "为了防止误操作，请输入确认文本来解锁邮件发送功能。",
+    "unlock_dialog_warning": "请注意：解锁后您将能够发送邮件给供应商。请确保所有信息都已确认无误。",
+    "unlock_dialog_input_label": "请输入确认文本：",
+    "unlock_dialog_input_error": "确认文本不匹配，请重新输入",
+    "unlock_dialog_input_success": "确认文本正确",
+    "unlock_dialog_cancel": "取消",
+    "unlock_dialog_verifying": "验证中...",
+    "unlock_dialog_confirm": "确认解锁",
+    "toast_auto_locked": "邮件发送已自动锁定",
+    "toast_text_incorrect": "确认文本不正确，请重新输入",
+    "toast_unlocked": "邮件发送已解锁，请谨慎操作",
+    "toast_locked": "邮件发送已锁定"
+  }
+}

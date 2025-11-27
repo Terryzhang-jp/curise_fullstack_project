@@ -1,11 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from typing import Any, List
+from datetime import datetime, timedelta
+import secrets
+import string
+import logging
 
 from app.api import deps
-from app.schemas.user import User, UserCreate, UserUpdate
+from app.schemas.user import User, UserCreate, UserUpdate, PasswordResetResponse, UserUnlockResponse
 from app.crud.crud_user import user
 from app.models.models import User as UserModel
+from app.core import security
+from app.services.audit_service import log_audit
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -117,4 +125,90 @@ def delete_user(
             detail="不能删除自己的账号"
         )
     
-    return user.remove(db, id=user_id) 
+    return user.remove(db, id=user_id)
+
+
+@router.post("/{user_id}/reset-password", response_model=PasswordResetResponse)
+def reset_user_password(
+    user_id: int,
+    request: Request,
+    db: Session = Depends(deps.get_db),
+    current_user: UserModel = Depends(deps.get_superadmin_user)
+):
+    """
+    超级管理员重置用户密码
+
+    权限：仅超级管理员（superadmin）
+    返回：临时密码
+    """
+    # 获取目标用户
+    user_obj = user.get(db, id=user_id)
+    if not user_obj:
+        raise HTTPException(status_code=404, detail="用户不存在")
+
+    # 生成临时密码（12位随机字符 + 确保复杂度）
+    alphabet = string.ascii_letters + string.digits
+    temp_password = ''.join(secrets.choice(alphabet) for _ in range(12))
+    # 确保包含大写、小写和数字
+    temp_password = 'Tmp' + temp_password + '123'
+
+    # 更新密码
+    user_obj.hashed_password = security.get_password_hash(temp_password)
+    user_obj.is_default_password = True
+    user_obj.password_changed_at = None
+    db.commit()
+
+    # 记录审计日志
+    log_audit(
+        db,
+        "reset_password",
+        user=current_user,
+        request=request,
+        resource_type="user",
+        resource_id=user_id,
+        details={"target_user": user_obj.email}
+    )
+
+    logger.info(f"管理员 {current_user.email} 重置了用户 {user_obj.email} 的密码")
+
+    return {
+        "message": "密码重置成功",
+        "temp_password": temp_password,
+        "note": "请将此临时密码告知用户，用户首次登录时将被要求修改密码"
+    }
+
+
+@router.post("/{user_id}/unlock", response_model=UserUnlockResponse)
+def unlock_user(
+    user_id: int,
+    request: Request,
+    db: Session = Depends(deps.get_db),
+    current_user: UserModel = Depends(deps.get_superadmin_user)
+):
+    """
+    超级管理员解锁被锁定的用户
+
+    权限：仅超级管理员（superadmin）
+    """
+    user_obj = user.get(db, id=user_id)
+    if not user_obj:
+        raise HTTPException(status_code=404, detail="用户不存在")
+
+    user_obj.failed_login_attempts = 0
+    user_obj.locked_until = None
+    db.commit()
+
+    # 记录审计日志
+    log_audit(
+        db,
+        "unlock_user",
+        user=current_user,
+        request=request,
+        resource_type="user",
+        resource_id=user_id,
+        details={"target_user": user_obj.email}
+    )
+
+    logger.info(f"管理员 {current_user.email} 解锁了用户 {user_obj.email}")
+
+    return {"message": f"用户 {user_obj.email} 已解锁"} 

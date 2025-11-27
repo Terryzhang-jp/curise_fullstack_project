@@ -1,0 +1,179 @@
+{
+  "orderRepository": {
+    "title": "注文リポジトリ",
+    "subtitle": "二重解析検証システム - Gemini + PaddleOCR",
+    "loading": "読み込み中...",
+    "loadFailed": "注文の読み込みに失敗しました",
+    "uploadSuccess": "注文のアップロードに成功しました",
+    "uploadNew": "新規注文をアップロード",
+    "searchPlaceholder": "注文番号で検索...",
+    "allStatuses": "すべてのステータス",
+    "allOrders": "すべての注文",
+    "withIssues": "検証問題あり",
+    "noIssues": "問題なし",
+    "noOrders": "注文がありません",
+    "uploadFirst": "上のボタンをクリックして最初の注文をアップロード",
+    "deleteConfirm": "注文 {{orderNumber}} を削除してもよろしいですか？この操作は取り消せません。すべての関連データとアップロードされたファイルが削除されます。",
+    "deleteSuccess": "注文の削除に成功しました",
+    "deleteFailed": "注文の削除に失敗しました: ",
+
+    "stats": {
+      "total": "総注文数",
+      "pending": "処理待ち",
+      "completed": "完了",
+      "withIssues": "問題あり"
+    },
+
+    "status": {
+      "uploading": "アップロード中",
+      "geminiParsing": "AI解析中",
+      "geminiParsed": "解析完了",
+      "ocrValidating": "OCR検証中",
+      "ocrValidated": "OCR完了",
+      "validationComplete": "検証完了",
+      "reviewed": "レビュー済み",
+      "geminiError": "Geminiエラー",
+      "ocrError": "OCRエラー",
+      "unknown": "不明なステータス"
+    },
+
+    "time": {
+      "seconds": "秒",
+      "minutes": "分"
+    },
+
+    "table": {
+      "orderNumber": "注文番号",
+      "status": "ステータス",
+      "validation": "検証結果",
+      "timeline": "タイムライン",
+      "performance": "パフォーマンス",
+      "actions": "アクション",
+      "issues": "件の問題",
+      "noIssues": "問題なし",
+      "pending": "検証待ち",
+      "reviewed": "レビュー済み",
+      "viewDetail": "詳細を表示",
+      "refresh": "更新",
+      "delete": "削除"
+    },
+
+    "pagination": {
+      "showing": "表示中",
+      "items": "件",
+      "prev": "前へ",
+      "next": "次へ"
+    },
+
+    "upload": {
+      "title": "注文をアップロード",
+      "selectFile": "PDFファイルを選択",
+      "clickToSelect": "クリックしてPDFファイルを選択",
+      "maxSize": "最大50MB",
+      "country": "国",
+      "port": "港",
+      "selectCountry": "国を選択してください",
+      "selectPort": "港を選択してください",
+      "loading": "読み込み中...",
+      "uploading": "アップロード中...",
+      "cancel": "キャンセル",
+      "submit": "アップロード",
+      "pdfOnly": "PDFファイルのみ対応しています",
+      "fileTooLarge": "ファイルサイズが50MBを超えています",
+      "fillAllFields": "すべてのフィールドを入力してください",
+      "failed": "アップロードに失敗しました",
+      "loadCountriesFailed": "国の読み込みに失敗しました",
+      "loadPortsFailed": "港の読み込みに失敗しました",
+      "status": {
+        "uploading": "ファイルをアップロード中...",
+        "parsing": "Gemini解析中...",
+        "validating": "OCR検証中（バックグラウンド）...",
+        "complete": "完了！"
+      },
+      "info": {
+        "title": "処理フローの説明",
+        "step1": "Gemini解析は約30秒かかり、完了後に注文を表示できます",
+        "step2": "PaddleOCR検証はバックグラウンドで実行され、約5分かかります",
+        "step3": "検証完了後、比較結果を表示してレビューできます"
+      }
+    },
+
+    "detail": {
+      "backToList": "注文リストに戻る",
+      "createdAt": "作成日時",
+      "startReview": "レビューを開始",
+      "loadFailed": "注文詳細の読み込みに失敗しました",
+      "reviewFailed": "レビューに失敗しました",
+      "geminiTime": "Gemini処理時間",
+      "ocrTime": "OCR処理時間",
+      "confidence": "信頼度",
+      "totalItems": "商品明細数",
+      "totalLines": "総行数",
+      "validationIssues": "検証問題",
+      "needReview": "レビューが必要",
+      "allGood": "すべて一致",
+      "processingTime": "処理時間",
+      "foundIssues": "検出",
+      "issues": "件の問題",
+      "errorOccurred": "処理エラー",
+
+      "tabs": {
+        "overview": "概要",
+        "items": "商品明細",
+        "raw": "生データ"
+      },
+
+      "timeline": {
+        "uploaded": "注文アップロード",
+        "geminiComplete": "Gemini解析完了",
+        "ocrComplete": "OCR検証完了",
+        "validationComplete": "クロス検証完了",
+        "reviewed": "レビュー完了"
+      },
+
+      "geminiRawResult": "Gemini生データ",
+      "ocrRawResult": "OCR生データ",
+      "validationSummary": "検証サマリー"
+    },
+
+    "validation": {
+      "noItems": "商品明細がありません",
+      "totalItems": "合計",
+      "items": "件",
+      "showingIssues": "問題表示中",
+      "showOnlyIssues": "問題がある項目のみ表示",
+      "unnamed": "未命名商品",
+      "hasMismatch": "差異あり",
+      "field": "フィールド",
+      "status": "ステータス",
+      "productCode": "商品コード",
+      "productName": "商品名",
+      "quantity": "数量",
+      "unitPrice": "単価",
+      "confirmedValues": "確認済み値",
+      "note": "備考",
+      "allMatched": "すべてのフィールドが一致しています。問題ありません！"
+    },
+
+    "review": {
+      "title": "注文レビュー",
+      "subtitle": "差異のあるフィールドを確認または修正してください",
+      "foundIssues": "検出",
+      "itemsWithIssues": "件に差異があり、確認が必要です",
+      "useGemini": "Gemini値を使用",
+      "useOCR": "OCR値を使用",
+      "productCode": "商品コード",
+      "productName": "商品名",
+      "quantity": "数量",
+      "unitPrice": "単価",
+      "confirmed": "確認値",
+      "note": "備考",
+      "optional": "任意",
+      "notePlaceholder": "修正理由を説明...",
+      "cancel": "キャンセル",
+      "submit": "レビューを送信",
+      "submitting": "送信中...",
+      "items": "件"
+    }
+  }
+}

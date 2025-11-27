@@ -1,0 +1,39 @@
+{
+  "title": "首次登录 - 修改密码",
+  "subtitle": "检测到您正在使用默认密码，为了账号安全，请立即修改密码。",
+  "security_notice": "密码安全提示",
+  "form": {
+    "current_password_label": "当前密码",
+    "current_password_placeholder": "请输入您的当前密码",
+    "new_password_label": "新密码",
+    "new_password_placeholder": "请输入新密码",
+    "confirm_password_label": "确认新密码",
+    "confirm_password_placeholder": "请再次输入新密码",
+    "submit_button": "确认修改",
+    "submitting": "修改中..."
+  },
+  "validation": {
+    "password_mismatch": "两次输入的密码不一致",
+    "password_invalid": "密码不符合要求：{errors}",
+    "password_weak": "缺少：{errors}",
+    "password_strong": "密码强度良好",
+    "passwords_not_match": "密码不一致"
+  },
+  "requirements": {
+    "title": "密码要求：",
+    "min_length": "至少8个字符",
+    "uppercase": "至少一个大写字母",
+    "lowercase": "至少一个小写字母",
+    "number": "至少一个数字"
+  },
+  "strength": {
+    "weak": "弱",
+    "medium": "中等",
+    "strong": "强"
+  },
+  "messages": {
+    "success": "密码修改成功！",
+    "error": "密码修改失败",
+    "redirecting": "即将跳转到仪表板..."
+  }
+}

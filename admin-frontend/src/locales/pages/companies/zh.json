@@ -1,0 +1,59 @@
+{
+  "page_header": {
+    "title": "公司管理",
+    "description": "管理系统中的公司信息"
+  },
+  "actions": {
+    "add_company": "添加公司",
+    "edit": "编辑"
+  },
+  "table_headers": {
+    "id": "ID",
+    "company_name": "公司名称",
+    "country": "所属国家",
+    "contact": "联系人",
+    "contact_info": "联系方式",
+    "status": "状态",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "启用",
+    "disabled": "禁用"
+  },
+  "contact_info": {
+    "phone": "电话",
+    "email": "邮箱"
+  },
+  "form": {
+    "add_title": "添加公司",
+    "edit_title": "编辑公司",
+    "company_name_label": "公司名称",
+    "company_name_placeholder": "请输入公司名称",
+    "country_label": "所属国家",
+    "country_placeholder": "请选择国家",
+    "contact_label": "联系人",
+    "contact_placeholder": "请输入联系人姓名",
+    "email_label": "电子邮箱",
+    "email_placeholder": "请输入电子邮箱",
+    "phone_label": "联系电话",
+    "phone_placeholder": "请输入联系电话",
+    "status_label": "启用状态",
+    "cancel": "取消",
+    "save": "保存",
+    "saving": "提交中..."
+  },
+  "messages": {
+    "loading": "加载中...",
+    "no_data": "暂无数据",
+    "load_error": "加载失败",
+    "add_success": "公司添加成功",
+    "update_success": "公司更新成功",
+    "create_error": "创建失败",
+    "update_error": "更新失败",
+    "name_required": "公司名称不能为空",
+    "country_required": "请选择所属国家",
+    "email_invalid": "请输入有效的邮箱地址",
+    "phone_invalid": "请输入有效的电话号码",
+    "country_fallback": "国家ID: {countryId}"
+  }
+}

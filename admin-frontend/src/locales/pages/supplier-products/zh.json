@@ -1,0 +1,35 @@
+{
+  "loading": {
+    "loading": "加载中...",
+    "supplier_not_found": "未找到供应商"
+  },
+  "actions": {
+    "back_to_suppliers": "返回供应商列表",
+    "manage_products": "管理产品",
+    "view": "查看"
+  },
+  "page_header": {
+    "title_template": "{{name}} - 关联产品",
+    "description": "查看该供应商提供的所有产品"
+  },
+  "table_headers": {
+    "id": "ID",
+    "product_name": "产品名称",
+    "code": "代码",
+    "price": "价格",
+    "unit": "单位",
+    "category": "类别",
+    "status": "状态",
+    "actions": "操作"
+  },
+  "product_status": {
+    "active": "上架",
+    "inactive": "下架"
+  },
+  "empty_state": {
+    "no_products": "暂无产品数据"
+  },
+  "values": {
+    "no_data": "-"
+  }
+}

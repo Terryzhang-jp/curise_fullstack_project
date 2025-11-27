@@ -1,0 +1,28 @@
+{
+  "page_header": {
+    "title": "注文アップロード",
+    "description": "Excelファイルから注文の一括アップロード"
+  },
+  "actions": {
+    "back": "戻る",
+    "upload": "アップロード",
+    "uploading": "アップロード中...",
+    "download_template": "Excelテンプレートダウンロード"
+  },
+  "form": {
+    "file_label": "Excelファイル選択"
+  },
+  "errors": {
+    "invalid_file_format": "Excelファイル（.xlsx または .xls形式）をアップロードしてください",
+    "no_file_selected": "アップロードするファイルを選択してください",
+    "upload_failed": "アップロードに失敗しました。再試行してください"
+  },
+  "instructions": {
+    "title": "アップロード説明",
+    "use_template": "提供されるExcelテンプレートファイルをご使用ください",
+    "supported_formats": ".xlsxおよび.xls形式のExcelファイルをサポート",
+    "file_size_limit": "ファイルサイズは10MBを超えることはできません",
+    "correct_format": "Excel内のデータ形式が正しいことを確認してください",
+    "required_fields": "必須フィールド：注文番号、注文日、商品、数量、単価"
+  }
+}

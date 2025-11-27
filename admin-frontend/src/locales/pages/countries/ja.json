@@ -1,0 +1,37 @@
+{
+  "page_header": {
+    "title": "国管理",
+    "description": "システム内の国情報を管理"
+  },
+  "actions": {
+    "add_country": "国を追加",
+    "edit": "編集",
+    "delete": "削除"
+  },
+  "table_headers": {
+    "id": "ID",
+    "country_name": "国名",
+    "country_code": "国コード",
+    "status": "ステータス",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "有効",
+    "disabled": "無効"
+  },
+  "messages": {
+    "loading": "読み込み中...",
+    "load_error": "読み込み失敗",
+    "no_data": "データがありません",
+    "delete_success": "国 \"{countryName}\" を削除しました",
+    "delete_error": "削除失敗",
+    "update_success": "国を更新しました",
+    "add_success": "国を追加しました"
+  },
+  "dialogs": {
+    "delete_confirm_title": "削除の確認",
+    "delete_confirm_description": "国 \"{countryName}\" を削除しますか？この操作は元に戻せません。",
+    "cancel": "キャンセル",
+    "delete": "削除"
+  }
+}

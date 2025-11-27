@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -65,6 +66,7 @@ export function SupplierListPanel({
   onSelectAll,
   onDeselectAll
 }: SupplierListPanelProps) {
+  const { tp } = usePageTranslation('cruise-orders');
   const [showBatchMode, setShowBatchMode] = useState(false);
 
   const formatCurrency = (amount: number, currency: string = 'JPY') => {
@@ -91,16 +93,16 @@ export function SupplierListPanel({
 
   const getStatusText = (supplierId: number) => {
     const status = sendingStatus.get(supplierId) || 'pending';
-    
+
     switch (status) {
       case 'sent':
-        return '已发送';
+        return tp('email_preparation.supplier_list.status.sent');
       case 'sending':
-        return '发送中';
+        return tp('email_preparation.supplier_list.status.sending');
       case 'failed':
-        return '发送失败';
+        return tp('email_preparation.supplier_list.status.failed');
       default:
-        return '待发送';
+        return tp('email_preparation.supplier_list.status.pending');
     }
   };
 
@@ -132,7 +134,7 @@ export function SupplierListPanel({
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-lg font-semibold flex items-center gap-2">
             <Users className="w-5 h-5" />
-            供应商列表
+            {tp('email_preparation.supplier_list.title')}
           </h3>
           <Badge variant="outline">
             {sentCount}/{totalSuppliers}
@@ -152,7 +154,7 @@ export function SupplierListPanel({
             }}
           />
           <span className="text-sm text-gray-600">
-            {selectedCount > 0 ? `已选择 ${selectedCount} 个` : '全选'}
+            {selectedCount > 0 ? tp('email_preparation.supplier_list.selected_count', { count: selectedCount }) : tp('email_preparation.supplier_list.select_all')}
           </span>
         </div>
 
@@ -160,11 +162,11 @@ export function SupplierListPanel({
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="flex items-center gap-1 text-green-600">
             <CheckCircle2 className="w-3 h-3" />
-            <span>已发送: {sentCount}</span>
+            <span>{tp('email_preparation.supplier_list.sent_count', { count: sentCount })}</span>
           </div>
           <div className="flex items-center gap-1 text-gray-600">
             <Clock className="w-3 h-3" />
-            <span>待发送: {totalSuppliers - sentCount}</span>
+            <span>{tp('email_preparation.supplier_list.pending_count', { count: totalSuppliers - sentCount })}</span>
           </div>
         </div>
       </div>
@@ -214,7 +216,7 @@ export function SupplierListPanel({
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="flex items-center gap-1 text-gray-600">
                     <Package className="w-3 h-3" />
-                    <span>{supplier.products.length} 个产品</span>
+                    <span>{tp('email_preparation.supplier_list.products_count', { count: supplier.products.length })}</span>
                   </div>
                   <div className="flex items-center gap-1 text-gray-600">
                     <DollarSign className="w-3 h-3" />
@@ -243,11 +245,11 @@ export function SupplierListPanel({
       <div className="p-3 border-t border-gray-200 bg-gray-50">
         <div className="text-xs text-gray-600">
           <div className="flex justify-between">
-            <span>总供应商:</span>
+            <span>{tp('email_preparation.supplier_list.total_suppliers')}</span>
             <span>{totalSuppliers}</span>
           </div>
           <div className="flex justify-between">
-            <span>总价值:</span>
+            <span>{tp('email_preparation.supplier_list.total_value')}</span>
             <span>
               {formatCurrency(
                 suppliers.reduce((sum, s) => sum + s.totalValue, 0)

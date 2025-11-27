@@ -1,0 +1,156 @@
+{
+  "page_header": {
+    "title": "数据上传中心",
+    "description": "选择数据表，查看结构信息，准备数据上传"
+  },
+  "actions": {
+    "download_template": "下载模板",
+    "refresh": "刷新",
+    "upload_file": "选择文件",
+    "uploading": "上传中...",
+    "next_step": "下一步：数据验证",
+    "remove_file": "移除文件",
+    "cancel": "取消",
+    "download": "下载模板"
+  },
+  "steps": {
+    "step1_title": "第一步：选择数据表",
+    "step1_description": "从下拉列表中选择要查看或上传数据的表",
+    "step2_title": "第二步：查看表信息",
+    "step3_title": "第三步：上传Excel文件"
+  },
+  "table_selector": {
+    "label": "选择数据表",
+    "required": "*",
+    "placeholder": "请选择要查看的数据表...",
+    "count_suffix": "条"
+  },
+  "connection_status": {
+    "title": "数据库连接状态:",
+    "connecting": "连接中...",
+    "connected": "已连接",
+    "disconnected": "未连接"
+  },
+  "table_info": {
+    "loading": "正在获取表信息...",
+    "no_selection": "请先选择一个数据表",
+    "statistics": {
+      "total_records": "总记录数",
+      "field_count": "字段数量",
+      "required_fields": "必填字段",
+      "related_tables": "关联表"
+    },
+    "structure_title": "表结构信息",
+    "structure_description": "显示所有字段的名称、类型和约束信息",
+    "required_fields_title": "必填字段",
+    "optional_fields_title": "可选字段",
+    "primary_key": "主键",
+    "foreign_key": "外键",
+    "preview_title": "数据预览",
+    "preview_subtitle": "前 {count} 行",
+    "preview_description": "当前表中的实际数据示例",
+    "required_indicator": "*",
+    "null_value": "null",
+    "foreign_relations_title": "外键关系",
+    "foreign_relations_description": "此表与其他表的关联关系"
+  },
+  "file_upload": {
+    "title": "上传Excel文件",
+    "description": "上传包含 {table} 数据的Excel文件进行验证和导入",
+    "no_table_selected": "请先选择数据表",
+    "drag_drop_text": "拖拽Excel文件到这里，或点击选择文件",
+    "supported_formats": "支持格式：.xlsx、.xls、.csv",
+    "file_uploaded_success": "上传成功",
+    "invalid_file_format": "请上传Excel文件 (.xlsx, .xls)",
+    "file_size_label": "{size}"
+  },
+  "template_download": {
+    "dialog_title": "下载Excel模板",
+    "dialog_description": "选择数据表类型，下载对应的Excel导入模板文件",
+    "loading": "正在加载模板列表...",
+    "loading_error": "获取模板列表失败，请重试",
+    "select_template": "选择数据表模板",
+    "required": "*",
+    "placeholder": "请选择要下载的模板类型...",
+    "field_count": "{count} 字段",
+    "has_dependencies": "有依赖",
+    "includes_fields": "包含字段 ({count} 个)",
+    "required_fields_note": "标记 * 的为必填字段",
+    "dependencies_title": "依赖关系:",
+    "dependencies_description": "此表依赖以下数据表: {tables}",
+    "dependencies_note": "请确保先导入依赖的数据表。",
+    "no_templates": "暂无可用的模板",
+    "downloading": "下载中...",
+    "download_success": "模板 \"{name}\" 下载成功",
+    "download_error": "下载模板失败，请重试",
+    "select_template_error": "请选择要下载的模板"
+  },
+  "validation": {
+    "page_title": "数据验证",
+    "back_button": "返回上传",
+    "file_info": "文件信息",
+    "table_info": "目标表",
+    "step1_title": "第一阶段：基础验证",
+    "step1_description": "验证Excel文件格式和基本数据完整性",
+    "step2_title": "第二阶段：业务验证",
+    "step2_description": "验证数据与现有系统的兼容性",
+    "start_validation": "开始验证",
+    "validation_progress": "验证进度",
+    "step_pending": "等待中",
+    "step_running": "进行中",
+    "step_completed": "完成",
+    "step_failed": "失败",
+    "steps": {
+      "column_completeness": {
+        "title": "列名完整性验证",
+        "description": "检查Excel的列名是否包含所有必填字段和可选字段"
+      },
+      "required_fields": {
+        "title": "必填字段完整性验证",
+        "description": "检查必填字段的列是否存在"
+      },
+      "duplicate_rows": {
+        "title": "数据重复性检验",
+        "description": "检查Excel内是否有完全相同的行（重复数据）"
+      },
+      "empty_required": {
+        "title": "必填字段空值检验",
+        "description": "检查必填字段的所有行是否都有值（无空值）"
+      },
+      "uniqueness_check": {
+        "title": "唯一性验证",
+        "description": "检查数据是否与现有记录重复"
+      },
+      "foreign_key_check": {
+        "title": "外键引用验证",
+        "description": "验证外键ID在引用表中是否存在"
+      },
+      "duplicate_full_row_check": {
+        "title": "完全相同数据行验证",
+        "description": "检查是否存在完全相同的数据记录"
+      },
+      "business_rules_check": {
+        "title": "业务规则验证",
+        "description": "验证数据是否符合业务规则要求"
+      }
+    }
+  },
+  "table_names": {
+    "users": "用户管理",
+    "countries": "国家数据",
+    "ports": "港口数据",
+    "companies": "公司数据",
+    "ships": "船舶数据",
+    "categories": "分类数据",
+    "suppliers": "供应商数据",
+    "products": "产品数据",
+    "orders": "订单数据",
+    "cruise_orders": "邮轮订单"
+  },
+  "messages": {
+    "loading_tables": "获取表列表失败，请检查网络连接",
+    "table_info_error": "获取表 {table} 信息失败",
+    "file_validation_error": "请先选择数据表并上传Excel文件",
+    "network_error": "网络连接失败，请重试"
+  }
+}

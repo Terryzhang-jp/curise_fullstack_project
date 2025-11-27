@@ -4,15 +4,19 @@ import { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Upload, FileText, AlertCircle, MapPin, Globe } from 'lucide-react';
 import { cruiseOrdersApi, CruiseOrderUploadResponse, Country, Port } from '@/lib/api/cruise-orders';
+import { geminiUsageApi, QuotaCheckResponse } from '@/lib/api/gemini-usage';
 import { toast } from 'sonner';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 
 interface CruiseOrderUploadProps {
   onUploadComplete: (data: CruiseOrderUploadResponse) => void;
 }
 
 export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) {
+  const { tp } = usePageTranslation('cruise-orders');
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -25,7 +29,24 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
   const [isLoadingCountries, setIsLoadingCountries] = useState(false);
   const [isLoadingPorts, setIsLoadingPorts] = useState(false);
 
-  // 加载国家列表
+  // Gemini配额检查状态
+  const [quotaCheck, setQuotaCheck] = useState<QuotaCheckResponse | null>(null);
+  const [checkingQuota, setCheckingQuota] = useState(false);
+
+  // 检查Gemini配额
+  const checkGeminiQuota = async () => {
+    try {
+      setCheckingQuota(true);
+      const check = await geminiUsageApi.checkQuota();
+      setQuotaCheck(check);
+    } catch (error) {
+      console.error('检查Gemini配额失败:', error);
+    } finally {
+      setCheckingQuota(false);
+    }
+  };
+
+  // 加载国家列表和配额信息
   useEffect(() => {
     const loadCountries = async () => {
       setIsLoadingCountries(true);
@@ -34,13 +55,14 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
         setCountries(countriesData);
       } catch (error) {
         console.error('加载国家列表失败:', error);
-        toast.error('加载国家列表失败');
+        toast.error(tp('errors.load_countries_failed'));
       } finally {
         setIsLoadingCountries(false);
       }
     };
 
     loadCountries();
+    checkGeminiQuota();
   }, []);
 
   // 当选择国家时，加载对应的港口列表
@@ -54,7 +76,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
           setSelectedPortId(null); // 重置港口选择
         } catch (error) {
           console.error('加载港口列表失败:', error);
-          toast.error('加载港口列表失败');
+          toast.error(tp('errors.load_ports_failed'));
         } finally {
           setIsLoadingPorts(false);
         }
@@ -68,10 +90,29 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
   }, [selectedCountryId]);
 
   const handleFileSelect = (selectedFile: File) => {
-    if (!selectedFile.name.endsWith('.xlsx') && !selectedFile.name.endsWith('.xls')) {
-      toast.error('请选择Excel文件 (.xlsx 或 .xls)');
+    if (!selectedFile.name.endsWith('.xlsx') && !selectedFile.name.endsWith('.xls') && !selectedFile.name.endsWith('.pdf')) {
+      toast.error('请选择Excel文件 (.xlsx/.xls) 或 PDF文件 (.pdf)');
       return;
     }
+
+    // 如果是PDF文件，检查配额
+    if (selectedFile.name.endsWith('.pdf')) {
+      if (quotaCheck && !quotaCheck.quota_available) {
+        toast.error(
+          `PDF解析功能已达到月度限额（${quotaCheck.quota_limit}次/月），请下月再试或使用Excel文件`,
+          { duration: 5000 }
+        );
+        return;
+      }
+
+      if (quotaCheck && quotaCheck.remaining <= 10) {
+        toast.warning(
+          `提示：本月PDF解析配额仅剩 ${quotaCheck.remaining} 次`,
+          { duration: 4000 }
+        );
+      }
+    }
+
     setFile(selectedFile);
   };
 
@@ -103,17 +144,17 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
 
   const handleUpload = async () => {
     if (!file) {
-      toast.error('请先选择文件');
+      toast.error(tp('errors.file_required'));
       return;
     }
 
     if (!selectedCountryId) {
-      toast.error('请选择目的地国家');
+      toast.error(tp('errors.country_required'));
       return;
     }
 
     if (!selectedPortId) {
-      toast.error('请选择目的地港口');
+      toast.error(tp('errors.port_required'));
       return;
     }
 
@@ -123,12 +164,70 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
       console.log('调用API上传文件...');
       const result = await cruiseOrdersApi.uploadFile(file, selectedCountryId, selectedPortId);
       console.log('上传成功:', result);
-      toast.success(`成功解析 ${result.total_orders} 个订单，${result.total_products} 个产品`);
+      toast.success(tp('success.upload_complete', { orders: result.total_orders, products: result.total_products }));
       onUploadComplete(result);
     } catch (error: any) {
-      console.error('上传失败详情:', error);
-      console.error('错误响应:', error.response);
-      toast.error(error.response?.data?.detail || error.message || '上传失败');
+      // 详细日志记录（便于调试）
+      console.error('上传失败详情:', {
+        status: error.response?.status,
+        detail: error.response?.data?.detail,
+        message: error.message,
+        fullError: error
+      });
+
+      // 获取错误详情
+      const status = error.response?.status;
+      const detail = error.response?.data?.detail || '';
+      const detailLower = detail.toLowerCase();
+
+      // 根据错误类型显示不同的提示
+      if (status === 429) {
+        // 1. 配额超限错误
+        const match = detail.match(/已使用\s*(\d+)\s*次/);
+        const usageCount = match ? match[1] : '配额';
+        toast.error(
+          `PDF解析配额已用尽（本月已使用${usageCount}次），请使用Excel文件上传或下月再试`,
+          { duration: 6000 }
+        );
+      } else if (status === 500 && detailLower.includes('google_api_key')) {
+        // 2. 服务器配置错误
+        toast.error(
+          '服务器配置异常，PDF解析功能暂不可用。请使用Excel文件上传或联系管理员',
+          { duration: 5000 }
+        );
+      } else if (status === 500 && (detailLower.includes('ai解析失败') || detailLower.includes('gemini'))) {
+        // 3. AI解析失败
+        toast.error(
+          'PDF文件无法识别，可能是格式不正确或内容过于复杂。建议：1) 使用Excel文件 2) 检查PDF是否清晰',
+          { duration: 6000 }
+        );
+      } else if (
+        !navigator.onLine ||
+        error.message?.toLowerCase().includes('network') ||
+        detailLower.includes('network')
+      ) {
+        // 4. 网络错误
+        toast.error(
+          '网络连接已断开，请检查网络连接后重试',
+          { duration: 5000 }
+        );
+      } else if (status === 400 && (detailLower.includes('国家') || detailLower.includes('港口'))) {
+        // 5. 地理位置验证错误
+        toast.error(
+          detail, // 直接显示后端返回的详细信息
+          { duration: 5000 }
+        );
+      } else if (status === 400 && detailLower.includes('格式')) {
+        // 6. 文件格式错误
+        toast.error(
+          '文件格式不支持，请上传 Excel (.xlsx/.xls) 或 PDF (.pdf) 格式',
+          { duration: 4000 }
+        );
+      } else {
+        // 7. 其他未知错误
+        const errorMessage = detail || error.message || '上传失败，请稍后重试或联系管理员';
+        toast.error(errorMessage, { duration: 4000 });
+      }
     } finally {
       setIsUploading(false);
     }
@@ -143,18 +242,51 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-xl font-semibold mb-2">上传邮轮订单文件</h2>
+        <h2 className="text-xl font-semibold mb-2">{tp('upload.title')}</h2>
         <p className="text-gray-600">
-          请先选择目的地国家和港口，然后上传Excel格式的订单文件
+          {tp('upload.description')}
         </p>
       </div>
+
+      {/* PDF解析配额警告 */}
+      {quotaCheck && !quotaCheck.quota_available && (
+        <Alert className="border-red-200 bg-red-50">
+          <AlertCircle className="h-4 w-4 text-red-600" />
+          <AlertDescription className="text-red-700">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-medium">PDF解析功能已暂停</span>
+                <br />
+                <span className="text-xs">
+                  本月已使用 {quotaCheck.current_usage}/{quotaCheck.quota_limit} 次，
+                  将在{quotaCheck.month_year}月底自动恢复。请使用Excel文件上传。
+                </span>
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* PDF解析配额警告（接近限额） */}
+      {quotaCheck && quotaCheck.quota_available && quotaCheck.remaining <= 10 && (
+        <Alert className="border-yellow-200 bg-yellow-50">
+          <AlertCircle className="h-4 w-4 text-yellow-600" />
+          <AlertDescription className="text-yellow-700">
+            <span className="font-medium">PDF解析配额即将用尽</span>
+            <br />
+            <span className="text-xs">
+              本月剩余 {quotaCheck.remaining} 次PDF解析配额（已使用 {quotaCheck.current_usage}/{quotaCheck.quota_limit}）
+            </span>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* 地理位置选择区域 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg border">
         <div className="space-y-2">
           <Label htmlFor="country-select" className="flex items-center gap-2">
             <Globe className="h-4 w-4" />
-            目的地国家 <span className="text-red-500">*</span>
+            {tp('upload.destination_country')} <span className="text-red-500">*</span>
           </Label>
           <Select
             value={selectedCountryId?.toString() || ''}
@@ -162,7 +294,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
             disabled={isLoadingCountries}
           >
             <SelectTrigger id="country-select">
-              <SelectValue placeholder={isLoadingCountries ? "加载中..." : "选择国家"} />
+              <SelectValue placeholder={isLoadingCountries ? tp('upload.loading') : tp('upload.select_country')} />
             </SelectTrigger>
             <SelectContent>
               {countries.map((country) => (
@@ -177,7 +309,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
         <div className="space-y-2">
           <Label htmlFor="port-select" className="flex items-center gap-2">
             <MapPin className="h-4 w-4" />
-            目的地港口 <span className="text-red-500">*</span>
+            {tp('upload.destination_port')} <span className="text-red-500">*</span>
           </Label>
           <Select
             value={selectedPortId?.toString() || ''}
@@ -188,10 +320,10 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
               <SelectValue
                 placeholder={
                   !selectedCountryId
-                    ? "请先选择国家"
+                    ? tp('upload.select_country_first')
                     : isLoadingPorts
-                      ? "加载中..."
-                      : "选择港口"
+                      ? tp('upload.loading')
+                      : tp('upload.select_port')
                 }
               />
             </SelectTrigger>
@@ -227,7 +359,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
         <input
           id="file-input"
           type="file"
-          accept=".xlsx,.xls"
+          accept=".xlsx,.xls,.pdf"
           onChange={handleFileInput}
           className="hidden"
         />
@@ -249,7 +381,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
                 handleReset();
               }}
             >
-              重新选择
+              {tp('upload.reselect')}
             </Button>
           </div>
         ) : (
@@ -257,10 +389,10 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
             <Upload className="w-12 h-12 text-gray-400 mx-auto" />
             <div>
               <p className="text-lg font-medium text-gray-700">
-                拖拽文件到此处或点击选择
+                {tp('upload.drag_file')}
               </p>
               <p className="text-sm text-gray-500">
-                支持 .xlsx 和 .xls 格式
+                {tp('upload.supported_formats')}
               </p>
             </div>
           </div>
@@ -272,13 +404,20 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
         <div className="flex items-start space-x-3">
           <AlertCircle className="w-5 h-5 text-blue-500 mt-0.5" />
           <div className="space-y-2">
-            <h3 className="font-medium text-blue-900">文件格式要求</h3>
+            <h3 className="font-medium text-blue-900">支持的文件格式</h3>
             <ul className="text-sm text-blue-700 space-y-1">
-              <li>• 文件应包含 HEADER 行（订单信息）和 DETAIL 行（产品信息）</li>
-              <li>• HEADER 行字段：Type, PO No, Ship, Supplier, Destination, Delivery Date, Currency</li>
-              <li>• DETAIL 行字段：Type, Description, Quantity, Unit Price, Total, Currency</li>
-              <li>• 支持多个订单在同一文件中</li>
+              <li>• <strong>Excel格式</strong> (.xlsx/.xls) - 推荐，处理速度快 (5秒内)</li>
+              <li>• <strong>PDF格式</strong> (.pdf) - 自动识别，处理约需30秒</li>
             </ul>
+            <div className="mt-3 pt-3 border-t border-blue-200">
+              <p className="font-medium text-blue-900 mb-1">Excel格式要求：</p>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• {tp('upload.file_format_requirements.header_detail')}</li>
+                <li>• {tp('upload.file_format_requirements.header_fields')}</li>
+                <li>• {tp('upload.file_format_requirements.detail_fields')}</li>
+                <li>• {tp('upload.file_format_requirements.multiple_orders')}</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
@@ -293,10 +432,10 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
           {isUploading ? (
             <>
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-              解析中...
+              {file?.name.endsWith('.pdf') ? '正在解析PDF (约30秒)...' : tp('upload.parsing')}
             </>
           ) : (
-            '开始解析'
+            tp('upload.start_parsing')
           )}
         </Button>
       </div>

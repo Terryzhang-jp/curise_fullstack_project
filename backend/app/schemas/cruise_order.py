@@ -8,12 +8,14 @@ class CruiseOrderProduct(BaseModel):
     product_id: Optional[str] = None
     product_name: str
     quantity: float
+    unit: Optional[str] = None  # 单位 (KG, L, etc.)
     unit_price: float
     total_price: float
     currency: str = "JPY"
     category_id: Optional[int] = None
     supplier_id: Optional[int] = None
     item_code: Optional[str] = None  # G列的产品代码
+    product_code: Optional[str] = None  # 产品代码 (99PRD...)
 
 
 class CruiseOrderHeader(BaseModel):

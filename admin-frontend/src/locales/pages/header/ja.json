@@ -1,0 +1,14 @@
+{
+  "system_title": "クルーズ管理システム",
+  "toggle_sidebar": "サイドバー切替",
+  "navigation": {
+    "home": "ホーム",
+    "products": "製品管理",
+    "suppliers": "サプライヤー管理",
+    "orders": "注文管理",
+    "users": "ユーザー管理"
+  },
+  "actions": {
+    "logout": "ログアウト"
+  }
+}

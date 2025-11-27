@@ -12,8 +12,10 @@ import { getCountries, deleteCountry } from "@/lib/api/countries";
 import type { Country } from "@/lib/api/types";
 import { toast } from "sonner";
 import CountryForm from "./components/CountryForm";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 const CountriesPage: FC = () => {
+  const { tp, t } = usePageTranslation('countries');
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [editingCountry, setEditingCountry] = useState<Country | null>(null);
 
@@ -42,7 +44,7 @@ const CountriesPage: FC = () => {
   const handleSuccess = (): void => {
     setIsAddModalOpen(false);
     refetch();
-    toast.success(editingCountry ? "国家更新成功" : "国家添加成功");
+    toast.success(editingCountry ? tp('messages.update_success') : tp('messages.add_success'));
   };
 
   // 处理删除
@@ -50,39 +52,39 @@ const CountriesPage: FC = () => {
     try {
       await deleteCountry(country.id);
       refetch();
-      toast.success(`国家 "${country.name}" 删除成功`);
+      toast.success(tp('messages.delete_success', { countryName: country.name }));
     } catch (error: any) {
-      console.error("删除国家失败:", error);
-      toast.error(error.response?.data?.detail || "删除失败");
+      console.error('删除国家失败:', error);
+      toast.error(error.response?.data?.detail || tp('messages.delete_error'));
     }
   };
 
   if (error) {
-    return <div className="p-6">加载失败: {JSON.stringify(error)}</div>;
+    return <div className="p-6">{tp('messages.load_error')}: {JSON.stringify(error)}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title="国家管理"
-        description="管理系统中的国家信息"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
-          <Button onClick={handleAdd}>添加国家</Button>
+          <Button onClick={handleAdd}>{tp('actions.add_country')}</Button>
         }
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>国家名称</TableHead>
-                <TableHead>国家代码</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.id')}</TableHead>
+                <TableHead>{tp('table_headers.country_name')}</TableHead>
+                <TableHead>{tp('table_headers.country_code')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -100,7 +102,7 @@ const CountriesPage: FC = () => {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {country.status ? "启用" : "禁用"}
+                        {country.status ? tp('status.enabled') : tp('status.disabled')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -110,7 +112,7 @@ const CountriesPage: FC = () => {
                           size="sm"
                           onClick={() => handleEdit(country)}
                         >
-                          编辑
+                          {tp('actions.edit')}
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -124,18 +126,18 @@ const CountriesPage: FC = () => {
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>确认删除</AlertDialogTitle>
+                              <AlertDialogTitle>{tp('dialogs.delete_confirm_title')}</AlertDialogTitle>
                               <AlertDialogDescription>
-                                您确定要删除国家 &ldquo;{country.name}&rdquo; 吗？此操作无法撤销。
+                                {tp('dialogs.delete_confirm_description', { countryName: country.name })}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>取消</AlertDialogCancel>
+                              <AlertDialogCancel>{tp('dialogs.cancel')}</AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={() => handleDelete(country)}
                                 className="bg-red-600 hover:bg-red-700"
                               >
-                                删除
+                                {tp('dialogs.delete')}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -147,7 +149,7 @@ const CountriesPage: FC = () => {
               ) : (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-8">
-                    暂无数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

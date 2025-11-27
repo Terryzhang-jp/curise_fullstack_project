@@ -1,0 +1,51 @@
+{
+  "page_header": {
+    "title": "サプライヤー管理",
+    "description": "システム内のサプライヤー情報を管理"
+  },
+  "actions": {
+    "add_supplier": "サプライヤー追加",
+    "edit": "編集",
+    "view_products": "製品",
+    "manage_categories": "カテゴリ",
+    "delete": "削除"
+  },
+  "filters": {
+    "filter_by_country": "国別フィルタ",
+    "all_countries": "すべての国"
+  },
+  "table_headers": {
+    "id": "ID",
+    "name": "名称",
+    "code": "コード",
+    "country": "国",
+    "contact": "連絡先",
+    "phone": "電話番号",
+    "email": "メール",
+    "status": "ステータス",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "有効",
+    "disabled": "無効"
+  },
+  "messages": {
+    "loading": "読み込み中...",
+    "load_error": "読み込み失敗",
+    "no_data": "データがありません",
+    "delete_success": "サプライヤーを削除しました",
+    "delete_error": "削除失敗",
+    "update_success": "サプライヤーを更新しました",
+    "add_success": "サプライヤーを追加しました",
+    "deleting": "削除中..."
+  },
+  "dialogs": {
+    "delete_confirm_title": "削除の確認",
+    "delete_confirm_description": "サプライヤー \"{supplierName}\" を削除しますか？この操作は元に戻せません。",
+    "cancel": "キャンセル",
+    "confirm_delete": "削除確認"
+  },
+  "placeholders": {
+    "dash": "-"
+  }
+}

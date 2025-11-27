@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PageHeader from "@/components/layout/PageHeader";
 import { uploadOrders } from "@/lib/api/orders";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function OrderUploadPage() {
+  const { tp } = usePageTranslation('order-upload');
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -18,7 +20,7 @@ export default function OrderUploadPage() {
     if (selectedFile) {
       // 检查文件类型
       if (!selectedFile.name.match(/\.(xlsx|xls)$/)) {
-        setError("请上传Excel文件（.xlsx或.xls格式）");
+        setError(tp('errors.invalid_file_format'));
         setFile(null);
         return;
       }
@@ -29,7 +31,7 @@ export default function OrderUploadPage() {
 
   const handleUpload = async () => {
     if (!file) {
-      setError("请选择要上传的文件");
+      setError(tp('errors.no_file_selected'));
       return;
     }
 
@@ -44,7 +46,7 @@ export default function OrderUploadPage() {
       // 上传成功后返回订单列表页
       router.push("/dashboard/orders");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "上传失败，请重试");
+      setError(err instanceof Error ? err.message : tp('errors.upload_failed'));
     } finally {
       setIsUploading(false);
     }
@@ -57,11 +59,11 @@ export default function OrderUploadPage() {
   return (
     <div>
       <PageHeader
-        title="上传订单"
-        description="通过Excel文件批量上传订单"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
           <Button variant="outline" onClick={handleBack}>
-            返回
+            {tp('actions.back')}
           </Button>
         }
       />
@@ -71,7 +73,7 @@ export default function OrderUploadPage() {
           <div className="space-y-6">
             {/* 文件上传区域 */}
             <div>
-              <label className="block text-sm font-medium mb-2">选择Excel文件</label>
+              <label className="block text-sm font-medium mb-2">{tp('form.file_label')}</label>
               <div className="flex items-center gap-4">
                 <Input
                   type="file"
@@ -80,7 +82,7 @@ export default function OrderUploadPage() {
                   disabled={isUploading}
                 />
                 <Button onClick={handleUpload} disabled={!file || isUploading}>
-                  {isUploading ? "上传中..." : "上传"}
+                  {isUploading ? tp('actions.uploading') : tp('actions.upload')}
                 </Button>
               </div>
               {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
@@ -88,20 +90,20 @@ export default function OrderUploadPage() {
 
             {/* 上传说明 */}
             <div className="bg-blue-50 p-4 rounded-md">
-              <h4 className="text-sm font-medium text-blue-800 mb-2">上传说明</h4>
+              <h4 className="text-sm font-medium text-blue-800 mb-2">{tp('instructions.title')}</h4>
               <ul className="text-sm text-blue-700 space-y-1">
-                <li>• 请使用提供的Excel模板文件</li>
-                <li>• 支持.xlsx和.xls格式的Excel文件</li>
-                <li>• 文件大小不能超过10MB</li>
-                <li>• 确保Excel中的数据格式正确</li>
-                <li>• 必填字段：订单号、订单日期、产品、数量、单价</li>
+                <li>• {tp('instructions.use_template')}</li>
+                <li>• {tp('instructions.supported_formats')}</li>
+                <li>• {tp('instructions.file_size_limit')}</li>
+                <li>• {tp('instructions.correct_format')}</li>
+                <li>• {tp('instructions.required_fields')}</li>
               </ul>
             </div>
 
             {/* 下载模板按钮 */}
             <div className="flex justify-center">
               <Button variant="outline" onClick={() => window.open("/templates/order_template.xlsx")}>
-                下载Excel模板
+                {tp('actions.download_template')}
               </Button>
             </div>
           </div>

@@ -1,0 +1,47 @@
+{
+  "title": "邮轮供应链管理",
+  "categories": {
+    "dashboard": {
+      "title": "仪表盘",
+      "items": {
+        "dashboard": "仪表盘"
+      }
+    },
+    "data_management": {
+      "title": "数据管理",
+      "items": {
+        "products": "产品管理",
+        "categories": "分类管理",
+        "suppliers": "供应商管理",
+        "orders": "订单管理",
+        "countries": "国家管理",
+        "ports": "港口管理",
+        "companies": "公司管理",
+        "ships": "船舶管理"
+      }
+    },
+    "functional_modules": {
+      "title": "功能模块",
+      "items": {
+        "cruise_orders": "邮轮订单导入",
+        "order_repository": "订单仓库"
+      }
+    },
+    "data_upload": {
+      "title": "数据上传",
+      "items": {
+        "upload_center": "数据上传中心"
+      }
+    },
+    "system_management": {
+      "title": "系统管理",
+      "items": {
+        "system_check": "系统状态检查",
+        "users": "用户管理",
+        "online_users": "在线用户",
+        "audit_logs": "操作日志",
+        "settings": "系统设置"
+      }
+    }
+  }
+}

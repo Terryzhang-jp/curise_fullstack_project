@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { createUser, updateUser, User, CreateUserData, UpdateUserData } from "@/lib/api/users";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 interface UserFormProps {
   user: User | null;
@@ -16,6 +17,7 @@ interface UserFormProps {
 }
 
 export default function UserForm({ user, onClose }: UserFormProps) {
+  const { tp } = usePageTranslation('users');
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     email: user?.email || "",
@@ -34,7 +36,7 @@ export default function UserForm({ user, onClose }: UserFormProps) {
       onClose();
     },
     onError: (err) => {
-      setError(err instanceof Error ? err.message : "创建用户失败，请重试");
+      setError(err instanceof Error ? err.message : tp('messages.create_error'));
     },
   });
 
@@ -46,7 +48,7 @@ export default function UserForm({ user, onClose }: UserFormProps) {
       onClose();
     },
     onError: (err) => {
-      setError(err instanceof Error ? err.message : "更新用户失败，请重试");
+      setError(err instanceof Error ? err.message : tp('messages.update_error'));
     },
   });
 
@@ -58,7 +60,7 @@ export default function UserForm({ user, onClose }: UserFormProps) {
     if (!user) {
       // 创建新用户
       if (!data.password) {
-        setError("请输入密码");
+        setError(tp('messages.password_required'));
         return;
       }
       createMutation.mutate(data as CreateUserData);
@@ -82,13 +84,13 @@ export default function UserForm({ user, onClose }: UserFormProps) {
     <Dialog open onOpenChange={() => !isLoading && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{user ? "编辑用户" : "添加用户"}</DialogTitle>
+          <DialogTitle>{user ? tp('form.edit_title') : tp('form.add_title')}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* 邮箱 */}
           <div>
-            <Label htmlFor="email">邮箱</Label>
+            <Label htmlFor="email">{tp('form.email_label')}</Label>
             <Input
               id="email"
               type="email"
@@ -101,7 +103,7 @@ export default function UserForm({ user, onClose }: UserFormProps) {
 
           {/* 姓名 */}
           <div>
-            <Label htmlFor="name">姓名</Label>
+            <Label htmlFor="name">{tp('form.name_label')}</Label>
             <Input
               id="name"
               value={formData.name}
@@ -114,7 +116,7 @@ export default function UserForm({ user, onClose }: UserFormProps) {
           {/* 密码 */}
           <div>
             <Label htmlFor="password">
-              密码{user && " (留空表示不修改)"}
+              {tp('form.password_label')}{user && tp('form.password_edit_hint')}
             </Label>
             <Input
               id="password"
@@ -128,7 +130,7 @@ export default function UserForm({ user, onClose }: UserFormProps) {
 
           {/* 角色 */}
           <div>
-            <Label>角色</Label>
+            <Label>{tp('form.role_label')}</Label>
             <Select
               value={formData.role}
               onValueChange={(value: "user" | "admin" | "super_admin") =>
@@ -140,9 +142,9 @@ export default function UserForm({ user, onClose }: UserFormProps) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="user">普通用户</SelectItem>
-                <SelectItem value="admin">管理员</SelectItem>
-                <SelectItem value="super_admin">超级管理员</SelectItem>
+                <SelectItem value="user">{tp('roles.user')}</SelectItem>
+                <SelectItem value="admin">{tp('roles.admin')}</SelectItem>
+                <SelectItem value="super_admin">{tp('roles.super_admin')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -150,7 +152,7 @@ export default function UserForm({ user, onClose }: UserFormProps) {
           {/* 状态 */}
           {user && (
             <div className="flex items-center justify-between">
-              <Label>是否激活</Label>
+              <Label>{tp('form.is_active_label')}</Label>
               <Switch
                 checked={formData.is_active}
                 onCheckedChange={(checked: boolean) =>
@@ -170,10 +172,10 @@ export default function UserForm({ user, onClose }: UserFormProps) {
               onClick={onClose}
               disabled={isLoading}
             >
-              取消
+              {tp('form.cancel')}
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading ? "提交中..." : "确定"}
+              {isLoading ? tp('form.submitting') : tp('form.confirm')}
             </Button>
           </div>
         </form>

@@ -1,0 +1,29 @@
+{
+  "title": "系统登录",
+  "subtitle": "请使用您的凭据访问管理系统",
+  "demo_account": {
+    "title": "演示账户",
+    "email": "邮箱: admin@example.com",
+    "password": "密码: adminpassword"
+  },
+  "form": {
+    "email_label": "电子邮箱",
+    "email_placeholder": "请输入您的邮箱地址",
+    "password_label": "登录密码",
+    "password_placeholder": "请输入您的密码",
+    "login_button": "登录系统",
+    "logging_in": "正在验证..."
+  },
+  "validation": {
+    "email_required": "请输入邮箱",
+    "password_required": "请输入密码"
+  },
+  "system": {
+    "title": "邮轮供应链管理系统",
+    "subtitle": "Cruise Supply Chain Management Platform",
+    "features": {
+      "enterprise": "Enterprise Grade",
+      "security": "Secure Access"
+    }
+  }
+}

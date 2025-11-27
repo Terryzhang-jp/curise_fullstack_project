@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DataTableService, type TableInfo, type SystemTableStatus } from '@/lib/api/data-table';
 import { Loader2, Database, CheckCircle, XCircle, AlertCircle, Eye, RefreshCw, Upload, FileText, Trash2, Download } from 'lucide-react';
 import TemplateDownloadDialog from './components/TemplateDownloadDialog';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 
 // 表选择器组件
 interface TableSelectorProps {
@@ -20,14 +21,16 @@ interface TableSelectorProps {
 }
 
 const TableSelector: React.FC<TableSelectorProps> = ({ value, onValueChange, tables, loading }) => {
+  const { tp } = usePageTranslation('data-upload');
+
   return (
     <div className="space-y-2">
       <label className="text-sm font-medium text-gray-700">
-        选择数据表 <span className="text-red-500">*</span>
+        {tp('table_selector.label')} <span className="text-red-500">{tp('table_selector.required')}</span>
       </label>
       <Select value={value} onValueChange={onValueChange} disabled={loading}>
         <SelectTrigger className="w-full">
-          <SelectValue placeholder="请选择要查看的数据表..." />
+          <SelectValue placeholder={tp('table_selector.placeholder')} />
         </SelectTrigger>
         <SelectContent>
           {tables.map((table) => (
@@ -38,12 +41,12 @@ const TableSelector: React.FC<TableSelectorProps> = ({ value, onValueChange, tab
                   <span className="font-medium">{table.name}</span>
                   <span className="text-xs text-gray-500">{table.description}</span>
                 </div>
-                <Badge 
-                  variant={table.status === 'has_data' ? 'default' : 
+                <Badge
+                  variant={table.status === 'has_data' ? 'default' :
                           table.status === 'empty' ? 'secondary' : 'destructive'}
                   className="ml-auto"
                 >
-                  {table.count} 条
+                  {table.count} {tp('table_selector.count_suffix')}
                 </Badge>
               </div>
             </SelectItem>
@@ -62,19 +65,21 @@ interface ConnectionStatusProps {
 }
 
 const ConnectionStatus: React.FC<ConnectionStatusProps> = ({ isConnected, tableName, loading }) => {
+  const { tp } = usePageTranslation('data-upload');
+
   return (
     <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
       <Database className="h-4 w-4" />
-      <span className="text-sm font-medium">数据库连接状态:</span>
+      <span className="text-sm font-medium">{tp('connection_status.title')}</span>
       {loading ? (
         <div className="flex items-center gap-1">
           <Loader2 className="h-4 w-4 animate-spin" />
-          <span className="text-sm text-gray-600">连接中...</span>
+          <span className="text-sm text-gray-600">{tp('connection_status.connecting')}</span>
         </div>
       ) : isConnected ? (
         <div className="flex items-center gap-1">
           <CheckCircle className="h-4 w-4 text-green-500" />
-          <span className="text-sm text-green-600">已连接</span>
+          <span className="text-sm text-green-600">{tp('connection_status.connected')}</span>
           {tableName && (
             <Badge variant="outline" className="ml-1">
               {DataTableService.formatTableDisplayName(tableName)}
@@ -84,7 +89,7 @@ const ConnectionStatus: React.FC<ConnectionStatusProps> = ({ isConnected, tableN
       ) : (
         <div className="flex items-center gap-1">
           <XCircle className="h-4 w-4 text-red-500" />
-          <span className="text-sm text-red-600">未连接</span>
+          <span className="text-sm text-red-600">{tp('connection_status.disconnected')}</span>
         </div>
       )}
     </div>
@@ -99,19 +104,21 @@ interface TableInfoDisplayProps {
   error: string | null;
 }
 
-const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({ 
-  tableInfo, 
-  previewData, 
-  loading, 
-  error 
+const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
+  tableInfo,
+  previewData,
+  loading,
+  error
 }) => {
+  const { tp } = usePageTranslation('data-upload');
+
   if (loading) {
     return (
       <Card>
         <CardContent className="flex items-center justify-center py-12">
           <div className="flex items-center gap-2">
             <Loader2 className="h-5 w-5 animate-spin" />
-            <span>正在获取表信息...</span>
+            <span>{tp('table_info.loading')}</span>
           </div>
         </CardContent>
       </Card>
@@ -133,7 +140,7 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
         <CardContent className="flex items-center justify-center py-12 text-gray-500">
           <div className="text-center">
             <Eye className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-            <p>请先选择一个数据表</p>
+            <p>{tp('table_info.no_selection')}</p>
           </div>
         </CardContent>
       </Card>
@@ -163,19 +170,19 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="text-center p-3 bg-blue-50 rounded-lg">
               <div className="text-2xl font-bold text-blue-600">{tableInfo.row_count}</div>
-              <div className="text-sm text-blue-600">总记录数</div>
+              <div className="text-sm text-blue-600">{tp('table_info.statistics.total_records')}</div>
             </div>
             <div className="text-center p-3 bg-green-50 rounded-lg">
               <div className="text-2xl font-bold text-green-600">{tableInfo.column_count}</div>
-              <div className="text-sm text-green-600">字段数量</div>
+              <div className="text-sm text-green-600">{tp('table_info.statistics.field_count')}</div>
             </div>
             <div className="text-center p-3 bg-orange-50 rounded-lg">
               <div className="text-2xl font-bold text-orange-600">{requiredColumns.length}</div>
-              <div className="text-sm text-orange-600">必填字段</div>
+              <div className="text-sm text-orange-600">{tp('table_info.statistics.required_fields')}</div>
             </div>
             <div className="text-center p-3 bg-purple-50 rounded-lg">
               <div className="text-2xl font-bold text-purple-600">{tableInfo.foreign_keys.length}</div>
-              <div className="text-sm text-purple-600">关联表</div>
+              <div className="text-sm text-purple-600">{tp('table_info.statistics.related_tables')}</div>
             </div>
           </div>
         </CardContent>
@@ -186,10 +193,10 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <span>📋</span>
-            表结构信息
+            {tp('table_info.structure_title')}
           </CardTitle>
           <CardDescription>
-            显示所有字段的名称、类型和约束信息
+            {tp('table_info.structure_description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -199,15 +206,15 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
               <div>
                 <h4 className="font-medium text-red-600 mb-2 flex items-center gap-1">
                   <AlertCircle className="h-4 w-4" />
-                  必填字段 ({requiredColumns.length})
+                  {tp('table_info.required_fields_title')} ({requiredColumns.length})
                 </h4>
                 <div className="grid gap-2">
                   {requiredColumns.map((column) => (
                     <div key={column.name} className="flex items-center justify-between p-2 bg-red-50 rounded border-l-2 border-red-200">
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-medium">{column.name}</span>
-                        {column.primary_key && <Badge variant="outline" className="text-xs">主键</Badge>}
-                        {column.foreign_key && <Badge variant="outline" className="text-xs">外键</Badge>}
+                        {column.primary_key && <Badge variant="outline" className="text-xs">{tp('table_info.primary_key')}</Badge>}
+                        {column.foreign_key && <Badge variant="outline" className="text-xs">{tp('table_info.foreign_key')}</Badge>}
                       </div>
                       <div className="text-sm text-gray-600">
                         {column.type}
@@ -222,14 +229,14 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
             {optionalColumns.length > 0 && (
               <div>
                 <h4 className="font-medium text-gray-600 mb-2">
-                  可选字段 ({optionalColumns.length})
+                  {tp('table_info.optional_fields_title')} ({optionalColumns.length})
                 </h4>
                 <div className="grid gap-2">
                   {optionalColumns.map((column) => (
                     <div key={column.name} className="flex items-center justify-between p-2 bg-gray-50 rounded">
                       <div className="flex items-center gap-2">
                         <span className="font-mono">{column.name}</span>
-                        {column.foreign_key && <Badge variant="outline" className="text-xs">外键</Badge>}
+                        {column.foreign_key && <Badge variant="outline" className="text-xs">{tp('table_info.foreign_key')}</Badge>}
                       </div>
                       <div className="text-sm text-gray-600">
                         {column.type}
@@ -249,10 +256,10 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <span>🔍</span>
-              数据预览 (前 {previewData.length} 行)
+              {tp('table_info.preview_title')} ({tp('table_info.preview_subtitle', { count: previewData.length })})
             </CardTitle>
             <CardDescription>
-              当前表中的实际数据示例
+              {tp('table_info.preview_description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -264,7 +271,7 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
                       <th key={columnName} className="border border-gray-200 px-3 py-2 text-left font-medium">
                         {columnName}
                         {requiredColumns.some(col => col.name === columnName) && (
-                          <span className="text-red-500 ml-1">*</span>
+                          <span className="text-red-500 ml-1">{tp('table_info.required_indicator')}</span>
                         )}
                       </th>
                     ))}
@@ -275,9 +282,9 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
                     <tr key={index} className="hover:bg-gray-50">
                       {tableInfo.columns.map((columnName) => (
                         <td key={columnName} className="border border-gray-200 px-3 py-2">
-                          {row[columnName] !== null && row[columnName] !== undefined 
-                            ? String(row[columnName]) 
-                            : <span className="text-gray-400">null</span>
+                          {row[columnName] !== null && row[columnName] !== undefined
+                            ? String(row[columnName])
+                            : <span className="text-gray-400">{tp('table_info.null_value')}</span>
                           }
                         </td>
                       ))}
@@ -296,10 +303,10 @@ const TableInfoDisplay: React.FC<TableInfoDisplayProps> = ({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <span>🔗</span>
-              外键关系
+              {tp('table_info.foreign_relations_title')}
             </CardTitle>
             <CardDescription>
-              此表与其他表的关联关系
+              {tp('table_info.foreign_relations_description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -329,12 +336,13 @@ interface ExcelFileUploadProps {
   uploadedFile: File | null;
 }
 
-const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({ 
-  selectedTable, 
-  onFileUploaded, 
+const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
+  selectedTable,
+  onFileUploaded,
   onNextStep,
-  uploadedFile 
+  uploadedFile
 }) => {
+  const { tp } = usePageTranslation('data-upload');
   const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -361,7 +369,7 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
     if (file && isExcelFile(file)) {
       onFileUploaded(file);
     } else {
-      alert('请上传Excel文件 (.xlsx, .xls)');
+      alert(tp('file_upload.invalid_file_format'));
     }
   }, [onFileUploaded]);
 
@@ -370,7 +378,7 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
     if (file && isExcelFile(file)) {
       onFileUploaded(file);
     } else {
-      alert('请上传Excel文件 (.xlsx, .xls)');
+      alert(tp('file_upload.invalid_file_format'));
     }
     // 重置input value以允许重复选择相同文件
     e.target.value = '';
@@ -406,7 +414,7 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
         <CardContent className="flex items-center justify-center py-12 text-gray-500">
           <div className="text-center">
             <Upload className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-            <p>请先选择数据表</p>
+            <p>{tp('file_upload.no_table_selected')}</p>
           </div>
         </CardContent>
       </Card>
@@ -418,10 +426,10 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Upload className="h-5 w-5" />
-          上传Excel文件
+          {tp('file_upload.title')}
         </CardTitle>
         <CardDescription>
-          上传包含 {DataTableService.formatTableDisplayName(selectedTable)} 数据的Excel文件进行验证和导入
+          {tp('file_upload.description', { table: DataTableService.formatTableDisplayName(selectedTable) })}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -439,10 +447,10 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
             <Upload className="h-12 w-12 mx-auto mb-4 text-gray-400" />
             <div className="space-y-2">
               <p className="text-lg font-medium text-gray-700">
-                拖拽Excel文件到这里，或点击选择文件
+                {tp('file_upload.drag_drop_text')}
               </p>
               <p className="text-sm text-gray-500">
-                支持格式：.xlsx、.xls、.csv
+                {tp('file_upload.supported_formats')}
               </p>
               <div className="mt-4">
                 <input
@@ -460,12 +468,12 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
                   {isUploading ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      上传中...
+                      {tp('actions.uploading')}
                     </>
                   ) : (
                     <>
                       <Upload className="h-4 w-4 mr-2" />
-                      选择文件
+                      {tp('actions.upload_file')}
                     </>
                   )}
                 </Button>
@@ -483,7 +491,7 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
                 <div>
                   <p className="font-medium text-green-800">{uploadedFile.name}</p>
                   <p className="text-sm text-green-600">
-                    {formatFileSize(uploadedFile.size)} • 上传成功
+                    {tp('file_upload.file_size_label', { size: formatFileSize(uploadedFile.size) })} • {tp('file_upload.file_uploaded_success')}
                   </p>
                 </div>
               </div>
@@ -500,7 +508,7 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
             {/* 下一步按钮 */}
             <div className="flex justify-end">
               <Button onClick={onNextStep} className="min-w-32">
-                下一步：数据验证
+                {tp('actions.next_step')}
                 <CheckCircle className="h-4 w-4 ml-2" />
               </Button>
             </div>
@@ -513,6 +521,7 @@ const ExcelFileUpload: React.FC<ExcelFileUploadProps> = ({
 
 // 主页面组件
 export default function DataUploadPage() {
+  const { tp } = usePageTranslation('data-upload');
   const router = useRouter();
   const [selectedTable, setSelectedTable] = useState<string>('');
   const [tableInfo, setTableInfo] = useState<TableInfo | null>(null);
@@ -535,7 +544,7 @@ export default function DataUploadPage() {
       setAvailableTables(sortedTables);
     } catch (err) {
       console.error('Failed to fetch available tables:', err);
-      setError('获取表列表失败，请检查网络连接');
+      setError(tp('messages.loading_tables'));
     } finally {
       setTablesLoading(false);
     }
@@ -564,7 +573,7 @@ export default function DataUploadPage() {
       
     } catch (err: any) {
       console.error(`❌ 获取表 ${tableName} 信息失败:`, err);
-      setError(err?.message || `获取表 ${tableName} 信息失败`);
+      setError(err?.message || tp('messages.table_info_error', { table: tableName }));
       setTableInfo(null);
       setPreviewData([]);
     } finally {
@@ -594,7 +603,7 @@ export default function DataUploadPage() {
   // 处理下一步按钮
   const handleNextStep = useCallback(() => {
     if (!uploadedFile || !selectedTable) {
-      alert('请先选择数据表并上传Excel文件');
+      alert(tp('messages.file_validation_error'));
       return;
     }
     
@@ -647,21 +656,21 @@ export default function DataUploadPage() {
       {/* 页面标题 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">数据上传中心</h1>
-          <p className="text-gray-600 mt-1">选择数据表，查看结构信息，准备数据上传</p>
+          <h1 className="text-3xl font-bold">{tp('page_header.title')}</h1>
+          <p className="text-gray-600 mt-1">{tp('page_header.description')}</p>
         </div>
         <div className="flex gap-2">
           <TemplateDownloadDialog
             trigger={
               <Button variant="outline">
                 <Download className="h-4 w-4 mr-2" />
-                下载模板
+                {tp('actions.download_template')}
               </Button>
             }
           />
           <Button variant="outline" onClick={handleRefresh} disabled={tablesLoading || loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${(tablesLoading || loading) ? 'animate-spin' : ''}`} />
-            刷新
+            {tp('actions.refresh')}
           </Button>
         </div>
       </div>
@@ -669,9 +678,9 @@ export default function DataUploadPage() {
       {/* 表选择器 */}
       <Card>
         <CardHeader>
-          <CardTitle>第一步：选择数据表</CardTitle>
+          <CardTitle>{tp('steps.step1_title')}</CardTitle>
           <CardDescription>
-            从下拉列表中选择要查看或上传数据的表
+            {tp('steps.step1_description')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -691,7 +700,7 @@ export default function DataUploadPage() {
 
       {/* 表信息展示 */}
       <div>
-        <h2 className="text-xl font-semibold mb-4">第二步：查看表信息</h2>
+        <h2 className="text-xl font-semibold mb-4">{tp('steps.step2_title')}</h2>
         <TableInfoDisplay
           tableInfo={tableInfo}
           previewData={previewData}
@@ -702,7 +711,7 @@ export default function DataUploadPage() {
 
       {/* Excel文件上传 */}
       <div>
-        <h2 className="text-xl font-semibold mb-4">第三步：上传Excel文件</h2>
+        <h2 className="text-xl font-semibold mb-4">{tp('steps.step3_title')}</h2>
         <ExcelFileUpload
           selectedTable={selectedTable}
           onFileUploaded={handleFileUpload}

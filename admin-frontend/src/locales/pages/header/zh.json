@@ -1,0 +1,14 @@
+{
+  "system_title": "邮轮管理系统",
+  "toggle_sidebar": "切换侧边栏",
+  "navigation": {
+    "home": "首页",
+    "products": "产品管理",
+    "suppliers": "供应商管理",
+    "orders": "订单管理",
+    "users": "用户管理"
+  },
+  "actions": {
+    "logout": "退出"
+  }
+}

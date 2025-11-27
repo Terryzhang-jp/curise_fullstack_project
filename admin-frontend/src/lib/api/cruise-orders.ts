@@ -23,12 +23,14 @@ export interface CruiseOrderProduct {
   product_id?: string;
   product_name: string;
   quantity: number;
+  unit?: string;  // 单位 (KG, L, etc.)
   unit_price: number;
   total_price: number;
   currency: string;
   category_id?: number;
   supplier_id?: number;
   item_code?: string;  // G列的产品代码
+  product_code?: string;  // 产品代码 (99PRD...)
 }
 
 export interface CruiseOrderHeader {
@@ -99,6 +101,9 @@ export interface ProductMatchResult {
     currency: string;
     supplier_id: number;
     category_id: number;
+    pack_size?: string;  // 包装规格
+    unit_size?: string;  // 单位规格
+    unit?: string;       // 单位
   };
   match_status: string;  // "matched", "not_matched", "possible_match", "error"
   match_score: number;   // 0-1
@@ -138,10 +143,12 @@ export const cruiseOrdersApi = {
     formData.append('country_id', countryId.toString());
     formData.append('port_id', portId.toString());
 
+    // PDF解析需要较长时间（约30-60秒），特殊设置timeout为90秒
     const response = await axiosInstance.post(`${API_ENDPOINTS.CRUISE_ORDERS}/upload`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
+      timeout: 90000, // 90秒超时，支持PDF解析（通常需要30-60秒）
     });
     return response.data;
   },

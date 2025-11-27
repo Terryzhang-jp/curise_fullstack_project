@@ -20,23 +20,36 @@ import {
 import { toast } from 'sonner';
 import type { EmailConfig, EmailTestRequest, EmailTestResponse } from '../types/email-config';
 import { emailSettingsApi } from '@/lib/api/email-settings';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 
 interface EmailTestPanelProps {
   refreshTrigger?: number;
 }
 
 export default function EmailTestPanel({ refreshTrigger }: EmailTestPanelProps) {
+  const { tp } = usePageTranslation('settings');
   const [configs, setConfigs] = useState<EmailConfig[]>([]);
   const [selectedConfigId, setSelectedConfigId] = useState<string>('');
   const [testData, setTestData] = useState<EmailTestRequest>({
     test_email: '',
-    subject: '邮件系统测试',
-    message: '这是一封测试邮件，用于验证邮件配置是否正常工作。\n\n如果您收到这封邮件，说明邮件系统配置成功！\n\n发送时间：' + new Date().toLocaleString('zh-CN')
+    subject: '',
+    message: ''
   });
   
   const [isLoading, setIsLoading] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<EmailTestResponse | null>(null);
+
+  // Initialize default values with translations
+  useEffect(() => {
+    if (testData.subject === '' && testData.message === '') {
+      setTestData({
+        test_email: '',
+        subject: tp('email_test_panel.default_subject'),
+        message: tp('email_test_panel.default_message', { time: new Date().toLocaleString() })
+      });
+    }
+  }, [tp, testData.subject, testData.message]);
 
   // 加载邮件配置列表
   const loadConfigs = async () => {
@@ -53,7 +66,7 @@ export default function EmailTestPanel({ refreshTrigger }: EmailTestPanelProps) 
       }
     } catch (error: any) {
       console.error('加载邮件配置失败:', error);
-      toast.error('加载邮件配置失败');
+      toast.error(tp('email_test_panel.load_configs_failed'));
     } finally {
       setIsLoading(false);
     }
@@ -66,19 +79,19 @@ export default function EmailTestPanel({ refreshTrigger }: EmailTestPanelProps) 
   // 发送测试邮件
   const handleSendTest = async () => {
     if (!selectedConfigId) {
-      toast.error('请选择邮件配置');
+      toast.error(tp('email_test_panel.select_config_error'));
       return;
     }
 
     if (!testData.test_email) {
-      toast.error('请输入测试邮箱地址');
+      toast.error(tp('email_test_panel.email_required'));
       return;
     }
 
     // 验证邮箱格式
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(testData.test_email)) {
-      toast.error('请输入有效的邮箱地址');
+      toast.error(tp('email_test_panel.email_invalid'));
       return;
     }
 
@@ -90,13 +103,13 @@ export default function EmailTestPanel({ refreshTrigger }: EmailTestPanelProps) 
       setTestResult(result);
 
       if (result.success) {
-        toast.success('测试邮件发送成功！请检查收件箱');
+        toast.success(tp('email_test_panel.test_success'));
       } else {
-        toast.error(`测试失败: ${result.message}`);
+        toast.error(tp('email_test_panel.test_failed_with_message', { message: result.message }));
       }
     } catch (error: any) {
       console.error('测试邮件失败:', error);
-      const errorMessage = error.response?.data?.detail || '测试失败';
+      const errorMessage = error.response?.data?.detail || tp('email_test_panel.test_failed');
       setTestResult({
         success: false,
         message: errorMessage,
@@ -119,10 +132,10 @@ export default function EmailTestPanel({ refreshTrigger }: EmailTestPanelProps) 
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <TestTube className="h-5 w-5" />
-            邮件测试中心
+            {tp('email_test_panel.title')}
           </CardTitle>
           <CardDescription>
-            测试已配置的Gmail邮件发送功能，验证邮件服务是否正常工作
+            {tp('email_test_panel.description')}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -132,17 +145,17 @@ export default function EmailTestPanel({ refreshTrigger }: EmailTestPanelProps) 
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Mail className="h-5 w-5" />
-            选择邮件配置
+            {tp('email_test_panel.select_config')}
           </CardTitle>
           <CardDescription>
-            选择要测试的邮件配置
+            {tp('email_test_panel.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
             <div className="flex items-center justify-center py-4">
               <Loader2 className="h-6 w-6 animate-spin mr-2" />
-              加载配置中...
+              {tp('email_test_panel.loading')}
             </div>
           ) : configs.length === 0 ? (
             <Alert>

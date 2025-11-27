@@ -11,6 +11,7 @@ import { createShip, updateShip } from "@/lib/api/ships";
 import { getCompanies } from "@/lib/api/companies";
 import { Ship, ShipCreate, ShipUpdate } from "@/lib/api/types";
 import { toast } from "sonner";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 interface ShipFormProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ interface ShipFormProps {
 }
 
 export default function ShipForm({ isOpen, onClose, ship, onSuccess }: ShipFormProps) {
+  const { tp, t } = usePageTranslation('ships');
   const [formData, setFormData] = useState<ShipCreate | ShipUpdate>({
     name: ship?.name || "",
     company_id: ship?.company_id || 0,
@@ -51,7 +53,7 @@ export default function ShipForm({ isOpen, onClose, ship, onSuccess }: ShipFormP
       resetForm();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.detail || "创建失败");
+      toast.error(error?.response?.data?.detail || tp('messages.create_error'));
     },
   });
 
@@ -66,7 +68,7 @@ export default function ShipForm({ isOpen, onClose, ship, onSuccess }: ShipFormP
       resetForm();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.detail || "更新失败");
+      toast.error(error?.response?.data?.detail || tp('messages.update_error'));
     },
   });
 
@@ -117,13 +119,13 @@ export default function ShipForm({ isOpen, onClose, ship, onSuccess }: ShipFormP
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.name) {
-      newErrors.name = "船舶名称不能为空";
+      newErrors.name = tp('messages.name_required');
     }
     if (!formData.company_id) {
-      newErrors.company_id = "请选择所属公司";
+      newErrors.company_id = tp('messages.company_required');
     }
     if (formData.capacity === undefined || formData.capacity === null || formData.capacity <= 0) {
-      newErrors.capacity = "容量必须大于0";
+      newErrors.capacity = tp('messages.capacity_required');
     }
     
     setErrors(newErrors);
@@ -169,27 +171,27 @@ export default function ShipForm({ isOpen, onClose, ship, onSuccess }: ShipFormP
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={ship ? "编辑船舶" : "添加船舶"}
+      title={ship ? tp('form.edit_title') : tp('form.add_title')}
     >
       <form onSubmit={handleSubmit}>
         <div className="space-y-4">
           <FormField>
-            <FormLabel htmlFor="name">船舶名称</FormLabel>
+            <FormLabel htmlFor="name">{tp('form.ship_name_label')}</FormLabel>
             <Input
               id="name"
               name="name"
               value={formData.name as string}
               onChange={handleChange}
-              placeholder="请输入船舶名称"
+              placeholder={tp('form.ship_name_placeholder')}
               error={errors.name}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="company_id">所属公司</FormLabel>
+            <FormLabel htmlFor="company_id">{tp('form.company_label')}</FormLabel>
             <Select value={formData.company_id?.toString() || ""} onValueChange={(value) => handleChange({ target: { name: "company_id", value } } as any)}>
               <SelectTrigger className={errors.company_id ? "border-red-500" : ""}>
-                <SelectValue placeholder="请选择公司" />
+                <SelectValue placeholder={tp('form.company_placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {companyOptions.map((option) => (
@@ -205,25 +207,25 @@ export default function ShipForm({ isOpen, onClose, ship, onSuccess }: ShipFormP
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="ship_type">船舶类型</FormLabel>
+            <FormLabel htmlFor="ship_type">{tp('form.ship_type_label')}</FormLabel>
             <Input
               id="ship_type"
               name="ship_type"
               value={formData.ship_type as string}
               onChange={handleChange}
-              placeholder="请输入船舶类型"
+              placeholder={tp('form.ship_type_placeholder')}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="capacity">容量</FormLabel>
+            <FormLabel htmlFor="capacity">{tp('form.capacity_label')}</FormLabel>
             <Input
               id="capacity"
               name="capacity"
               type="number"
               value={formData.capacity}
               onChange={handleChange}
-              placeholder="请输入容量"
+              placeholder={tp('form.capacity_placeholder')}
               error={errors.capacity}
               min="0"
             />
@@ -239,7 +241,7 @@ export default function ShipForm({ isOpen, onClose, ship, onSuccess }: ShipFormP
               className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
             />
             <label htmlFor="status" className="ml-2 block text-sm text-gray-900">
-              启用
+              {tp('form.status_label')}
             </label>
           </div>
 
@@ -249,10 +251,10 @@ export default function ShipForm({ isOpen, onClose, ship, onSuccess }: ShipFormP
               variant="outline"
               onClick={handleClose}
             >
-              取消
+              {tp('form.cancel')}
             </Button>
             <Button type="submit">
-              {ship ? "更新" : "创建"}
+              {ship ? tp('form.update') : tp('form.create')}
             </Button>
           </div>
         </div>

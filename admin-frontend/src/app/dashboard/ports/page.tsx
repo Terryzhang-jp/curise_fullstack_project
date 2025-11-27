@@ -10,8 +10,10 @@ import { getPorts, deletePort } from "@/lib/api/ports";
 import type { Port } from "@/lib/api/types";
 import { toast } from "sonner";
 import PortForm from "./components/PortForm";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function PortsPage() {
+  const { tp, t } = usePageTranslation('ports');
   const [isOpen, setIsOpen] = useState(false);
   const [editingPort, setEditingPort] = useState<Port | null>(null);
   const [countryFilter, setCountryFilter] = useState<number | undefined>(undefined);
@@ -28,10 +30,10 @@ export default function PortsPage() {
     mutationFn: deletePort,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ports"] });
-      toast.success("港口删除成功");
+      toast.success(tp('messages.delete_success'));
     },
     onError: (error: any) => {
-      toast.error(`删除失败: ${error.response?.data?.detail || error.message}`);
+      toast.error(`${tp('messages.delete_error')}: ${error.response?.data?.detail || error.message}`);
     },
   });
 
@@ -56,36 +58,36 @@ export default function PortsPage() {
   const handleSuccess = () => {
     setIsOpen(false);
     refetch();
-    toast.success(editingPort ? "港口更新成功" : "港口添加成功");
+    toast.success(editingPort ? tp('messages.update_success') : tp('messages.add_success'));
   };
 
   if (error) {
-    return <div className="p-6">加载失败: {JSON.stringify(error)}</div>;
+    return <div className="p-6">{tp('messages.load_error')}: {JSON.stringify(error)}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title="港口管理"
-        description="管理系统中的港口信息"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
-          <Button onClick={handleAdd}>添加港口</Button>
+          <Button onClick={handleAdd}>{tp('actions.add_port')}</Button>
         }
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>港口名称</TableHead>
-                <TableHead>所属国家</TableHead>
-                <TableHead>位置</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.id')}</TableHead>
+                <TableHead>{tp('table_headers.port_name')}</TableHead>
+                <TableHead>{tp('table_headers.country')}</TableHead>
+                <TableHead>{tp('table_headers.location')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -94,7 +96,7 @@ export default function PortsPage() {
                   <TableRow key={port.id}>
                     <TableCell>{port.id}</TableCell>
                     <TableCell>{port.name}</TableCell>
-                    <TableCell>{port.country?.name || `国家ID: ${port.country_id}`}</TableCell>
+                    <TableCell>{port.country?.name || tp('messages.country_fallback', { countryId: port.country_id })}</TableCell>
                     <TableCell>{port.location || "-"}</TableCell>
                     <TableCell>
                       <span
@@ -104,7 +106,7 @@ export default function PortsPage() {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {port.status ? "启用" : "禁用"}
+                        {port.status ? tp('status.enabled') : tp('status.disabled')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -114,7 +116,7 @@ export default function PortsPage() {
                           size="sm"
                           onClick={() => handleEdit(port)}
                         >
-                          编辑
+                          {tp('actions.edit')}
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -124,23 +126,23 @@ export default function PortsPage() {
                               className="text-red-600 hover:text-red-700"
                               disabled={deleteMutation.isPending}
                             >
-                              删除
+                              {tp('actions.delete')}
                             </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>确认删除</AlertDialogTitle>
+                              <AlertDialogTitle>{tp('dialogs.delete_confirm_title')}</AlertDialogTitle>
                               <AlertDialogDescription>
-                                您确定要删除港口 &ldquo;{port.name}&rdquo; 吗？此操作无法撤销。
+                                {tp('dialogs.delete_confirm_description', { portName: port.name })}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>取消</AlertDialogCancel>
+                              <AlertDialogCancel>{tp('dialogs.cancel')}</AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={() => handleDelete(port)}
                                 className="bg-red-600 hover:bg-red-700"
                               >
-                                删除
+                                {tp('dialogs.delete')}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -152,7 +154,7 @@ export default function PortsPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8">
-                    暂无数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

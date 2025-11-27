@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import axiosInstance from "@/lib/api/axios";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 interface TableStatus {
   name: string;
@@ -81,6 +82,7 @@ interface DataQualityAnalysis {
 }
 
 export default function SystemCheckPage() {
+  const { tp } = usePageTranslation('system-check');
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [dataQuality, setDataQuality] = useState<DataQualityAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,7 +97,7 @@ export default function SystemCheckPage() {
       setSystemStatus(response.data);
     } catch (error) {
       console.error("获取系统状态失败:", error);
-      toast.error("获取系统状态失败");
+      toast.error(tp('error.fetch_status_failed'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -109,7 +111,7 @@ export default function SystemCheckPage() {
       setDataQuality(response.data);
     } catch (error) {
       console.error("获取数据质量分析失败:", error);
-      toast.error("获取数据质量分析失败");
+      toast.error(tp('error.fetch_quality_failed'));
     } finally {
       setQualityLoading(false);
     }
@@ -146,22 +148,22 @@ export default function SystemCheckPage() {
 
   const getHealthText = (health: string) => {
     switch (health) {
-      case "excellent": return "系统状态优秀";
-      case "good": return "系统状态良好";
-      case "needs_attention": return "需要关注";
-      case "poor": return "需要改善";
-      default: return "未知状态";
+      case "excellent": return tp('health_status.excellent');
+      case "good": return tp('health_status.good');
+      case "needs_attention": return tp('health_status.needs_attention');
+      case "poor": return tp('health_status.poor');
+      default: return tp('health_status.unknown');
     }
   };
 
   const getStatusBadge = (status: string, count: number) => {
     if (status === "error") {
-      return <Badge variant="destructive">错误</Badge>;
+      return <Badge variant="destructive">{tp('badges.error')}</Badge>;
     }
     if (count === 0) {
-      return <Badge variant="secondary">无数据</Badge>;
+      return <Badge variant="secondary">{tp('badges.no_data')}</Badge>;
     }
-    return <Badge variant="default">{count} 条记录</Badge>;
+    return <Badge variant="default">{tp('badges.records_count', { count })}</Badge>;
   };
 
   const getRecommendationIcon = (type: string) => {
@@ -181,10 +183,10 @@ export default function SystemCheckPage() {
   };
 
   const getQualityScoreText = (score: number) => {
-    if (score >= 90) return "优秀";
-    if (score >= 70) return "良好";
-    if (score >= 50) return "一般";
-    return "需要改进";
+    if (score >= 90) return tp('quality_scores.excellent');
+    if (score >= 70) return tp('quality_scores.good');
+    if (score >= 50) return tp('quality_scores.fair');
+    return tp('quality_scores.needs_improvement');
   };
 
   const getMissingRateColor = (rate: number, isKey: boolean) => {
@@ -202,12 +204,28 @@ export default function SystemCheckPage() {
     return "text-red-600";
   };
 
+  // 获取国际化的表名
+  const getTableDisplayName = (tableKey: string) => {
+    const translationKey = `table_names.${tableKey}`;
+    const translated = tp(translationKey);
+    // 如果没有找到翻译，使用原始表名作为fallback
+    return translated !== translationKey ? translated : tableKey;
+  };
+
+  // 获取国际化的表描述
+  const getTableDescription = (tableKey: string) => {
+    const translationKey = `table_descriptions.${tableKey}`;
+    const translated = tp(translationKey);
+    // 如果没有找到翻译，使用原始描述作为fallback
+    return translated !== translationKey ? translated : tableKey;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">正在检查系统状态...</p>
+          <p className="text-muted-foreground">{tp('loading.checking_status')}</p>
         </div>
       </div>
     );
@@ -220,9 +238,9 @@ export default function SystemCheckPage() {
           <CardContent className="pt-6">
             <div className="text-center">
               <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">无法获取系统状态</h3>
-              <p className="text-muted-foreground mb-4">请检查网络连接或联系管理员</p>
-              <Button onClick={handleRefresh}>重试</Button>
+              <h3 className="text-lg font-semibold mb-2">{tp('error.cannot_get_status')}</h3>
+              <p className="text-muted-foreground mb-4">{tp('error.check_network')}</p>
+              <Button onClick={handleRefresh}>{tp('error.retry')}</Button>
             </div>
           </CardContent>
         </Card>
@@ -238,9 +256,9 @@ export default function SystemCheckPage() {
       <div className="mb-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">系统状态检查</h1>
+            <h1 className="text-3xl font-bold text-foreground mb-2">{tp('page_header.title')}</h1>
             <p className="text-muted-foreground">
-              欢迎使用邮轮供应链管理系统！请查看当前数据状态并选择下一步操作。
+              {tp('page_header.description')}
             </p>
           </div>
           <Button
@@ -253,7 +271,7 @@ export default function SystemCheckPage() {
             ) : (
               <RefreshCw className="h-4 w-4 mr-2" />
             )}
-            刷新状态
+            {tp('page_header.refresh_status')}
           </Button>
         </div>
       </div>
@@ -270,7 +288,7 @@ export default function SystemCheckPage() {
             }`}
           >
             <Database className="h-4 w-4 inline mr-2" />
-            系统概览
+            {tp('tabs.overview')}
           </button>
           <button
             onClick={() => handleTabChange("quality")}
@@ -281,7 +299,7 @@ export default function SystemCheckPage() {
             }`}
           >
             <BarChart3 className="h-4 w-4 inline mr-2" />
-            数据质量分析
+            {tp('tabs.quality')}
           </button>
         </div>
       </div>
@@ -295,13 +313,13 @@ export default function SystemCheckPage() {
               <div>
                 <CardTitle className="text-xl">{getHealthText(systemStatus.system_health)}</CardTitle>
                 <CardDescription>
-                  总计 {systemStatus.total_records} 条记录，{systemStatus.total_tables} 个数据表
+                  {tp('health_status.total_records', { count: systemStatus.total_records, tables: systemStatus.total_tables })}
                 </CardDescription>
               </div>
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold">{Math.round(dataCompleteness)}%</div>
-              <div className="text-sm text-muted-foreground">数据完整度</div>
+              <div className="text-sm text-muted-foreground">{tp('health_status.data_completeness')}</div>
             </div>
           </div>
         </CardHeader>
@@ -310,15 +328,15 @@ export default function SystemCheckPage() {
           <div className="grid grid-cols-3 gap-4 text-center">
             <div>
               <div className="text-2xl font-bold text-green-600">{systemStatus.total_tables - systemStatus.empty_tables}</div>
-              <div className="text-sm text-muted-foreground">有数据的表</div>
+              <div className="text-sm text-muted-foreground">{tp('stats.tables_with_data')}</div>
             </div>
             <div>
               <div className="text-2xl font-bold text-yellow-600">{systemStatus.empty_tables}</div>
-              <div className="text-sm text-muted-foreground">空表</div>
+              <div className="text-sm text-muted-foreground">{tp('stats.empty_tables')}</div>
             </div>
             <div>
               <div className="text-2xl font-bold text-blue-600">{systemStatus.total_records}</div>
-              <div className="text-sm text-muted-foreground">总记录数</div>
+              <div className="text-sm text-muted-foreground">{tp('stats.total_records')}</div>
             </div>
           </div>
         </CardContent>
@@ -350,7 +368,7 @@ export default function SystemCheckPage() {
               <CardContent className="pt-6">
                 <div className="text-center">
                   <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4" />
-                  <p className="text-muted-foreground">正在分析数据质量...</p>
+                  <p className="text-muted-foreground">{tp('loading.analyzing_quality')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -363,9 +381,9 @@ export default function SystemCheckPage() {
                     <div className="flex items-center space-x-3">
                       <TrendingUp className="h-8 w-8 text-blue-600" />
                       <div>
-                        <CardTitle className="text-xl">整体数据质量评分</CardTitle>
+                        <CardTitle className="text-xl">{tp('quality_analysis.overall_score')}</CardTitle>
                         <CardDescription>
-                          基于字段完整性和外键关系完整性的综合评分
+                          {tp('quality_analysis.score_description')}
                         </CardDescription>
                       </div>
                     </div>
@@ -382,7 +400,7 @@ export default function SystemCheckPage() {
                 <CardContent>
                   <Progress value={dataQuality.overall_quality_score} className="mb-4" />
                   <div className="text-sm text-muted-foreground">
-                    最后分析时间: {new Date(dataQuality.analysis_timestamp).toLocaleString('zh-CN')}
+                    {tp('quality_analysis.last_analysis', { time: new Date(dataQuality.analysis_timestamp).toLocaleString('zh-CN') })}
                   </div>
                 </CardContent>
               </Card>
@@ -396,9 +414,9 @@ export default function SystemCheckPage() {
                         <div className="flex items-center space-x-3">
                           <span className="text-2xl">{table.icon}</span>
                           <div>
-                            <CardTitle className="text-lg">{table.table_name}</CardTitle>
+                            <CardTitle className="text-lg">{getTableDisplayName(table.table)}</CardTitle>
                             <CardDescription>
-                              {table.total_records} 条记录
+                              {tp('quality_analysis.table_records', { count: table.total_records })}
                             </CardDescription>
                           </div>
                         </div>
@@ -415,11 +433,11 @@ export default function SystemCheckPage() {
                     <CardContent>
                       {table.status === "empty" ? (
                         <div className="text-center py-4 text-muted-foreground">
-                          该表暂无数据
+                          {tp('quality_analysis.table_empty')}
                         </div>
                       ) : table.status === "error" ? (
                         <div className="text-center py-4 text-red-600">
-                          分析出错: {table.error}
+                          {tp('quality_analysis.analysis_error', { error: table.error })}
                         </div>
                       ) : (
                         <div className="space-y-4">
@@ -427,7 +445,7 @@ export default function SystemCheckPage() {
                           <div>
                             <h4 className="font-medium mb-3 flex items-center">
                               <AlertCircle className="h-4 w-4 mr-2" />
-                              字段缺失率分析
+                              {tp('field_analysis.missing_rate')}
                             </h4>
                             <div className="grid gap-2">
                               {Object.entries(table.missing_rate_analysis).map(([field, data]) => (
@@ -435,10 +453,10 @@ export default function SystemCheckPage() {
                                   <div className="flex items-center space-x-2">
                                     <span className="font-mono text-sm">{field}</span>
                                     {data.is_key_field && (
-                                      <Badge variant="outline" className="text-xs">关键字段</Badge>
+                                      <Badge variant="outline" className="text-xs">{tp('field_analysis.key_field')}</Badge>
                                     )}
                                     {data.is_foreign_key && (
-                                      <Badge variant="outline" className="text-xs">外键</Badge>
+                                      <Badge variant="outline" className="text-xs">{tp('field_analysis.foreign_key')}</Badge>
                                     )}
                                   </div>
                                   <div className="text-right">
@@ -446,7 +464,7 @@ export default function SystemCheckPage() {
                                       {data.missing_rate}%
                                     </div>
                                     <div className="text-xs text-muted-foreground">
-                                      {data.missing_count}/{data.total_count} 缺失
+                                      {tp('field_analysis.missing_format', { missing: data.missing_count, total: data.total_count })}
                                     </div>
                                   </div>
                                 </div>
@@ -459,7 +477,7 @@ export default function SystemCheckPage() {
                             <div>
                               <h4 className="font-medium mb-3 flex items-center">
                                 <CheckCircle className="h-4 w-4 mr-2" />
-                                外键关系完整性
+                                {tp('field_analysis.integrity')}
                               </h4>
                               <div className="grid gap-2">
                                 {Object.entries(table.foreign_key_integrity).map(([fk, data]) => (
@@ -475,7 +493,7 @@ export default function SystemCheckPage() {
                                         {data.integrity_rate}%
                                       </div>
                                       <div className="text-xs text-muted-foreground">
-                                        {data.orphaned_count} 孤立记录
+                                        {tp('field_analysis.orphaned_records', { count: data.orphaned_count })}
                                       </div>
                                     </div>
                                   </div>
@@ -495,9 +513,9 @@ export default function SystemCheckPage() {
               <CardContent className="pt-6">
                 <div className="text-center">
                   <AlertTriangle className="h-12 w-12 text-yellow-500 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">暂无数据质量分析</h3>
-                  <p className="text-muted-foreground mb-4">点击刷新按钮开始分析</p>
-                  <Button onClick={fetchDataQuality}>开始分析</Button>
+                  <h3 className="text-lg font-semibold mb-2">{tp('quality_analysis.no_analysis')}</h3>
+                  <p className="text-muted-foreground mb-4">{tp('quality_analysis.no_analysis_description')}</p>
+                  <Button onClick={fetchDataQuality}>{tp('quality_analysis.start_analysis')}</Button>
                 </div>
               </CardContent>
             </Card>
@@ -512,14 +530,14 @@ export default function SystemCheckPage() {
               onClick={() => router.push("/dashboard/data-upload")}>
           <CardHeader className="text-center">
             <Upload className="h-12 w-12 mx-auto mb-4 text-blue-600" />
-            <CardTitle>上传数据</CardTitle>
+            <CardTitle>{tp('actions.upload_data')}</CardTitle>
             <CardDescription>
-              导入Excel文件或批量上传数据到系统
+              {tp('actions.upload_description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button className="w-full" variant="default">
-              开始数据导入
+              {tp('actions.start_import')}
             </Button>
           </CardContent>
         </Card>
@@ -528,14 +546,14 @@ export default function SystemCheckPage() {
               onClick={() => router.push("/dashboard")}>
           <CardHeader className="text-center">
             <Play className="h-12 w-12 mx-auto mb-4 text-green-600" />
-            <CardTitle>继续使用</CardTitle>
+            <CardTitle>{tp('actions.continue_using')}</CardTitle>
             <CardDescription>
-              直接进入系统开始使用现有功能
+              {tp('actions.continue_description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button className="w-full" variant="outline">
-              进入系统
+              {tp('actions.enter_system')}
             </Button>
           </CardContent>
         </Card>
@@ -544,14 +562,14 @@ export default function SystemCheckPage() {
               onClick={() => window.open("/api/v1/system/table-templates", "_blank")}>
           <CardHeader className="text-center">
             <Download className="h-12 w-12 mx-auto mb-4 text-purple-600" />
-            <CardTitle>下载模板</CardTitle>
+            <CardTitle>{tp('actions.download_templates')}</CardTitle>
             <CardDescription>
-              获取Excel导入模板和使用说明
+              {tp('actions.templates_description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button className="w-full" variant="outline">
-              获取模板
+              {tp('actions.get_templates')}
             </Button>
           </CardContent>
         </Card>
@@ -564,10 +582,10 @@ export default function SystemCheckPage() {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Database className="h-5 w-5" />
-            <span>数据表状态详情</span>
+            <span>{tp('table_details.title')}</span>
           </CardTitle>
           <CardDescription>
-            查看各个数据表的详细状态信息
+            {tp('table_details.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -577,13 +595,13 @@ export default function SystemCheckPage() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center space-x-2">
                     <span className="text-lg">{table.icon}</span>
-                    <span className="font-medium">{table.name}</span>
+                    <span className="font-medium">{getTableDisplayName(table.table)}</span>
                   </div>
                   {getStatusBadge(table.status, table.count)}
                 </div>
-                <p className="text-sm text-muted-foreground mb-2">{table.description}</p>
+                <p className="text-sm text-muted-foreground mb-2">{getTableDescription(table.table)}</p>
                 {table.error && (
-                  <p className="text-sm text-red-600">错误: {table.error}</p>
+                  <p className="text-sm text-red-600">{tp('table_details.error_prefix')}{table.error}</p>
                 )}
               </div>
             ))}

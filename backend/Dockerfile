@@ -2,9 +2,10 @@ FROM python:3.9-slim
 
 WORKDIR /app
 
-# 安装系统依赖
+# 安装系统依赖（包括poppler用于PDF处理）
 RUN apt-get update && apt-get install -y \
     curl \
+    poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 # 安装依赖

@@ -1,0 +1,52 @@
+{
+  "page_header": {
+    "title": "船舶管理",
+    "description": "システム内の船舶情報を管理します"
+  },
+  "actions": {
+    "add_ship": "船舶追加",
+    "edit": "編集"
+  },
+  "table_headers": {
+    "id": "ID",
+    "ship_name": "船舶名",
+    "company": "所属会社",
+    "ship_type": "船舶タイプ",
+    "capacity": "容量",
+    "status": "ステータス",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "有効",
+    "disabled": "無効"
+  },
+  "form": {
+    "add_title": "船舶追加",
+    "edit_title": "船舶編集",
+    "ship_name_label": "船舶名",
+    "ship_name_placeholder": "船舶名を入力してください",
+    "company_label": "所属会社",
+    "company_placeholder": "会社を選択してください",
+    "ship_type_label": "船舶タイプ",
+    "ship_type_placeholder": "船舶タイプを入力してください",
+    "capacity_label": "容量",
+    "capacity_placeholder": "容量を入力してください",
+    "status_label": "有効",
+    "cancel": "キャンセル",
+    "create": "作成",
+    "update": "更新"
+  },
+  "messages": {
+    "loading": "読み込み中...",
+    "no_data": "データがありません",
+    "load_error": "読み込み失敗",
+    "add_success": "船舶が正常に追加されました",
+    "update_success": "船舶が正常に更新されました",
+    "create_error": "作成に失敗しました",
+    "update_error": "更新に失敗しました",
+    "name_required": "船舶名は必須です",
+    "company_required": "所属会社を選択してください",
+    "capacity_required": "容量は0より大きい必要があります",
+    "company_fallback": "会社ID: {companyId}"
+  }
+}

@@ -47,4 +47,39 @@ export const registerUser = async (userData: {
   } catch (error) {
     throw error;
   }
+};
+
+// ========== 新增认证功能 ==========
+
+// 刷新Token
+export const refreshToken = async () => {
+  try {
+    const response = await axiosInstance.post("/auth/refresh");
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// 登出
+export const logout = async () => {
+  try {
+    const response = await axiosInstance.post("/auth/logout");
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// 修改密码
+export const changePassword = async (data: {
+  old_password: string;
+  new_password: string;
+}) => {
+  try {
+    const response = await axiosInstance.post("/auth/change-password", data);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
 }; 

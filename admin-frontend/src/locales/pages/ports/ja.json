@@ -1,0 +1,57 @@
+{
+  "page_header": {
+    "title": "港湾管理",
+    "description": "システム内の港湾情報を管理します"
+  },
+  "actions": {
+    "add_port": "港湾追加",
+    "edit": "編集",
+    "delete": "削除"
+  },
+  "table_headers": {
+    "id": "ID",
+    "port_name": "港湾名",
+    "country": "所属国",
+    "location": "位置",
+    "status": "ステータス",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "有効",
+    "disabled": "無効"
+  },
+  "dialogs": {
+    "delete_confirm_title": "削除確認",
+    "delete_confirm_description": "港湾 \"{portName}\" を削除してもよろしいですか？この操作は元に戻せません。",
+    "cancel": "キャンセル",
+    "delete": "削除"
+  },
+  "form": {
+    "add_title": "港湾追加",
+    "edit_title": "港湾編集",
+    "port_name_label": "港湾名",
+    "port_name_placeholder": "港湾名を入力してください",
+    "country_label": "所属国",
+    "country_placeholder": "国を選択してください",
+    "location_label": "位置",
+    "location_placeholder": "位置情報を入力してください",
+    "status_label": "有効ステータス",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "saving": "送信中..."
+  },
+  "messages": {
+    "loading": "読み込み中...",
+    "no_data": "データがありません",
+    "load_error": "読み込み失敗",
+    "add_success": "港湾が正常に追加されました",
+    "update_success": "港湾が正常に更新されました",
+    "delete_success": "港湾が正常に削除されました",
+    "create_error": "作成に失敗しました",
+    "update_error": "更新に失敗しました。しばらく後で再試行してください",
+    "delete_error": "削除に失敗しました",
+    "name_required": "港湾名は必須です",
+    "country_required": "所属国を選択してください",
+    "country_fallback": "国ID: {countryId}"
+  }
+}

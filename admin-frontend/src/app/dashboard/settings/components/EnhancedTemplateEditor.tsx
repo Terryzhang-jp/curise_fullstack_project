@@ -21,6 +21,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import type { 
   EmailTemplateCreate, 
   EmailTemplateUpdate,
@@ -49,6 +50,7 @@ export default function EnhancedTemplateEditor({
   onSave,
   isSubmitting = false
 }: EnhancedTemplateEditorProps) {
+  const { tp } = usePageTranslation('settings');
   const [formData, setFormData] = useState<EmailTemplateCreate>({
     name: initialData?.name || '',
     subject: initialData?.subject || '',
@@ -99,11 +101,11 @@ export default function EnhancedTemplateEditor({
 
     try {
       await onSave(formData);
-      toast.success(mode === 'create' ? '模板创建成功' : '模板更新成功');
+      toast.success(mode === 'create' ? tp('enhanced_template_editor.create_success') : tp('enhanced_template_editor.update_success'));
       handleClose();
     } catch (error: any) {
-      console.error('保存模板失败:', error);
-      toast.error('保存模板失败');
+      console.error('Save template failed:', error);
+      toast.error(tp('enhanced_template_editor.save_error'));
     }
   }, [formData, onSave, mode, handleClose]);
 
@@ -168,10 +170,10 @@ export default function EnhancedTemplateEditor({
             <div>
               <DialogTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5" />
-                {mode === 'create' ? '新建邮件模板' : '编辑邮件模板'}
+                {mode === 'create' ? tp('enhanced_template_editor.create_title') : tp('enhanced_template_editor.edit_title')}
               </DialogTitle>
               <DialogDescription>
-                使用变量选择器创建动态邮件模板，支持实时预览
+                {tp('enhanced_template_editor.description')}
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -342,7 +344,7 @@ export default function EnhancedTemplateEditor({
               </Button>
               <Button onClick={handleSave} disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {mode === 'create' ? '创建模板' : '保存更改'}
+                {mode === 'create' ? tp('enhanced_template_editor.create_button') : tp('enhanced_template_editor.save_button')}
               </Button>
             </div>
           </div>

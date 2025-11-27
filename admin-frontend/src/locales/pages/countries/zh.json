@@ -1,0 +1,37 @@
+{
+  "page_header": {
+    "title": "国家管理",
+    "description": "管理系统中的国家信息"
+  },
+  "actions": {
+    "add_country": "添加国家",
+    "edit": "编辑",
+    "delete": "删除"
+  },
+  "table_headers": {
+    "id": "ID",
+    "country_name": "国家名称",
+    "country_code": "国家代码",
+    "status": "状态",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "启用",
+    "disabled": "禁用"
+  },
+  "messages": {
+    "loading": "加载中...",
+    "load_error": "加载失败",
+    "no_data": "暂无数据",
+    "delete_success": "国家 \"{countryName}\" 删除成功",
+    "delete_error": "删除失败",
+    "update_success": "国家更新成功",
+    "add_success": "国家添加成功"
+  },
+  "dialogs": {
+    "delete_confirm_title": "确认删除",
+    "delete_confirm_description": "您确定要删除国家 \"{countryName}\" 吗？此操作无法撤销。",
+    "cancel": "取消",
+    "delete": "删除"
+  }
+}

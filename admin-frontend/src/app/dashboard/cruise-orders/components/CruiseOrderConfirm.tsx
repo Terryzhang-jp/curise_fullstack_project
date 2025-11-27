@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,6 +29,7 @@ interface CruiseOrderConfirmProps {
 }
 
 export function CruiseOrderConfirm({ uploadData, onConfirmComplete, onBack }: CruiseOrderConfirmProps) {
+  const { tp } = usePageTranslation('cruise-orders');
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(
     new Set(uploadData.orders.map(order => order.po_number))
   );
@@ -53,7 +55,7 @@ export function CruiseOrderConfirm({ uploadData, onConfirmComplete, onBack }: Cr
 
   const handleConfirm = async () => {
     if (selectedOrders.size === 0) {
-      toast.error('请至少选择一个订单');
+      toast.error(tp('confirm.errors.no_order_selected'));
       return;
     }
 
@@ -68,8 +70,8 @@ export function CruiseOrderConfirm({ uploadData, onConfirmComplete, onBack }: Cr
       toast.success(result.message);
       onConfirmComplete();
     } catch (error: any) {
-      console.error('确认订单失败:', error);
-      toast.error(error.response?.data?.detail || '确认订单失败');
+      console.error('Confirm order failed:', error);
+      toast.error(error.response?.data?.detail || tp('confirm.errors.confirm_failed'));
     } finally {
       setIsConfirming(false);
     }

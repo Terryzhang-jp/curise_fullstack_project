@@ -27,6 +27,8 @@ export interface PurchaseOrderRequest {
   products: ProductItem[];
   delivery_date: string;
   delivery_address: string;
+  delivery_recipient?: string;  // 接收方名称（港口名称或自定义接收方）
+  contact_person?: string;  // 担当者信息
   total_amount: number;
   currency: string;
   invoice_number?: string;
@@ -67,6 +69,11 @@ export const excelGeneratorApi = {
    */
   updateAndGenerateExcel: async (updateRequest: any, originalRequest: PurchaseOrderRequest): Promise<Blob> => {
     try {
+      // 🔍 添加调试日志
+      console.log('📤 发送updateAndGenerateExcel请求:');
+      console.log('  updateRequest:', JSON.stringify(updateRequest, null, 2));
+      console.log('  originalRequest:', JSON.stringify(originalRequest, null, 2));
+
       const response = await axiosV2Instance.post(
         '/excel/update-and-generate',
         {
@@ -82,8 +89,26 @@ export const excelGeneratorApi = {
       );
 
       return response.data;
-    } catch (error) {
-      console.error('更新并生成Excel失败:', error);
+    } catch (error: any) {
+      console.error('❌ 更新并生成Excel失败:', error);
+      // 🔍 打印详细错误信息
+      if (error.response) {
+        console.error('  状态码:', error.response.status);
+        // 🔍 如果是blob类型，尝试读取错误信息
+        if (error.response.data instanceof Blob) {
+          const text = await error.response.data.text();
+          console.error('  响应数据(Blob转文本):', text);
+          try {
+            const jsonError = JSON.parse(text);
+            console.error('  解析后的错误:', jsonError);
+          } catch (e) {
+            console.error('  无法解析为JSON');
+          }
+        } else {
+          console.error('  响应数据:', error.response.data);
+        }
+        console.error('  响应头:', error.response.headers);
+      }
       throw error;
     }
   },
@@ -220,6 +245,8 @@ export const convertToProductItem = (
  * @param emailInfo 供应商邮件信息
  * @param deliveryDate 交货日期
  * @param deliveryAddress 交货地址（可选，会根据港口动态获取）
+ * @param deliveryRecipient 接收方名称（港口名称或自定义接收方）
+ * @param contactPerson 担当者信息
  * @param voyageNumber 航次号
  * @param poNumber PO编号
  * @returns PurchaseOrderRequest
@@ -228,6 +255,8 @@ export const convertToPurchaseOrderRequest = (
   emailInfo: any,
   deliveryDate: string = '',
   deliveryAddress: string = '',
+  deliveryRecipient: string = '',
+  contactPerson: string = '',
   voyageNumber: string = '',
   poNumber: string = ''
 ): PurchaseOrderRequest => {
@@ -242,7 +271,13 @@ export const convertToPurchaseOrderRequest = (
   const invoiceNumber = `${currentDate}-02 ML`;
 
   // 如果没有提供交货地址，使用默认的横浜地址
-  const finalDeliveryAddress = deliveryAddress || '神奈川県横浜市中区海岸通り1-1-4 株式会社松武';
+  const finalDeliveryAddress = deliveryAddress || '神奈川県横浜市中区海岸通り1-1-4';
+
+  // 如果没有提供接收方，使用默认接收方
+  const finalDeliveryRecipient = deliveryRecipient || '株式会社松武';
+
+  // 如果没有提供担当者，使用默认担当者
+  const finalContactPerson = contactPerson || '担当：Ms.トウ 080-6259-5888';
 
   return {
     supplier_id: emailInfo.supplierId,
@@ -256,6 +291,8 @@ export const convertToPurchaseOrderRequest = (
     }),
     delivery_date: deliveryDate || new Date().toISOString().slice(0, 10).replace(/-/g, '/'),
     delivery_address: finalDeliveryAddress,
+    delivery_recipient: finalDeliveryRecipient,
+    contact_person: finalContactPerson,
     total_amount: emailInfo.totalValue,
     currency: 'JPY',
     invoice_number: invoiceNumber,

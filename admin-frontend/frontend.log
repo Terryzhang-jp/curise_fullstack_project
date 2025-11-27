@@ -1,0 +1,12 @@
+
+> admin-frontend@0.1.0 dev
+> next dev --turbopack
+
+   ▲ Next.js 15.2.4 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.151.8:3000
+   - Environments: .env.local, .env.development
+
+ ✓ Starting...
+ ✓ Ready in 693ms
+[?25h

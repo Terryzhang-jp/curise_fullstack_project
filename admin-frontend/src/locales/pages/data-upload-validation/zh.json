@@ -1,0 +1,146 @@
+{
+  "page_header": {
+    "title": "数据验证",
+    "description": "验证上传的Excel文件数据完整性和正确性",
+    "back_button": "返回"
+  },
+  "file_info": {
+    "title": "文件信息",
+    "target_table": "目标数据表:",
+    "uploaded_file": "上传文件:",
+    "loading_structure": "加载表结构...",
+    "structure_load_failed": "表结构加载失败",
+    "parsing_file": "解析文件中...",
+    "total_fields": "总字段: {count}",
+    "required_fields": "必填字段: {count}",
+    "data_rows": "数据行数: {count}",
+    "excel_columns": "Excel列数: {count}",
+    "column_names": "列名: {names}{more}"
+  },
+  "step1": {
+    "title": "步骤1: Excel内部验证",
+    "description": "验证Excel文件的数据完整性和格式正确性",
+    "validating": "验证中...",
+    "loading_file": "加载文件中...",
+    "loading_table_info": "加载表信息中...",
+    "start_validation": "开始验证"
+  },
+  "step2": {
+    "title": "步骤2: 数据库对比验证",
+    "description": "验证Excel数据与数据库现有数据的冲突情况",
+    "prepare_message": "准备与数据库进行数据对比验证",
+    "start_database_validation": "开始数据库验证",
+    "validating_database": "正在进行数据库对比验证..."
+  },
+  "validation_steps": {
+    "column_completeness": {
+      "title": "列名完整性验证",
+      "description": "检查Excel的列名是否包含所有必填字段和可选字段"
+    },
+    "required_fields": {
+      "title": "必填字段完整性验证",
+      "description": "检查必填字段的列是否存在"
+    },
+    "duplicate_rows": {
+      "title": "数据重复性检验",
+      "description": "检查Excel内是否有完全相同的行（重复数据）"
+    },
+    "empty_required": {
+      "title": "必填字段空值检验",
+      "description": "检查必填字段的所有行是否都有值（无空值）"
+    },
+    "uniqueness_check": {
+      "title": "唯一性验证",
+      "description": "检查数据是否与现有记录重复"
+    },
+    "foreign_key_check": {
+      "title": "外键引用验证",
+      "description": "验证外键ID在引用表中是否存在"
+    },
+    "duplicate_full_row_check": {
+      "title": "完全相同数据行验证",
+      "description": "检查是否存在完全相同的数据记录"
+    },
+    "business_rules_check": {
+      "title": "业务规则验证",
+      "description": "验证数据是否符合业务规则要求"
+    }
+  },
+  "step_status": {
+    "completed": "完成",
+    "failed": "失败",
+    "in_progress": "进行中"
+  },
+  "validation_messages": {
+    "missing_required_columns": "缺少必需列: {columns}",
+    "missing_excel_fields": "Excel中缺少必填字段: {fields}",
+    "duplicate_rows_found": "发现 {count} 行重复数据",
+    "no_duplicates_found": "未发现重复数据 (检查了 {count} 行)",
+    "empty_required_fields": "发现 {count} 个必填字段为空",
+    "all_required_filled": "所有必填字段都有值 (检查了 {count} 个字段)",
+    "columns_valid": "列名验证通过 ({count} 列包含所有必需字段)",
+    "all_required_present": "所有 {count} 个必填字段都存在",
+    "uniqueness_conflicts": "发现 {count} 个唯一性冲突",
+    "foreign_key_conflicts": "发现 {count} 个外键错误",
+    "duplicate_full_rows": "发现 {count} 个完全重复行",
+    "business_rule_conflicts": "发现 {count} 个业务规则违反",
+    "validation_network_error": "验证失败，请检查网络连接",
+    "unknown_step": "未知的验证步骤",
+    "auto_increment_note": "自增主键字段(如id)无需在Excel中提供"
+  },
+  "alerts": {
+    "excel_not_loaded": "Excel文件未加载，请返回重新上传文件",
+    "table_info_not_loaded": "表结构信息未加载，请稍后再试",
+    "data_not_ready": "数据未准备就绪",
+    "step2_already_running": "第二步验证已在进行中，跳过重复调用",
+    "step2_validation_failed": "第二步验证失败，请检查网络连接或联系技术支持",
+    "import_cancelled": "导入已取消",
+    "skip_conflicts": "将跳过冲突数据，继续导入有效数据",
+    "update_existing": "将更新现有数据"
+  },
+  "results": {
+    "title": "验证结果",
+    "total_rows": "总行数",
+    "valid_rows": "有效行数",
+    "conflict_rows": "冲突行数",
+    "total_conflicts": "冲突总数",
+    "conflicts_found": "发现 {count} 个数据冲突",
+    "row_number": "第 {number} 行",
+    "error_label": "错误:",
+    "suggestion_label": "建议:",
+    "action_label": "操作:"
+  },
+  "conflict_types": {
+    "duplicate": "重复数据",
+    "reference_error": "引用错误",
+    "duplicate_full_row": "完全重复",
+    "business_rules": "业务规则",
+    "high_severity": "高危"
+  },
+  "import_actions": {
+    "validation_passed": "验证通过！",
+    "ready_to_import": "数据已通过所有验证，现在可以导入到数据库。",
+    "start_import": "开始导入数据",
+    "validation_issues": "存在验证问题",
+    "resolve_or_skip": "请先解决上述验证问题，或选择跳过冲突数据继续导入。",
+    "skip_conflicts": "跳过冲突数据导入",
+    "ignore_warnings": "忽略警告继续导入"
+  },
+  "errors": {
+    "unknown_step": "未知的验证步骤",
+    "excel_or_table_not_loaded": "Excel数据或表结构信息未加载",
+    "file_not_found": "未找到上传的文件数据",
+    "file_parse_error": "加载Excel文件失败:"
+  },
+  "validation_messages_backend": {
+    "VALIDATION_DUPLICATE_FIELDS_ERROR": "第 {row} 行的字段组合 [{fields}] 与数据库记录ID={id} 冲突",
+    "VALIDATION_DUPLICATE_FIELDS_SUGGESTION": "字段 {fields} 的组合已存在，建议修改这些字段的值或选择更新现有记录",
+    "VALIDATION_DUPLICATE_FIELDS_ACTION": "修改冲突字段的值或选择更新现有记录",
+    "VALIDATION_FOREIGN_KEY_ERROR": "第 {row} 行的外键字段 {field}={value} 在引用表 {table} 中找不到对应记录",
+    "VALIDATION_FOREIGN_KEY_SUGGESTION": "外键 {field}={value} 在 {table} 表中不存在，请检查引用的ID是否正确",
+    "VALIDATION_FOREIGN_KEY_ACTION": "检查 {field} 的值是否正确，或先在 {table} 表中创建相关记录",
+    "VALIDATION_DUPLICATE_ROW_ERROR": "第 {row} 行数据与数据库中ID={id}的记录完全相同",
+    "VALIDATION_DUPLICATE_ROW_SUGGESTION": "检测到完全相同的数据行，这可能导致数据重复。建议检查数据源或删除重复行。",
+    "VALIDATION_DUPLICATE_ROW_ACTION": "建议删除此行或修改部分字段值使其与现有数据有所区别"
+  }
+}

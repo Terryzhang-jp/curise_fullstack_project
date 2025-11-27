@@ -9,8 +9,10 @@ import { getShips } from "@/lib/api/ships";
 import type { Ship } from "@/lib/api/types";
 import { toast } from "sonner";
 import ShipForm from "./components/ShipForm";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function ShipsPage() {
+  const { tp, t } = usePageTranslation('ships');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingShip, setEditingShip] = useState<Ship | null>(null);
   const [companyFilter, setCompanyFilter] = useState<number | undefined>(undefined);
@@ -37,37 +39,37 @@ export default function ShipsPage() {
   const handleSuccess = () => {
     setIsAddModalOpen(false);
     refetch();
-    toast.success(editingShip ? "船舶更新成功" : "船舶添加成功");
+    toast.success(editingShip ? tp('messages.update_success') : tp('messages.add_success'));
   };
 
   if (error) {
-    return <div className="p-6">加载失败: {JSON.stringify(error)}</div>;
+    return <div className="p-6">{tp('messages.load_error')}: {JSON.stringify(error)}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title="船舶管理"
-        description="管理系统中的船舶信息"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
-          <Button onClick={handleAdd}>添加船舶</Button>
+          <Button onClick={handleAdd}>{tp('actions.add_ship')}</Button>
         }
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>船舶名称</TableHead>
-                <TableHead>所属公司</TableHead>
-                <TableHead>船舶类型</TableHead>
-                <TableHead>容量</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.id')}</TableHead>
+                <TableHead>{tp('table_headers.ship_name')}</TableHead>
+                <TableHead>{tp('table_headers.company')}</TableHead>
+                <TableHead>{tp('table_headers.ship_type')}</TableHead>
+                <TableHead>{tp('table_headers.capacity')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -76,7 +78,7 @@ export default function ShipsPage() {
                   <TableRow key={ship.id}>
                     <TableCell>{ship.id}</TableCell>
                     <TableCell>{ship.name}</TableCell>
-                    <TableCell>{ship.company?.name || `公司ID: ${ship.company_id}`}</TableCell>
+                    <TableCell>{ship.company?.name || tp('messages.company_fallback', { companyId: ship.company_id })}</TableCell>
                     <TableCell>{ship.ship_type || "-"}</TableCell>
                     <TableCell>{ship.capacity}</TableCell>
                     <TableCell>
@@ -87,7 +89,7 @@ export default function ShipsPage() {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {ship.status ? "启用" : "禁用"}
+                        {ship.status ? tp('status.enabled') : tp('status.disabled')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -97,7 +99,7 @@ export default function ShipsPage() {
                           size="sm"
                           onClick={() => handleEdit(ship)}
                         >
-                          编辑
+                          {tp('actions.edit')}
                         </Button>
                       </div>
                     </TableCell>
@@ -106,7 +108,7 @@ export default function ShipsPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-8">
-                    暂无数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

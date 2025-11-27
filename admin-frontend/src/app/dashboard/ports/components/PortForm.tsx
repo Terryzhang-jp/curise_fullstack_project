@@ -12,6 +12,7 @@ import { getCountries } from "@/lib/api/countries";
 import { Port, PortCreate, PortUpdate } from "@/lib/api/types";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 interface PortFormProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ interface PortFormProps {
 }
 
 export default function PortForm({ isOpen, onClose, port, onSuccess }: PortFormProps) {
+  const { tp, t } = usePageTranslation('ports');
   const [formData, setFormData] = useState<PortCreate | PortUpdate>({
     name: "",
     country_id: undefined,
@@ -47,7 +49,7 @@ export default function PortForm({ isOpen, onClose, port, onSuccess }: PortFormP
       resetForm();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.detail || "创建失败");
+      toast.error(error?.response?.data?.detail || tp('messages.create_error'));
     },
   });
 
@@ -70,7 +72,7 @@ export default function PortForm({ isOpen, onClose, port, onSuccess }: PortFormP
     },
     onError: (error: any) => {
       console.error('更新失败:', error?.response?.data || error);
-      toast.error(error?.response?.data?.detail || error?.message || "更新失败，请稍后重试");
+      toast.error(error?.response?.data?.detail || error?.message || tp('messages.update_error'));
     },
   });
 
@@ -123,10 +125,10 @@ export default function PortForm({ isOpen, onClose, port, onSuccess }: PortFormP
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.name) {
-      newErrors.name = "港口名称不能为空";
+      newErrors.name = tp('messages.name_required');
     }
     if (!formData.country_id) {
-      newErrors.country_id = "请选择所属国家";
+      newErrors.country_id = tp('messages.country_required');
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -177,31 +179,31 @@ export default function PortForm({ isOpen, onClose, port, onSuccess }: PortFormP
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={port ? "编辑港口" : "添加港口"}
+      title={port ? tp('form.edit_title') : tp('form.add_title')}
     >
       <form onSubmit={handleSubmit}>
         <div className="space-y-4">
           <FormField>
-            <FormLabel htmlFor="name">港口名称</FormLabel>
+            <FormLabel htmlFor="name">{tp('form.port_name_label')}</FormLabel>
             <Input
               id="name"
               name="name"
               value={formData.name}
               onChange={handleChange}
-              placeholder="请输入港口名称"
+              placeholder={tp('form.port_name_placeholder')}
               error={errors.name}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="country_id">所属国家</FormLabel>
+            <FormLabel htmlFor="country_id">{tp('form.country_label')}</FormLabel>
             <Select
               name="country_id"
               value={formData.country_id?.toString()}
               onValueChange={(value) => handleChange({ name: "country_id", value })}
             >
               <SelectTrigger className={errors.country_id ? "border-red-500" : ""}>
-                <SelectValue placeholder="请选择国家" />
+                <SelectValue placeholder={tp('form.country_placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {countries.map((country: any) => (
@@ -217,13 +219,13 @@ export default function PortForm({ isOpen, onClose, port, onSuccess }: PortFormP
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="location">位置</FormLabel>
+            <FormLabel htmlFor="location">{tp('form.location_label')}</FormLabel>
             <Input
               id="location"
               name="location"
               value={formData.location || ""}
               onChange={handleChange}
-              placeholder="请输入位置信息"
+              placeholder={tp('form.location_placeholder')}
             />
           </FormField>
 
@@ -237,7 +239,7 @@ export default function PortForm({ isOpen, onClose, port, onSuccess }: PortFormP
                 onChange={handleChange}
                 className="h-4 w-4 rounded border-slate-300 text-slate-600 focus:ring-slate-500"
               />
-              <FormLabel htmlFor="status">启用状态</FormLabel>
+              <FormLabel htmlFor="status">{tp('form.status_label')}</FormLabel>
             </div>
           </FormField>
         </div>
@@ -249,13 +251,13 @@ export default function PortForm({ isOpen, onClose, port, onSuccess }: PortFormP
             onClick={handleClose}
             disabled={createMutation.isPending || updateMutation.isPending}
           >
-            取消
+            {tp('form.cancel')}
           </Button>
           <Button
             type="submit"
             disabled={createMutation.isPending || updateMutation.isPending}
           >
-            {createMutation.isPending || updateMutation.isPending ? "提交中..." : "保存"}
+            {createMutation.isPending || updateMutation.isPending ? tp('form.saving') : tp('form.save')}
           </Button>
         </div>
       </form>

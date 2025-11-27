@@ -1,0 +1,146 @@
+{
+  "page_header": {
+    "title": "データ検証",
+    "description": "アップロードされたExcelファイルのデータ整合性と正確性を検証",
+    "back_button": "戻る"
+  },
+  "file_info": {
+    "title": "ファイル情報",
+    "target_table": "対象データテーブル：",
+    "uploaded_file": "アップロードファイル：",
+    "loading_structure": "テーブル構造を読み込み中...",
+    "structure_load_failed": "テーブル構造の読み込みに失敗",
+    "parsing_file": "ファイル解析中...",
+    "total_fields": "総フィールド数：{count}",
+    "required_fields": "必須フィールド数：{count}",
+    "data_rows": "データ行数：{count}",
+    "excel_columns": "Excel列数：{count}",
+    "column_names": "列名：{names}{more}"
+  },
+  "step1": {
+    "title": "ステップ1：Excel内部検証",
+    "description": "Excelファイルのデータ整合性とフォーマットの正確性を検証",
+    "validating": "検証中...",
+    "loading_file": "ファイル読み込み中...",
+    "loading_table_info": "テーブル情報読み込み中...",
+    "start_validation": "検証開始"
+  },
+  "step2": {
+    "title": "ステップ2：データベース比較検証",
+    "description": "Excelデータとデータベース既存データとの競合状況を検証",
+    "prepare_message": "データベースとのデータ比較検証を準備中",
+    "start_database_validation": "データベース検証開始",
+    "validating_database": "データベース比較検証を実行中..."
+  },
+  "validation_steps": {
+    "column_completeness": {
+      "title": "列名完全性検証",
+      "description": "Excelの列名が全ての必須フィールドとオプションフィールドを含むかチェック"
+    },
+    "required_fields": {
+      "title": "必須フィールド完全性検証",
+      "description": "必須フィールドの列が存在するかチェック"
+    },
+    "duplicate_rows": {
+      "title": "データ重複検証",
+      "description": "Excel内に完全に同一の行（重複データ）があるかチェック"
+    },
+    "empty_required": {
+      "title": "必須フィールド空値検証",
+      "description": "必須フィールドの全行に値があるか（空値なし）をチェック"
+    },
+    "uniqueness_check": {
+      "title": "一意性検証",
+      "description": "データが既存レコードと重複していないかチェック"
+    },
+    "foreign_key_check": {
+      "title": "外部キー参照検証",
+      "description": "外部キーIDが参照テーブルに存在するか検証"
+    },
+    "duplicate_full_row_check": {
+      "title": "完全同一データ行検証",
+      "description": "完全に同一のデータレコードが存在するかチェック"
+    },
+    "business_rules_check": {
+      "title": "業務ルール検証",
+      "description": "データが業務ルール要件に適合するか検証"
+    }
+  },
+  "step_status": {
+    "completed": "完了",
+    "failed": "失敗",
+    "in_progress": "実行中"
+  },
+  "validation_messages": {
+    "missing_required_columns": "必須列が不足：{columns}",
+    "missing_excel_fields": "Excelに必須フィールドが不足：{fields}",
+    "duplicate_rows_found": "{count}行の重複データを発見",
+    "no_duplicates_found": "重複データなし（{count}行をチェック）",
+    "empty_required_fields": "{count}個の必須フィールドが空",
+    "all_required_filled": "全ての必須フィールドに値あり（{count}個のフィールドをチェック）",
+    "columns_valid": "列名検証通過（{count}列が全必須フィールドを含む）",
+    "all_required_present": "全{count}個の必須フィールドが存在",
+    "uniqueness_conflicts": "{count}個の一意性競合を発見",
+    "foreign_key_conflicts": "{count}個の外部キーエラーを発見",
+    "duplicate_full_rows": "{count}個の完全重複行を発見",
+    "business_rule_conflicts": "{count}個の業務ルール違反を発見",
+    "validation_network_error": "検証失敗、ネットワーク接続をご確認ください",
+    "unknown_step": "不明な検証ステップ",
+    "auto_increment_note": "自動増分主キーフィールド(id等)はExcelに含める必要がありません"
+  },
+  "alerts": {
+    "excel_not_loaded": "Excelファイルが読み込まれていません。戻ってファイルを再アップロードしてください",
+    "table_info_not_loaded": "テーブル構造情報が読み込まれていません。しばらくお待ちください",
+    "data_not_ready": "データの準備ができていません",
+    "step2_already_running": "ステップ2検証は既に実行中です。重複呼び出しをスキップ",
+    "step2_validation_failed": "ステップ2検証に失敗しました。ネットワーク接続をご確認いただくか、技術サポートにお問い合わせください",
+    "import_cancelled": "インポートがキャンセルされました",
+    "skip_conflicts": "競合データをスキップして、有効なデータの継続インポートを行います",
+    "update_existing": "既存データを更新します"
+  },
+  "results": {
+    "title": "検証結果",
+    "total_rows": "総行数",
+    "valid_rows": "有効行数",
+    "conflict_rows": "競合行数",
+    "total_conflicts": "競合総数",
+    "conflicts_found": "{count}個のデータ競合を発見",
+    "row_number": "第{number}行",
+    "error_label": "エラー：",
+    "suggestion_label": "推奨：",
+    "action_label": "操作："
+  },
+  "conflict_types": {
+    "duplicate": "重複データ",
+    "reference_error": "参照エラー",
+    "duplicate_full_row": "完全重複",
+    "business_rules": "業務ルール",
+    "high_severity": "高リスク"
+  },
+  "import_actions": {
+    "validation_passed": "検証通過！",
+    "ready_to_import": "データは全ての検証を通過しました。データベースにインポートできます。",
+    "start_import": "データインポート開始",
+    "validation_issues": "検証問題が存在",
+    "resolve_or_skip": "上記の検証問題を解決するか、競合データをスキップして継続インポートを選択してください。",
+    "skip_conflicts": "競合データをスキップしてインポート",
+    "ignore_warnings": "警告を無視して継続インポート"
+  },
+  "errors": {
+    "unknown_step": "不明な検証ステップ",
+    "excel_or_table_not_loaded": "Excelデータまたはテーブル構造情報が読み込まれていません",
+    "file_not_found": "アップロードされたファイルデータが見つかりません",
+    "file_parse_error": "Excelファイルの読み込みに失敗："
+  },
+  "validation_messages_backend": {
+    "VALIDATION_DUPLICATE_FIELDS_ERROR": "第{row}行のフィールド組み合わせ[{fields}]がデータベースレコードID={id}と競合",
+    "VALIDATION_DUPLICATE_FIELDS_SUGGESTION": "フィールド{fields}の組み合わせが既に存在します。これらのフィールドの値を変更するか、既存レコードの更新を選択してください",
+    "VALIDATION_DUPLICATE_FIELDS_ACTION": "競合フィールドの値を変更するか、既存レコードの更新を選択",
+    "VALIDATION_FOREIGN_KEY_ERROR": "第{row}行の外部キーフィールド{field}={value}が参照テーブル{table}で対応レコードが見つかりません",
+    "VALIDATION_FOREIGN_KEY_SUGGESTION": "外部キー{field}={value}が{table}テーブルに存在しません。参照IDが正しいかご確認ください",
+    "VALIDATION_FOREIGN_KEY_ACTION": "{field}の値が正しいか確認するか、{table}テーブルで関連レコードを先に作成してください",
+    "VALIDATION_DUPLICATE_ROW_ERROR": "第{row}行データがデータベースのID={id}レコードと完全に同一",
+    "VALIDATION_DUPLICATE_ROW_SUGGESTION": "完全に同一のデータ行が検出されました。これによりデータ重複が発生する可能性があります。データソースをご確認いただくか、重複行を削除してください。",
+    "VALIDATION_DUPLICATE_ROW_ACTION": "この行を削除するか、一部のフィールド値を変更して既存データと区別することをお勧めします"
+  }
+}

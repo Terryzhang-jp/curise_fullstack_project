@@ -18,6 +18,7 @@ import { Loader2, Download, FileSpreadsheet, Info, CheckCircle } from 'lucide-re
 import { toast } from 'sonner';
 import axiosInstance from '@/lib/api/axios';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 
 interface TemplateInfo {
   table: string;
@@ -35,6 +36,7 @@ interface TemplateDownloadDialogProps {
 }
 
 const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger }) => {
+  const { tp } = usePageTranslation('data-upload');
   const [open, setOpen] = useState(false);
   const [templates, setTemplates] = useState<TemplateInfo[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
@@ -61,8 +63,8 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
       setTemplates(sortedTemplates);
     } catch (error) {
       console.error('获取模板列表失败:', error);
-      setError('获取模板列表失败，请重试');
-      toast.error('获取模板列表失败');
+      setError(tp('template_download.loading_error'));
+      toast.error(tp('template_download.loading_error'));
     } finally {
       setLoading(false);
     }
@@ -71,7 +73,7 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
   // 下载模板
   const handleDownload = async () => {
     if (!selectedTemplate) {
-      toast.error('请选择要下载的模板');
+      toast.error(tp('template_download.select_template_error'));
       return;
     }
 
@@ -113,11 +115,11 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
 
-      toast.success(`模板 "${getTemplateName(selectedTemplate)}" 下载成功`);
+      toast.success(tp('template_download.download_success', { name: getTemplateName(selectedTemplate) }));
       setOpen(false);
     } catch (error) {
       console.error('下载模板失败:', error);
-      toast.error('下载模板失败，请重试');
+      toast.error(tp('template_download.download_error'));
     } finally {
       setDownloading(false);
     }
@@ -152,10 +154,10 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5" />
-            下载Excel模板
+            {tp('template_download.dialog_title')}
           </DialogTitle>
           <DialogDescription>
-            选择数据表类型，下载对应的Excel导入模板文件
+            {tp('template_download.dialog_description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -171,7 +173,7 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
           {loading && (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-8 w-8 animate-spin" />
-              <span className="ml-2">正在加载模板列表...</span>
+              <span className="ml-2">{tp('template_download.loading')}</span>
             </div>
           )}
 
@@ -180,11 +182,11 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
             <div className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">
-                  选择数据表模板 <span className="text-red-500">*</span>
+                  {tp('template_download.select_template')} <span className="text-red-500">{tp('template_download.required')}</span>
                 </label>
                 <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
                   <SelectTrigger>
-                    <SelectValue placeholder="请选择要下载的模板类型..." />
+                    <SelectValue placeholder={tp('template_download.placeholder')} />
                   </SelectTrigger>
                   <SelectContent>
                     {templates.map((template) => (
@@ -199,11 +201,11 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
                           </div>
                           <div className="ml-auto flex gap-1">
                             <Badge variant="outline" className="text-xs">
-                              {template.columns.length} 字段
+                              {tp('template_download.field_count', { count: template.columns.length })}
                             </Badge>
                             {template.dependencies.length > 0 && (
                               <Badge variant="secondary" className="text-xs">
-                                有依赖
+                                {tp('template_download.has_dependencies')}
                               </Badge>
                             )}
                           </div>
@@ -227,7 +229,7 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
 
                   {/* 字段信息 */}
                   <div>
-                    <h5 className="font-medium text-sm mb-2">包含字段 ({selectedTemplateInfo.columns.length} 个):</h5>
+                    <h5 className="font-medium text-sm mb-2">{tp('template_download.includes_fields', { count: selectedTemplateInfo.columns.length })}:</h5>
                     <div className="flex flex-wrap gap-1">
                       {selectedTemplateInfo.columns.map((column) => (
                         <Badge 
@@ -243,7 +245,7 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
                       ))}
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      标记 <span className="text-red-500">*</span> 的为必填字段
+                      {tp('template_download.required_fields_note')}
                     </p>
                   </div>
 
@@ -252,13 +254,13 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
                     <div>
                       <h5 className="font-medium text-sm mb-2 flex items-center gap-1">
                         <Info className="h-4 w-4" />
-                        依赖关系:
+                        {tp('template_download.dependencies_title')}
                       </h5>
                       <Alert>
                         <AlertDescription>
-                          此表依赖以下数据表: <strong>{selectedTemplateInfo.dependencies.join(', ')}</strong>
+                          {tp('template_download.dependencies_description', { tables: selectedTemplateInfo.dependencies.join(', ') })}
                           <br />
-                          请确保先导入依赖的数据表。
+                          {tp('template_download.dependencies_note')}
                         </AlertDescription>
                       </Alert>
                     </div>
@@ -272,14 +274,14 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
           {!loading && templates.length === 0 && !error && (
             <div className="text-center py-8">
               <FileSpreadsheet className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-              <p className="text-gray-500">暂无可用的模板</p>
+              <p className="text-gray-500">{tp('template_download.no_templates')}</p>
             </div>
           )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
-            取消
+            {tp('actions.cancel')}
           </Button>
           <Button 
             onClick={handleDownload} 
@@ -289,12 +291,12 @@ const TemplateDownloadDialog: React.FC<TemplateDownloadDialogProps> = ({ trigger
             {downloading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                下载中...
+                {tp('template_download.downloading')}
               </>
             ) : (
               <>
                 <Download className="h-4 w-4 mr-2" />
-                下载模板
+                {tp('actions.download')}
               </>
             )}
           </Button>

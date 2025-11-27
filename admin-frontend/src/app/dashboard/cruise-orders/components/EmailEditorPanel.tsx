@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -26,6 +27,8 @@ import {
   Ship
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PortSelector } from '@/components/port';
+import type { Port } from '@/lib/api/types';
 
 interface ProductSupplierAssignment {
   productIndex: number;
@@ -72,8 +75,10 @@ interface EmailEditorPanelProps {
   onSendEmail: () => void;
   onSaveDraft: () => void;
   onPreviewExcel: () => void;
-  onDownloadExcel: () => void;
+  onDownloadExcel: (modificationData?: any) => void;  // 🔧 修复：改为modificationData
   isEmailSendLocked: boolean;
+  selectedPort?: Port | null;
+  onPortChange?: (port: Port | null, deliveryAddress: string, deliveryRecipient: string, contactPerson: string) => void;
 }
 
 export function EmailEditorPanel({
@@ -85,8 +90,11 @@ export function EmailEditorPanel({
   onSaveDraft,
   onPreviewExcel,
   onDownloadExcel,
-  isEmailSendLocked
+  isEmailSendLocked,
+  selectedPort,
+  onPortChange
 }: EmailEditorPanelProps) {
+  const { tp } = usePageTranslation('cruise-orders');
   const [localDraft, setLocalDraft] = useState<EmailDraft>({
     subject: '',
     content: '',
@@ -97,6 +105,10 @@ export function EmailEditorPanel({
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
   const [isLoadingTemplates, setIsLoadingTemplates] = useState(false);
 
+  // 港口选择状态
+  const [localSelectedPort, setLocalSelectedPort] = useState<Port | null>(selectedPort || null);
+  const [deliveryAddress, setDeliveryAddress] = useState<string>('神奈川県横浜市中区海岸通り1-1-4 株式会社松武');
+
   // 加载邮件模板
   const loadEmailTemplates = async () => {
     try {
@@ -104,7 +116,7 @@ export function EmailEditorPanel({
       const templates = await emailTemplatesApi.getTemplates();
       setEmailTemplates(templates);
     } catch (error) {
-      console.error('加载邮件模板失败:', error);
+      console.error(tp('email_preparation.email_editor.errors.load_templates_failed'), error);
       // 静默失败，不影响用户体验
     } finally {
       setIsLoadingTemplates(false);
@@ -122,7 +134,7 @@ export function EmailEditorPanel({
       setLocalDraft(emailDraft);
     } else if (supplier) {
       // 生成默认邮件内容
-      const defaultSubject = `询价单 - ${supplier.supplierName}`;
+      const defaultSubject = tp('email_preparation.email_editor.defaults.subject_template', { supplier: supplier.supplierName });
       const defaultContent = supplier.emailContent;
 
       setLocalDraft({
@@ -133,6 +145,19 @@ export function EmailEditorPanel({
     }
   }, [supplier?.supplierId, emailDraft]); // 只依赖supplier的ID，避免supplier对象变化导致的重复渲染
 
+  // 处理港口选择变化
+  const handlePortChange = (port: Port | null, address: string, recipient: string, contactPerson: string) => {
+    console.log('📍 EmailEditorPanel - 港口变更:', { port: port?.name, address, recipient, contactPerson });
+    setLocalSelectedPort(port);
+    setDeliveryAddress(address);
+    if (onPortChange) {
+      console.log('📍 EmailEditorPanel - 调用父组件回调');
+      onPortChange(port, address, recipient, contactPerson);
+    } else {
+      console.warn('⚠️  EmailEditorPanel - onPortChange回调未定义');
+    }
+  };
+
   // 应用邮件模板
   const applyTemplate = (templateId: string) => {
     if (!supplier) return;
@@ -142,13 +167,17 @@ export function EmailEditorPanel({
 
     // 生成产品清单
     const productList = supplier.products
-      .map(p => `• ${p.productName} (${p.productCode}): ${p.quantity}个 - 单价待询`)
+      .map(p => tp('email_preparation.email_editor.defaults.product_line', {
+        product: p.productName,
+        code: p.productCode,
+        quantity: p.quantity
+      }))
       .join('\n');
 
     const deliveryDate = new Date().toLocaleDateString('zh-CN');
-    const deliveryPort = '指定港口'; // 可以从订单信息中获取
-    const contactPerson = '采购部'; // 可以从用户信息中获取
-    const contactEmail = 'procurement@company.com'; // 可以从配置中获取
+    const deliveryPort = tp('email_preparation.email_editor.defaults.delivery_port'); // 可以从订单信息中获取
+    const contactPerson = tp('email_preparation.email_editor.defaults.contact_person'); // 可以从用户信息中获取
+    const contactEmail = tp('email_preparation.email_editor.defaults.contact_email'); // 可以从配置中获取
 
     // 替换模板变量
     let subject = template.subject
@@ -165,7 +194,7 @@ export function EmailEditorPanel({
       .replace(/\{\{contact_email\}\}/g, contactEmail)
       .replace(/\{\{current_date\}\}/g, deliveryDate)
       .replace(/\{\{estimated_amount\}\}/g, `¥${supplier.totalValue.toLocaleString()}`)
-      .replace(/\{\{additional_notes\}\}/g, '请确保产品新鲜度和质量');
+      .replace(/\{\{additional_notes\}\}/g, tp('email_preparation.email_editor.defaults.additional_notes'));
 
     const newDraft = {
       ...localDraft,
@@ -220,7 +249,7 @@ export function EmailEditorPanel({
     if (supplier) {
       onDraftChange(newDraft);
     }
-    toast.success(`已添加 ${files.length} 个附件`);
+    toast.success(tp('email_preparation.email_editor.attachment_added', { count: files.length }));
   };
 
   const handleRemoveAttachment = (index: number) => {
@@ -251,13 +280,13 @@ export function EmailEditorPanel({
   const getStatusText = () => {
     switch (sendStatus) {
       case 'sent':
-        return '已发送';
+        return tp('email_preparation.supplier_list.status.sent');
       case 'sending':
-        return '发送中...';
+        return tp('email_preparation.supplier_list.status.sending');
       case 'failed':
-        return '发送失败';
+        return tp('email_preparation.supplier_list.status.failed');
       default:
-        return '待发送';
+        return tp('email_preparation.supplier_list.status.pending');
     }
   };
 
@@ -266,8 +295,8 @@ export function EmailEditorPanel({
       <div className="h-full flex items-center justify-center bg-gray-50">
         <div className="text-center text-gray-500">
           <Mail className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-          <h3 className="text-lg font-medium mb-2">选择供应商</h3>
-          <p className="text-sm">请从左侧列表选择一个供应商开始编辑邮件</p>
+          <h3 className="text-lg font-medium mb-2">{tp('email_preparation.email_editor.select_supplier.title')}</h3>
+          <p className="text-sm">{tp('email_preparation.email_editor.select_supplier.description')}</p>
         </div>
       </div>
     );
@@ -280,7 +309,7 @@ export function EmailEditorPanel({
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <Mail className="w-5 h-5" />
-            撰写邮件
+            {tp('email_preparation.email_editor.compose_email')}
           </h2>
           <Badge className={getStatusColor()}>
             {getStatusText()}
@@ -297,7 +326,7 @@ export function EmailEditorPanel({
               </div>
               <div className="flex items-center gap-2">
                 <Package className="w-4 h-4 text-gray-500" />
-                <span>{supplier.products.length} 个产品</span>
+                <span>{tp('email_preparation.supplier_list.products_count', { count: supplier.products.length })}</span>
               </div>
               <div className="flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-gray-500" />
@@ -305,11 +334,18 @@ export function EmailEditorPanel({
               </div>
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-gray-500" />
-                <span>{supplier.products[0]?.deliveryDate || '待确认'}</span>
+                <span>{supplier.products[0]?.deliveryDate || tp('email_preparation.email_editor.delivery_date')}</span>
               </div>
             </div>
           </CardContent>
         </Card>
+
+        {/* 港口选择区域 */}
+        <PortSelector
+          selectedPort={localSelectedPort}
+          onPortChange={handlePortChange}
+          disabled={sendStatus === 'sent'}
+        />
       </div>
 
       {/* Gmail风格的邮件编辑区域 */}
@@ -317,7 +353,7 @@ export function EmailEditorPanel({
         <div className="flex flex-col space-y-4 h-full">
           {/* 收件人字段 */}
           <div className="space-y-2 flex-shrink-0">
-            <label className="text-sm font-medium text-gray-700">收件人</label>
+            <label className="text-sm font-medium text-gray-700">{tp('email_preparation.email_editor.recipient')}</label>
             <Input
               value={supplier.email}
               readOnly
@@ -328,15 +364,15 @@ export function EmailEditorPanel({
 
           {/* 邮件模板选择 */}
           <div className="space-y-2 flex-shrink-0">
-            <label className="text-sm font-medium text-gray-700">邮件模板</label>
+            <label className="text-sm font-medium text-gray-700">{tp('email_preparation.email_editor.email_template')}</label>
             <Select onValueChange={applyTemplate} disabled={isLoadingTemplates || emailTemplates.length === 0}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder={
                   isLoadingTemplates
-                    ? "加载模板中..."
+                    ? tp('email_preparation.email_editor.loading_templates')
                     : emailTemplates.length === 0
-                      ? "暂无可用模板"
-                      : "选择邮件模板（可选）"
+                      ? tp('email_preparation.email_editor.no_templates')
+                      : tp('email_preparation.email_editor.select_template')
                 } />
               </SelectTrigger>
               <SelectContent className="bg-white border border-gray-200 shadow-lg">
@@ -351,37 +387,37 @@ export function EmailEditorPanel({
                 ))}
                 {emailTemplates.length === 0 && !isLoadingTemplates && (
                   <SelectItem value="no-templates" disabled className="text-gray-400">
-                    请先在系统设置中创建邮件模板
+                    {tp('email_preparation.email_editor.create_template_first')}
                   </SelectItem>
                 )}
               </SelectContent>
             </Select>
             <p className="text-xs text-gray-500">
               {emailTemplates.length > 0
-                ? "选择模板将自动填充主题和正文内容"
-                : "请在系统设置 > 邮件模板中创建模板"
+                ? tp('email_preparation.email_editor.template_help')
+                : tp('email_preparation.email_editor.template_help_create')
               }
             </p>
           </div>
 
           {/* 主题字段 */}
           <div className="space-y-2 flex-shrink-0">
-            <label className="text-sm font-medium text-gray-700">主题</label>
+            <label className="text-sm font-medium text-gray-700">{tp('email_preparation.email_editor.subject')}</label>
             <Input
               value={localDraft.subject}
               onChange={(e) => handleSubjectChange(e.target.value)}
-              placeholder="请输入邮件主题"
+              placeholder={tp('email_preparation.email_editor.subject_placeholder')}
               disabled={sendStatus === 'sent'}
             />
           </div>
 
           {/* 邮件正文 - 使用flex-1占据剩余空间 */}
           <div className="space-y-2 flex-1 flex flex-col min-h-0">
-            <label className="text-sm font-medium text-gray-700 flex-shrink-0">邮件正文</label>
+            <label className="text-sm font-medium text-gray-700 flex-shrink-0">{tp('email_preparation.email_editor.content')}</label>
             <Textarea
               value={localDraft.content}
               onChange={(e) => handleContentChange(e.target.value)}
-              placeholder="请输入邮件内容..."
+              placeholder={tp('email_preparation.email_editor.content_placeholder')}
               className="flex-1 resize-none min-h-[300px] max-h-none"
               disabled={sendStatus === 'sent'}
             />
@@ -389,19 +425,22 @@ export function EmailEditorPanel({
 
           {/* 附件区域 - 固定高度，可滚动 */}
           <div className="space-y-2 flex-shrink-0 max-h-48 overflow-y-auto">
-            <label className="text-sm font-medium text-gray-700">附件</label>
+            <label className="text-sm font-medium text-gray-700">{tp('email_preparation.email_editor.attachments')}</label>
             
             {/* 系统自动附件 */}
             <div className="bg-blue-50 p-3 rounded-lg">
-              <h4 className="text-sm font-medium text-blue-800 mb-2">系统自动附件</h4>
+              <h4 className="text-sm font-medium text-blue-800 mb-2">{tp('email_preparation.email_editor.system_attachments')}</h4>
               <div className="space-y-1 text-sm text-blue-700">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 flex-shrink-0" />
-                  <span className="truncate">询价单_{supplier.supplierName}_{new Date().toISOString().slice(0, 10).replace(/-/g, '')}.xlsx</span>
+                  <span className="truncate">{tp('email_preparation.email_editor.quote_filename', {
+                    supplier: supplier.supplierName,
+                    date: new Date().toISOString().slice(0, 10).replace(/-/g, '')
+                  })}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 flex-shrink-0" />
-                  <span className="truncate">BOXラベル&Palletラベル(A4横).xlsx</span>
+                  <span className="truncate">{tp('email_preparation.email_editor.label_filename')}</span>
                 </div>
               </div>
             </div>
@@ -422,8 +461,8 @@ export function EmailEditorPanel({
                   className="flex flex-col items-center justify-center cursor-pointer"
                 >
                   <Upload className="w-8 h-8 text-gray-400 mb-2" />
-                  <span className="text-sm text-gray-600">点击上传附件</span>
-                  <span className="text-xs text-gray-500">支持 PDF, Word, Excel, 图片等格式</span>
+                  <span className="text-sm text-gray-600">{tp('email_preparation.email_editor.upload_attachment')}</span>
+                  <span className="text-xs text-gray-500">{tp('email_preparation.email_editor.upload_format')}</span>
                 </label>
               </div>
             )}
@@ -431,7 +470,7 @@ export function EmailEditorPanel({
             {/* 已上传的自定义附件 */}
             {localDraft.attachments.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-sm font-medium text-gray-700">自定义附件</h4>
+                <h4 className="text-sm font-medium text-gray-700">{tp('email_preparation.email_editor.custom_attachments')}</h4>
                 {localDraft.attachments.map((file, index) => (
                   <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -469,7 +508,7 @@ export function EmailEditorPanel({
               onClick={onPreviewExcel}
             >
               <Eye className="w-4 h-4 mr-2" />
-              预览Excel
+              {tp('email_preparation.email_editor.buttons.preview_excel')}
             </Button>
             <Button
               variant="outline"
@@ -477,7 +516,7 @@ export function EmailEditorPanel({
               onClick={() => onDownloadExcel()}
             >
               <Download className="w-4 h-4 mr-2" />
-              下载Excel
+              {tp('email_preparation.email_editor.buttons.download_excel')}
             </Button>
           </div>
 
@@ -491,7 +530,7 @@ export function EmailEditorPanel({
               disabled={sendStatus === 'sent'}
             >
               <Save className="w-4 h-4 mr-2" />
-              保存草稿
+              {tp('email_preparation.email_editor.buttons.save_draft')}
             </Button>
             <Button
               onClick={onSendEmail}
@@ -501,17 +540,17 @@ export function EmailEditorPanel({
               {sendStatus === 'sending' ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  发送中...
+                  {tp('email_preparation.email_editor.buttons.sending')}
                 </>
               ) : sendStatus === 'sent' ? (
                 <>
                   <Eye className="w-4 h-4 mr-2" />
-                  已发送
+                  {tp('email_preparation.email_editor.buttons.sent')}
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4 mr-2" />
-                  发送邮件
+                  {tp('email_preparation.email_editor.buttons.send_email')}
                 </>
               )}
             </Button>

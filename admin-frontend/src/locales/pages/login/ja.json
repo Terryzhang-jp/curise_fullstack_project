@@ -1,0 +1,29 @@
+{
+  "title": "システムログイン",
+  "subtitle": "管理システムにアクセスするために認証情報を使用してください",
+  "demo_account": {
+    "title": "デモアカウント",
+    "email": "メール: admin@example.com",
+    "password": "パスワード: adminpassword"
+  },
+  "form": {
+    "email_label": "メールアドレス",
+    "email_placeholder": "メールアドレスを入力してください",
+    "password_label": "ログインパスワード",
+    "password_placeholder": "パスワードを入力してください",
+    "login_button": "システムログイン",
+    "logging_in": "認証中..."
+  },
+  "validation": {
+    "email_required": "メールアドレスを入力してください",
+    "password_required": "パスワードを入力してください"
+  },
+  "system": {
+    "title": "クルーズサプライチェーン管理システム",
+    "subtitle": "Cruise Supply Chain Management Platform",
+    "features": {
+      "enterprise": "Enterprise Grade",
+      "security": "Secure Access"
+    }
+  }
+}

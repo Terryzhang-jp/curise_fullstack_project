@@ -37,6 +37,7 @@ import {
   TEMPLATE_VARIABLES 
 } from '../types/email-template';
 import { emailTemplatesApi, emailTemplateUtils } from '@/lib/api/email-templates';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import EnhancedTemplateEditor from './EnhancedTemplateEditor';
 import TemplateGuide from './TemplateGuide';
 
@@ -45,6 +46,7 @@ interface EmailTemplatePanelProps {
 }
 
 export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePanelProps) {
+  const { tp } = usePageTranslation('settings');
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -72,7 +74,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
       setTemplates(data);
     } catch (error: any) {
       console.error('加载邮件模板失败:', error);
-      toast.error('加载邮件模板失败');
+      toast.error(tp('email_template_panel.load_templates_failed'));
     } finally {
       setIsLoading(false);
     }
@@ -112,13 +114,13 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
     setIsSubmitting(true);
     try {
       await emailTemplatesApi.createTemplate(dataToValidate);
-      toast.success('邮件模板创建成功');
+      toast.success(tp('email_template_panel.template_created'));
       setShowCreateDialog(false);
       resetForm();
       loadTemplates();
     } catch (error: any) {
       console.error('创建模板失败:', error);
-      toast.error('创建模板失败');
+      toast.error(tp('email_template_panel.create_template_failed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -138,14 +140,14 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
     setIsSubmitting(true);
     try {
       await emailTemplatesApi.updateTemplate(selectedTemplate.id, dataToValidate);
-      toast.success('邮件模板更新成功');
+      toast.success(tp('email_template_panel.template_updated'));
       setShowEditDialog(false);
       resetForm();
       setSelectedTemplate(null);
       loadTemplates();
     } catch (error: any) {
       console.error('更新模板失败:', error);
-      toast.error('更新模板失败');
+      toast.error(tp('email_template_panel.update_template_failed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -158,13 +160,13 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
     setIsSubmitting(true);
     try {
       await emailTemplatesApi.deleteTemplate(selectedTemplate.id);
-      toast.success('邮件模板删除成功');
+      toast.success(tp('email_template_panel.template_deleted'));
       setShowDeleteDialog(false);
       setSelectedTemplate(null);
       loadTemplates();
     } catch (error: any) {
       console.error('删除模板失败:', error);
-      toast.error('删除模板失败');
+      toast.error(tp('email_template_panel.delete_template_failed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -186,7 +188,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
   // 复制模板
   const handleCopy = (template: EmailTemplate) => {
     setFormData({
-      name: `${template.name} (副本)`,
+      name: `${template.name}${tp('email_template_panel.copy_suffix')}`,
       subject: template.subject,
       content: template.content
     });
@@ -216,17 +218,17 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            邮件模板管理
+            {tp('email_template_panel.title')}
           </CardTitle>
           <CardDescription>
-            管理系统邮件模板，支持变量替换和预览功能
+            {tp('email_template_panel.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-3">
             <Button onClick={() => setShowCreateDialog(true)} className="flex items-center gap-2">
               <Plus className="h-4 w-4" />
-              新建模板
+              {tp('email_template_panel.create_template')}
             </Button>
             <TemplateGuide
               onTemplateSelect={(templateType, content) => {
@@ -236,13 +238,13 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
               }}
             />
             <div className="flex items-center gap-2 ml-auto">
-              <span className="text-sm text-gray-600">编辑器模式：</span>
+              <span className="text-sm text-gray-600">{tp('email_template_panel.editor_mode')}</span>
               <Button
                 variant={useEnhancedEditor ? "default" : "outline"}
                 size="sm"
                 onClick={() => setUseEnhancedEditor(!useEnhancedEditor)}
               >
-                {useEnhancedEditor ? "增强版" : "经典版"}
+                {useEnhancedEditor ? tp('email_template_panel.enhanced_editor') : tp('email_template_panel.classic_editor')}
               </Button>
             </div>
           </div>
@@ -252,22 +254,22 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
       {/* 模板列表 */}
       <Card>
         <CardHeader>
-          <CardTitle>模板列表</CardTitle>
+          <CardTitle>{tp('email_template_panel.template_list_title')}</CardTitle>
           <CardDescription>
-            共 {templates.length} 个模板
+            {tp('email_template_panel.template_list_description')} ({templates.length})
           </CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin mr-2" />
-              加载中...
+              {tp('email_template_panel.loading_templates')}
             </div>
           ) : templates.length === 0 ? (
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
-                还没有邮件模板。点击"新建模板"创建第一个模板。
+                {tp('email_template_panel.create_first_template')}
               </AlertDescription>
             </Alert>
           ) : (
@@ -287,7 +289,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
                             onClick={() => handlePreview(template)}
                           >
                             <Eye className="h-4 w-4 mr-1" />
-                            预览
+                            {tp('email_template_panel.preview')}
                           </Button>
                           <Button
                             variant="outline"
@@ -295,7 +297,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
                             onClick={() => handleCopy(template)}
                           >
                             <Copy className="h-4 w-4 mr-1" />
-                            复制
+                            {tp('email_template_panel.copy')}
                           </Button>
                           <Button
                             variant="outline"
@@ -303,7 +305,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
                             onClick={() => handleEdit(template)}
                           >
                             <Edit className="h-4 w-4 mr-1" />
-                            编辑
+                            {tp('email_template_panel.edit_template')}
                           </Button>
                           <Button
                             variant="outline"
@@ -314,12 +316,12 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
                             }}
                           >
                             <Trash2 className="h-4 w-4 mr-1" />
-                            删除
+                            {tp('email_template_panel.delete_template')}
                           </Button>
                         </div>
                       </div>
                       <CardDescription>
-                        主题：{template.subject}
+                        {tp('email_template_panel.subject_label')}{template.subject}
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -332,7 +334,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
                         
                         {variables.length > 0 && (
                           <div>
-                            <p className="text-sm font-medium mb-2">使用的变量：</p>
+                            <p className="text-sm font-medium mb-2">{tp('email_template_panel.variables_used')}</p>
                             <div className="flex flex-wrap gap-1">
                               {variables.map((variable) => (
                                 <Badge key={variable} variant="secondary" className="text-xs">
@@ -344,8 +346,8 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
                         )}
                         
                         <div className="flex items-center justify-between text-xs text-gray-500">
-                          <span>创建时间：{emailTemplateUtils.formatDateTime(template.created_at)}</span>
-                          <span>更新时间：{emailTemplateUtils.formatDateTime(template.updated_at)}</span>
+                          <span>{tp('email_template_panel.created_at')}：{emailTemplateUtils.formatDateTime(template.created_at)}</span>
+                          <span>{tp('email_template_panel.updated_at')}：{emailTemplateUtils.formatDateTime(template.updated_at)}</span>
                         </div>
                       </div>
                     </CardContent>
@@ -385,16 +387,16 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>新建邮件模板</DialogTitle>
+            <DialogTitle>{tp('email_template_panel.create_dialog_title')}</DialogTitle>
             <DialogDescription>
-              创建新的邮件模板，支持使用变量进行动态内容替换
+              {tp('email_template_panel.create_dialog_description')}
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4">
             {/* 模板类型选择 */}
             <div className="space-y-2">
-              <Label>模板类型</Label>
+              <Label>{tp('email_template_panel.template_type')}</Label>
               <Select 
                 value={selectedTemplateType} 
                 onValueChange={(value: TemplateType) => {
@@ -403,14 +405,14 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="选择模板类型" />
+                  <SelectValue placeholder={tp('email_template_panel.select_template_type')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="order_notification">订单通知</SelectItem>
-                  <SelectItem value="quotation_request">询价请求</SelectItem>
-                  <SelectItem value="supplier_notification">供应商通知</SelectItem>
-                  <SelectItem value="test_email">测试邮件</SelectItem>
-                  <SelectItem value="custom">自定义</SelectItem>
+                  <SelectItem value="order_notification">{tp('email_template_panel.order_notification')}</SelectItem>
+                  <SelectItem value="quotation_request">{tp('email_template_panel.quotation_request')}</SelectItem>
+                  <SelectItem value="supplier_notification">{tp('email_template_panel.supplier_notification')}</SelectItem>
+                  <SelectItem value="test_email">{tp('email_template_panel.test_email')}</SelectItem>
+                  <SelectItem value="custom">{tp('email_template_panel.custom')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -418,35 +420,35 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
             {/* 基本信息 */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="name">模板名称 *</Label>
+                <Label htmlFor="name">{tp('email_template_panel.template_name_required_field')}</Label>
                 <Input
                   id="name"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="输入模板名称"
+                  placeholder={tp('email_template_panel.template_name_placeholder')}
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="subject">邮件主题 *</Label>
+                <Label htmlFor="subject">{tp('email_template_panel.template_subject_required_field')}</Label>
                 <Input
                   id="subject"
                   value={formData.subject}
                   onChange={(e) => setFormData(prev => ({ ...prev, subject: e.target.value }))}
-                  placeholder="输入邮件主题"
+                  placeholder={tp('email_template_panel.template_subject_placeholder')}
                 />
               </div>
             </div>
 
             {/* 邮件内容 */}
             <div className="space-y-2">
-              <Label htmlFor="content">邮件内容 *</Label>
+              <Label htmlFor="content">{tp('email_template_panel.template_content_required_field')}</Label>
               <Textarea
                 id="content"
                 rows={12}
                 value={formData.content}
                 onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
-                placeholder="输入邮件内容，可以使用变量如 {{supplier_name}}"
+                placeholder={tp('email_template_panel.template_content_placeholder')}
                 className="resize-none font-mono text-sm"
               />
             </div>
@@ -454,7 +456,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
             {/* 可用变量提示 */}
             {selectedTemplateType !== 'custom' && (
               <div className="bg-blue-50 p-4 rounded-lg">
-                <h4 className="font-medium mb-2">可用变量：</h4>
+                <h4 className="font-medium mb-2">{tp('email_template_panel.available_variables')}</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                   {TEMPLATE_VARIABLES[selectedTemplateType].map((variable) => (
                     <div key={variable.key} className="flex items-center gap-2">
@@ -471,11 +473,11 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-              取消
+              {tp('email_template_panel.cancel')}
             </Button>
             <Button onClick={handleCreate} disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              创建模板
+              {tp('email_template_panel.create_template_action')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -487,9 +489,9 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
         <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>编辑邮件模板</DialogTitle>
+            <DialogTitle>{tp('email_template_panel.edit_dialog_title')}</DialogTitle>
             <DialogDescription>
-              修改邮件模板内容
+              {tp('email_template_panel.edit_dialog_description')}
             </DialogDescription>
           </DialogHeader>
 
@@ -497,35 +499,35 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
             {/* 基本信息 */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-name">模板名称 *</Label>
+                <Label htmlFor="edit-name">{tp('email_template_panel.template_name_required_field')}</Label>
                 <Input
                   id="edit-name"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="输入模板名称"
+                  placeholder={tp('email_template_panel.template_name_placeholder')}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="edit-subject">邮件主题 *</Label>
+                <Label htmlFor="edit-subject">{tp('email_template_panel.template_subject_required_field')}</Label>
                 <Input
                   id="edit-subject"
                   value={formData.subject}
                   onChange={(e) => setFormData(prev => ({ ...prev, subject: e.target.value }))}
-                  placeholder="输入邮件主题"
+                  placeholder={tp('email_template_panel.template_subject_placeholder')}
                 />
               </div>
             </div>
 
             {/* 邮件内容 */}
             <div className="space-y-2">
-              <Label htmlFor="edit-content">邮件内容 *</Label>
+              <Label htmlFor="edit-content">{tp('email_template_panel.template_content_required_field')}</Label>
               <Textarea
                 id="edit-content"
                 rows={12}
                 value={formData.content}
                 onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
-                placeholder="输入邮件内容，可以使用变量如 {{supplier_name}}"
+                placeholder={tp('email_template_panel.template_content_placeholder')}
                 className="resize-none font-mono text-sm"
               />
             </div>
@@ -533,7 +535,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
             {/* 当前使用的变量 */}
             {formData.content && (
               <div className="bg-gray-50 p-4 rounded-lg">
-                <h4 className="font-medium mb-2">当前使用的变量：</h4>
+                <h4 className="font-medium mb-2">{tp('email_template_panel.current_variables')}</h4>
                 <div className="flex flex-wrap gap-1">
                   {getTemplateVariables(formData.content).map((variable) => (
                     <Badge key={variable} variant="secondary" className="text-xs">
@@ -547,11 +549,11 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditDialog(false)}>
-              取消
+              {tp('email_template_panel.cancel')}
             </Button>
             <Button onClick={handleUpdate} disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              保存更改
+              {tp('email_template_panel.save_changes')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -562,9 +564,9 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
       <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>模板预览</DialogTitle>
+            <DialogTitle>{tp('email_template_panel.preview_dialog_title')}</DialogTitle>
             <DialogDescription>
-              使用示例数据预览邮件效果
+              {tp('email_template_panel.preview_dialog_description')}
             </DialogDescription>
           </DialogHeader>
 
@@ -572,7 +574,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
             <div className="space-y-4">
               {/* 邮件主题预览 */}
               <div className="space-y-2">
-                <Label>邮件主题</Label>
+                <Label>{tp('email_template_panel.email_subject_label')}</Label>
                 <div className="p-3 bg-gray-50 rounded-lg border">
                   <p className="font-medium">{previewContent.subject}</p>
                 </div>
@@ -580,7 +582,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
 
               {/* 邮件内容预览 */}
               <div className="space-y-2">
-                <Label>邮件内容</Label>
+                <Label>{tp('email_template_panel.email_content_label')}</Label>
                 <div className="p-4 bg-white border rounded-lg max-h-96 overflow-y-auto">
                   <div
                     className="whitespace-pre-wrap text-sm leading-relaxed"
@@ -594,7 +596,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
               <Alert>
                 <Info className="h-4 w-4" />
                 <AlertDescription>
-                  预览使用的是示例数据。实际发送时，变量会被替换为真实数据。
+                  {tp('email_template_panel.preview_notice')}
                 </AlertDescription>
               </Alert>
             </div>
@@ -602,7 +604,7 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
 
           <DialogFooter>
             <Button onClick={() => setShowPreviewDialog(false)}>
-              关闭
+              {tp('email_template_panel.close')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -612,19 +614,19 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>确认删除</DialogTitle>
+            <DialogTitle>{tp('email_template_panel.delete_dialog_title')}</DialogTitle>
             <DialogDescription>
-              您确定要删除模板 "{selectedTemplate?.name}" 吗？此操作无法撤销。
+              {tp('email_template_panel.delete_dialog_description', { name: selectedTemplate?.name || '' })}
             </DialogDescription>
           </DialogHeader>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
-              取消
+              {tp('email_template_panel.cancel')}
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              确认删除
+              {tp('email_template_panel.confirm_delete')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -633,29 +635,29 @@ export default function EmailTemplatePanel({ refreshTrigger }: EmailTemplatePane
       {/* 使用说明 */}
       <Card>
         <CardHeader>
-          <CardTitle>使用说明</CardTitle>
+          <CardTitle>{tp('email_template_panel.usage_guide_title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3 text-sm">
             <div className="flex items-start gap-2">
               <span className="font-medium text-blue-600">1.</span>
-              <span>选择模板类型可以快速使用预定义模板</span>
+              <span>{tp('email_template_panel.usage_guide_1')}</span>
             </div>
             <div className="flex items-start gap-2">
               <span className="font-medium text-blue-600">2.</span>
-              <span>使用 {`{{变量名}}`} 格式在模板中插入动态内容</span>
+              <span>{tp('email_template_panel.usage_guide_2')}</span>
             </div>
             <div className="flex items-start gap-2">
               <span className="font-medium text-blue-600">3.</span>
-              <span>预览功能可以查看变量替换后的实际效果</span>
+              <span>{tp('email_template_panel.usage_guide_3')}</span>
             </div>
             <div className="flex items-start gap-2">
               <span className="font-medium text-blue-600">4.</span>
-              <span>复制功能可以基于现有模板快速创建新模板</span>
+              <span>{tp('email_template_panel.usage_guide_4')}</span>
             </div>
             <div className="flex items-start gap-2">
               <span className="font-medium text-blue-600">5.</span>
-              <span>模板创建后可在邮件发送功能中选择使用</span>
+              <span>{tp('email_template_panel.usage_guide_5')}</span>
             </div>
           </div>
         </CardContent>

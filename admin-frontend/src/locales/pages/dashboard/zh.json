@@ -1,0 +1,70 @@
+{
+  "loading": {
+    "data": "数据加载中..."
+  },
+  "errors": {
+    "fetch_stats": "获取仪表盘数据失败:",
+    "fetch_stats_toast": "获取仪表盘数据失败"
+  },
+  "header": {
+    "title": "邮轮供应链管理系统",
+    "welcome": "欢迎回来，{name}！"
+  },
+  "system_management": {
+    "title": "系统管理",
+    "system_check": {
+      "title": "系统状态检查",
+      "description": "查看所有数据表状态和系统健康度",
+      "button": "立即检查"
+    },
+    "data_upload": {
+      "title": "数据上传",
+      "description": "批量导入Excel数据到系统",
+      "button": "开始上传"
+    },
+    "data_import": {
+      "title": "数据导入中心",
+      "description": "管理导入会话和任务进度",
+      "button": "查看详情"
+    },
+    "user_management": {
+      "title": "用户管理",
+      "description": "管理系统用户和权限设置",
+      "button": "管理用户"
+    }
+  },
+  "stats_overview": {
+    "title": "数据概览",
+    "view_details": "查看详情",
+    "products": {
+      "title": "产品总数"
+    },
+    "suppliers": {
+      "title": "供应商总数",
+      "active": "活跃供应商"
+    },
+    "orders": {
+      "title": "订单总数",
+      "last_30_days": "近30天"
+    },
+    "pending_orders": {
+      "title": "待处理订单"
+    },
+    "ships": {
+      "title": "船舶总数"
+    },
+    "companies": {
+      "title": "公司总数"
+    },
+    "ports": {
+      "title": "港口总数"
+    }
+  },
+  "business_management": {
+    "title": "业务管理",
+    "products": "📦 产品管理",
+    "suppliers": "🏭 供应商管理",
+    "orders": "📋 订单管理",
+    "cruise_orders": "🚢 邮轮订单"
+  }
+}

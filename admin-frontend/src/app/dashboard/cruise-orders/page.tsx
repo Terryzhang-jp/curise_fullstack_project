@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Upload, FileText, CheckCircle, AlertCircle, Search, Users, Mail } from 'lucide-react';
 import { CruiseOrderUpload } from './components/CruiseOrderUpload';
@@ -10,6 +11,8 @@ import { CruiseOrderSupplierAssignment } from './components/CruiseOrderSupplierA
 import { CruiseOrderEmailPreparation } from './components/CruiseOrderEmailPreparation';
 import { CruiseOrderConfirm } from './components/CruiseOrderConfirm';
 import { CruiseOrderUploadResponse, CruiseOrderMatchResponse } from '@/lib/api/cruise-orders';
+import { usePageTranslation } from '@/lib/i18n/hooks';
+import { toast } from 'sonner';
 
 type Step = 'upload' | 'analysis' | 'match' | 'supplier-assignment' | 'email-preparation' | 'complete';
 
@@ -28,13 +31,39 @@ interface ProductSupplierAssignment {
 }
 
 export default function CruiseOrdersPage() {
+  const { tp, t } = usePageTranslation('cruise-orders');
+  const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState<Step>('upload');
   const [uploadData, setUploadData] = useState<CruiseOrderUploadResponse | null>(null);
   const [matchResults, setMatchResults] = useState<CruiseOrderMatchResponse | null>(null);
   const [selectedProductIndices, setSelectedProductIndices] = useState<number[]>([]);
   const [supplierAssignments, setSupplierAssignments] = useState<ProductSupplierAssignment[]>([]);
 
+  // 检查是否从订单仓库跳转过来
+  useEffect(() => {
+    const from = searchParams.get('from');
+    if (from === 'repository') {
+      // 从sessionStorage加载数据
+      const storedData = sessionStorage.getItem('cruiseOrderData');
+      if (storedData) {
+        try {
+          const data = JSON.parse(storedData) as CruiseOrderUploadResponse;
+          console.log('📥 从订单仓库加载数据:', data);
+          setUploadData(data);
+          setCurrentStep('analysis');
+          // 清除sessionStorage
+          sessionStorage.removeItem('cruiseOrderData');
+        } catch (error) {
+          console.error('Failed to parse cruise order data:', error);
+          toast.error('加载订单数据失败，请重新从订单仓库转换');
+        }
+      }
+    }
+  }, [searchParams]);
+
   const handleUploadComplete = (data: CruiseOrderUploadResponse) => {
+    // 🔧 添加VOYAGE验证日志
+    console.log('📤 上传完成，VOYAGE CODE:', data.orders[0]?.ship_code);
     setUploadData(data);
     setCurrentStep('analysis');
   };
@@ -67,12 +96,12 @@ export default function CruiseOrdersPage() {
   };
 
   const steps = [
-    { key: 'upload', label: '上传文件', icon: Upload },
-    { key: 'analysis', label: '分析数据', icon: FileText },
-    { key: 'match', label: '产品匹配', icon: Search },
-    { key: 'supplier-assignment', label: '供应商分配', icon: Users },
-    { key: 'email-preparation', label: '询价邮件', icon: Mail },
-    { key: 'complete', label: '流程完成', icon: CheckCircle },
+    { key: 'upload', label: tp('steps.upload'), icon: Upload },
+    { key: 'analysis', label: tp('steps.analysis'), icon: FileText },
+    { key: 'match', label: tp('steps.match'), icon: Search },
+    { key: 'supplier-assignment', label: tp('steps.supplier_assignment'), icon: Users },
+    { key: 'email-preparation', label: tp('steps.email_preparation'), icon: Mail },
+    { key: 'complete', label: tp('steps.complete'), icon: CheckCircle },
   ];
 
   const currentStepIndex = steps.findIndex(step => step.key === currentStep);
@@ -80,9 +109,9 @@ export default function CruiseOrdersPage() {
   return (
     <div className="p-6 min-h-screen flex flex-col">
       <div className="mb-8 flex-shrink-0">
-        <h1 className="text-3xl font-bold">邮轮订单导入</h1>
+        <h1 className="text-3xl font-bold">{tp('page_title')}</h1>
         <p className="text-gray-600 mt-2">
-          上传邮轮订单Excel文件，系统会自动解析订单和产品信息
+          {tp('page_description')}
         </p>
       </div>
 
@@ -168,13 +197,13 @@ export default function CruiseOrdersPage() {
         {currentStep === 'complete' && (
           <div className="text-center py-8">
             <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-green-600 mb-2">流程完成！</h2>
+            <h2 className="text-2xl font-bold text-green-600 mb-2">{tp('completion.title')}</h2>
             <p className="text-gray-600 mb-6">
-              邮轮订单处理流程已完成，询价邮件已发送给相关供应商。
+              {tp('completion.message')}
             </p>
             <div className="space-x-4">
               <Button onClick={handleReset} variant="outline">
-                处理新订单
+                {tp('completion.new_order_button')}
               </Button>
               <Button onClick={() => window.location.href = '/dashboard/orders'}>
                 查看订单跟踪

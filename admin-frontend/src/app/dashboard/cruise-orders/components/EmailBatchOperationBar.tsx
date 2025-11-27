@@ -1,5 +1,6 @@
 'use client';
 
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -41,6 +42,7 @@ export function EmailBatchOperationBar({
   onSendSelected,
   onSendAll
 }: EmailBatchOperationBarProps) {
+  const { tp } = usePageTranslation('cruise-orders');
   const pendingCount = totalSuppliers - sentCount - sendingCount - failedCount;
   const canSendSelected = selectedCount > 0 && !isEmailSendLocked;
   const canSendAll = pendingCount > 0 && !isEmailSendLocked;
@@ -61,7 +63,7 @@ export function EmailBatchOperationBar({
             <div className="flex items-center gap-2">
               <Users className="w-5 h-5 text-blue-500" />
               <div>
-                <p className="text-sm font-medium">供应商总数</p>
+                <p className="text-sm font-medium">{tp('email_preparation.batch_operation.suppliers_total')}</p>
                 <p className="text-lg font-bold text-blue-600">{totalSuppliers}</p>
               </div>
             </div>
@@ -69,7 +71,7 @@ export function EmailBatchOperationBar({
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-green-500" />
               <div>
-                <p className="text-sm font-medium">已发送</p>
+                <p className="text-sm font-medium">{tp('email_preparation.batch_operation.sent')}</p>
                 <p className="text-lg font-bold text-green-600">{sentCount}</p>
               </div>
             </div>
@@ -77,7 +79,7 @@ export function EmailBatchOperationBar({
             <div className="flex items-center gap-2">
               <Clock className="w-5 h-5 text-yellow-500" />
               <div>
-                <p className="text-sm font-medium">待发送</p>
+                <p className="text-sm font-medium">{tp('email_preparation.batch_operation.pending')}</p>
                 <p className="text-lg font-bold text-yellow-600">{pendingCount}</p>
               </div>
             </div>
@@ -86,7 +88,7 @@ export function EmailBatchOperationBar({
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
                 <div>
-                  <p className="text-sm font-medium">发送中</p>
+                  <p className="text-sm font-medium">{tp('email_preparation.batch_operation.sending')}</p>
                   <p className="text-lg font-bold text-blue-600">{sendingCount}</p>
                 </div>
               </div>
@@ -96,7 +98,7 @@ export function EmailBatchOperationBar({
               <div className="flex items-center gap-2">
                 <AlertCircle className="w-5 h-5 text-red-500" />
                 <div>
-                  <p className="text-sm font-medium">发送失败</p>
+                  <p className="text-sm font-medium">{tp('email_preparation.batch_operation.failed')}</p>
                   <p className="text-lg font-bold text-red-600">{failedCount}</p>
                 </div>
               </div>
@@ -105,7 +107,7 @@ export function EmailBatchOperationBar({
             <div className="flex items-center gap-2">
               <Mail className="w-5 h-5 text-purple-500" />
               <div>
-                <p className="text-sm font-medium">总价值</p>
+                <p className="text-sm font-medium">{tp('email_preparation.batch_operation.total_value')}</p>
                 <p className="text-lg font-bold text-purple-600">
                   {formatCurrency(totalValue, currency)}
                 </p>
@@ -118,7 +120,7 @@ export function EmailBatchOperationBar({
             {/* 选择状态显示 */}
             {selectedCount > 0 && (
               <Badge variant="outline" className="px-3 py-1">
-                已选择 {selectedCount} 个供应商
+                {tp('email_preparation.batch_operation.selected_suppliers', { count: selectedCount })}
               </Badge>
             )}
 
@@ -131,12 +133,12 @@ export function EmailBatchOperationBar({
               {isEmailSendLocked ? (
                 <>
                   <Lock className="w-4 h-4" />
-                  邮件发送已锁定
+                  {tp('email_preparation.batch_operation.email_locked')}
                 </>
               ) : (
                 <>
                   <Unlock className="w-4 h-4" />
-                  邮件发送已解锁
+                  {tp('email_preparation.batch_operation.email_unlocked')}
                 </>
               )}
             </div>
@@ -149,7 +151,7 @@ export function EmailBatchOperationBar({
               className={!canSendSelected ? 'opacity-50' : ''}
             >
               <Send className="w-4 h-4 mr-2" />
-              发送选中 ({selectedCount})
+              {tp('email_preparation.batch_operation.send_selected', { count: selectedCount })}
             </Button>
 
             <Button
@@ -158,7 +160,7 @@ export function EmailBatchOperationBar({
               className={!canSendAll ? 'opacity-50' : ''}
             >
               <Send className="w-4 h-4 mr-2" />
-              发送全部 ({pendingCount})
+              {tp('email_preparation.batch_operation.send_all', { count: pendingCount })}
             </Button>
           </div>
         </div>
@@ -167,7 +169,7 @@ export function EmailBatchOperationBar({
         {totalSuppliers > 0 && (
           <div className="mt-4">
             <div className="flex items-center justify-between text-sm text-gray-600 mb-1">
-              <span>发送进度</span>
+              <span>{tp('email_preparation.batch_operation.send_progress')}</span>
               <span>{sentCount}/{totalSuppliers} ({Math.round((sentCount / totalSuppliers) * 100)}%)</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
@@ -184,7 +186,7 @@ export function EmailBatchOperationBar({
           <div className="mt-3 p-2 bg-red-50 border border-red-200 rounded-lg">
             <p className="text-sm text-red-700 flex items-center gap-2">
               <Lock className="w-4 h-4" />
-              邮件发送已锁定，防止误触发送。点击"已锁定"按钮解锁后可发送邮件。
+              {tp('email_preparation.batch_operation.lock_message')}
             </p>
           </div>
         )}
@@ -195,8 +197,8 @@ export function EmailBatchOperationBar({
             <p className="text-sm text-blue-700 flex items-center gap-2">
               <Mail className="w-4 h-4" />
               {selectedCount > 0 
-                ? `可以发送选中的 ${selectedCount} 个供应商的邮件，或发送全部 ${pendingCount} 个待发送邮件。`
-                : `可以发送全部 ${pendingCount} 个待发送邮件。请先选择供应商或直接发送全部。`
+                ? tp('email_preparation.batch_operation.send_hint_selected', { selected: selectedCount, pending: pendingCount })
+                : tp('email_preparation.batch_operation.send_hint_all', { pending: pendingCount })
               }
             </p>
           </div>

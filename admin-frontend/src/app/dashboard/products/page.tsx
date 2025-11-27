@@ -17,6 +17,7 @@ import { getPorts } from "@/lib/api/ports";
 import type { Product, Category, Country, Port } from "@/lib/api/types";
 import { toast } from "sonner";
 import ProductForm from "./components/ProductForm";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 interface ProductHistory {
   id: number;
@@ -38,6 +39,9 @@ interface ProductHistory {
 export default function ProductsPage() {
   const router = useRouter();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // 翻译Hook
+  const { tp, t } = usePageTranslation('products');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<number | undefined>(undefined);
   const [countryFilter, setCountryFilter] = useState<number | undefined>(undefined);
@@ -166,10 +170,10 @@ export default function ProductsPage() {
     mutationFn: deleteProduct,
     onSuccess: () => {
       refetch();
-      toast.success("产品删除成功");
+      toast.success(tp('messages.delete_success'));
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.detail || "删除失败");
+      toast.error(error?.response?.data?.detail || tp('messages.delete_error'));
     },
   });
 
@@ -191,7 +195,7 @@ export default function ProductsPage() {
       setIsAddModalOpen(true);
     } catch (error) {
       console.error('获取产品详情失败:', error);
-      toast.error("获取产品详情失败");
+      toast.error(tp('messages.get_detail_error'));
     }
   };
 
@@ -204,7 +208,7 @@ export default function ProductsPage() {
   const handleSuccess = () => {
     setIsAddModalOpen(false);
     refetch();
-    toast.success(editingProduct ? "产品更新成功" : "产品添加成功");
+    toast.success(editingProduct ? tp('messages.update_success') : tp('messages.add_success'));
   };
 
   // 处理类别筛选变更
@@ -224,35 +228,35 @@ export default function ProductsPage() {
 
   // 处理删除
   const handleDelete = async (id: number) => {
-    if (window.confirm("确定要删除这个产品吗？删除后无法恢复")) {
+    if (window.confirm(tp('dialogs.delete_confirm_description', { productName: 'this product' }))) {
       try {
         await deleteProduct(id);
         refetch();
-        toast.success("产品删除成功");
+        toast.success(tp('messages.delete_success'));
       } catch (error) {
-        toast.error("删除失败");
+        toast.error(tp('messages.delete_error'));
       }
     }
   };
 
   if (error) {
-    return <div className="p-6">加载失败: {JSON.stringify(error)}</div>;
+    return <div className="p-6">{tp('messages.load_error')}: {JSON.stringify(error)}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title="产品管理"
-        description="管理系统中的产品信息"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
           <div className="flex gap-2">
             <Button variant="outline" onClick={handleUpload}>
               <Upload className="h-4 w-4 mr-2" />
-              批量导入
+              {tp('actions.bulk_import')}
             </Button>
             <Button onClick={handleAdd}>
               <Plus className="h-4 w-4 mr-2" />
-              添加产品
+              {tp('actions.add_product')}
             </Button>
           </div>
         }
@@ -262,7 +266,7 @@ export default function ProductsPage() {
       <div className="mb-4 flex gap-4 flex-wrap">
         <div className="w-64">
           <Input
-            placeholder="搜索产品名称或代码..."
+            placeholder={tp('search_and_filters.search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full"
@@ -274,10 +278,10 @@ export default function ProductsPage() {
             onValueChange={handleCategoryChange}
           >
             <SelectTrigger>
-              <SelectValue placeholder="选择类别" />
+              <SelectValue placeholder={tp('search_and_filters.select_category')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">所有类别</SelectItem>
+              <SelectItem value="all">{tp('search_and_filters.all_categories')}</SelectItem>
               {categories.map((category: Category) => (
                 <SelectItem key={category.id} value={category.id.toString()}>
                   {category.name}
@@ -292,10 +296,10 @@ export default function ProductsPage() {
             onValueChange={handleCountryChange}
           >
             <SelectTrigger>
-              <SelectValue placeholder="选择国家" />
+              <SelectValue placeholder={tp('search_and_filters.select_country')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">所有国家</SelectItem>
+              <SelectItem value="all">{tp('search_and_filters.all_countries')}</SelectItem>
               {countries.map((country: Country) => (
                 <SelectItem key={country.id} value={country.id.toString()}>
                   {country.name}
@@ -310,10 +314,10 @@ export default function ProductsPage() {
             onValueChange={handlePortChange}
           >
             <SelectTrigger>
-              <SelectValue placeholder="选择港口" />
+              <SelectValue placeholder={tp('search_and_filters.select_port')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">所有港口</SelectItem>
+              <SelectItem value="all">{tp('search_and_filters.all_ports')}</SelectItem>
               {ports.map((port: Port) => (
                 <SelectItem key={port.id} value={port.id.toString()}>
                   {port.name}
@@ -334,7 +338,7 @@ export default function ProductsPage() {
               setSortDirection('asc');
             }}
           >
-            清除筛选和排序
+            {tp('actions.clear_filters')}
           </Button>
         )}
       </div>
@@ -344,24 +348,27 @@ export default function ProductsPage() {
         <div className="mb-4 text-sm text-gray-600">
           {searchTerm ? (
             <span>
-              搜索 &ldquo;{searchTerm}&rdquo; 找到 {sortedProducts.length} 个结果
+              {tp('search_results.search_found', { searchTerm, count: sortedProducts.length })}
               {allProducts.length !== sortedProducts.length && (
-                <span className="ml-2">（共 {allProducts.length} 个产品）</span>
+                <span className="ml-2">{tp('search_results.total_products', { total: allProducts.length })}</span>
               )}
             </span>
           ) : (
-            <span>共 {sortedProducts.length} 个产品</span>
+            <span>{tp('search_results.total_count', { count: sortedProducts.length })}</span>
           )}
           {sortField && (
             <span className="ml-4 text-sm text-gray-500">
-              按 {sortField === 'id' ? 'ID' : '英文名称'} {sortDirection === 'asc' ? '升序' : '降序'} 排序
+              {sortField === 'id'
+                ? (sortDirection === 'asc' ? tp('search_results.sort_by_id_asc') : tp('search_results.sort_by_id_desc'))
+                : (sortDirection === 'asc' ? tp('search_results.sort_by_name_asc') : tp('search_results.sort_by_name_desc'))
+              }
             </span>
           )}
         </div>
       )}
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
@@ -373,7 +380,7 @@ export default function ProductsPage() {
                     className="h-auto p-0 font-medium hover:bg-gray-100 flex items-center gap-1"
                     onClick={() => handleSort('id')}
                   >
-                    ID
+                    {tp('table_headers.id')}
                     {getSortIcon('id')}
                   </Button>
                 </TableHead>
@@ -383,26 +390,26 @@ export default function ProductsPage() {
                     className="h-auto p-0 font-medium hover:bg-gray-100 flex items-center gap-1"
                     onClick={() => handleSort('product_name_en')}
                   >
-                    英文名称
+                    {tp('table_headers.product_name_en')}
                     {getSortIcon('product_name_en')}
                   </Button>
                 </TableHead>
-                <TableHead>日文名称</TableHead>
-                <TableHead>代码</TableHead>
-                <TableHead>类别</TableHead>
-                <TableHead>国家</TableHead>
-                <TableHead>供应商</TableHead>
-                <TableHead>港口</TableHead>
-                <TableHead>单位</TableHead>
-                <TableHead>单位大小</TableHead>
-                <TableHead>包装数量</TableHead>
-                <TableHead>品牌</TableHead>
-                <TableHead>货币</TableHead>
-                <TableHead>价格</TableHead>
-                <TableHead>起始日期</TableHead>
-                <TableHead>结束日期</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.product_name_jp')}</TableHead>
+                <TableHead>{tp('table_headers.code')}</TableHead>
+                <TableHead>{tp('table_headers.category')}</TableHead>
+                <TableHead>{tp('table_headers.country')}</TableHead>
+                <TableHead>{tp('table_headers.supplier')}</TableHead>
+                <TableHead>{tp('table_headers.port')}</TableHead>
+                <TableHead>{tp('table_headers.unit')}</TableHead>
+                <TableHead>{tp('table_headers.unit_size')}</TableHead>
+                <TableHead>{tp('table_headers.pack_size')}</TableHead>
+                <TableHead>{tp('table_headers.brand')}</TableHead>
+                <TableHead>{tp('table_headers.currency')}</TableHead>
+                <TableHead>{tp('table_headers.price')}</TableHead>
+                <TableHead>{tp('table_headers.effective_from')}</TableHead>
+                <TableHead>{tp('table_headers.effective_to')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -411,24 +418,24 @@ export default function ProductsPage() {
                   <TableRow key={product.id}>
                     <TableCell>{product.id}</TableCell>
                     <TableCell>{product.product_name_en}</TableCell>
-                    <TableCell>{product.product_name_jp || "-"}</TableCell>
-                    <TableCell>{product.code || "-"}</TableCell>
-                    <TableCell>{product.category?.name || "-"}</TableCell>
-                    <TableCell>{product.country?.name || "-"}</TableCell>
-                    <TableCell>{product.supplier?.name || "-"}</TableCell>
-                    <TableCell>{product.port?.name || "-"}</TableCell>
-                    <TableCell>{product.unit || "-"}</TableCell>
-                    <TableCell>{product.unit_size || "-"}</TableCell>
-                    <TableCell>{product.pack_size || "-"}</TableCell>
-                    <TableCell>{product.brand || "-"}</TableCell>
-                    <TableCell>{product.currency || "-"}</TableCell>
+                    <TableCell>{product.product_name_jp || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.code || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.category?.name || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.country?.name || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.supplier?.name || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.port?.name || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.unit || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.unit_size || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.pack_size || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.brand || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{product.currency || tp('placeholders.dash')}</TableCell>
                     <TableCell>
-                      {product.price ? `${product.price.toFixed(2)}` : "-"}
+                      {product.price ? `${product.price.toFixed(2)}` : tp('placeholders.dash')}
                     </TableCell>
                     <TableCell>
                       {product.effective_from
                         ? new Date(product.effective_from).toLocaleDateString('zh-CN')
-                        : "-"
+                        : tp('placeholders.dash')
                       }
                     </TableCell>
                     <TableCell>
@@ -436,7 +443,7 @@ export default function ProductsPage() {
                         <span>
                           {product.effective_to
                             ? new Date(product.effective_to).toLocaleDateString('zh-CN')
-                            : "-"
+                            : tp('placeholders.dash')
                           }
                         </span>
                         {product.effective_from && product.effective_to && (
@@ -448,10 +455,10 @@ export default function ProductsPage() {
                               : "text-green-600"
                           }`}>
                             {new Date() > new Date(product.effective_to)
-                              ? "已过期"
+                              ? tp('status.expired')
                               : new Date() < new Date(product.effective_from)
-                              ? "未生效"
-                              : "有效期内"
+                              ? tp('status.not_effective')
+                              : tp('status.effective')
                             }
                           </span>
                         )}
@@ -465,7 +472,7 @@ export default function ProductsPage() {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {product.status ? "启用" : "禁用"}
+                        {product.status ? tp('status.enabled') : tp('status.disabled')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -475,7 +482,7 @@ export default function ProductsPage() {
                           size="sm"
                           onClick={() => handleEdit(product)}
                         >
-                          编辑
+                          {tp('actions.edit')}
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -483,22 +490,22 @@ export default function ProductsPage() {
                               variant="destructive"
                               size="sm"
                             >
-                              删除
+                              {tp('actions.delete')}
                             </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>确认删除</AlertDialogTitle>
+                              <AlertDialogTitle>{tp('dialogs.delete_confirm_title')}</AlertDialogTitle>
                               <AlertDialogDescription>
-                                确定要删除产品 &quot;{product.product_name_en}&quot; 吗？此操作无法撤销。
+                                {tp('dialogs.delete_confirm_description', { productName: product.product_name_en })}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>取消</AlertDialogCancel>
+                              <AlertDialogCancel>{tp('dialogs.cancel')}</AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={() => handleDelete(product.id)}
                               >
-                                确认删除
+                                {tp('dialogs.confirm_delete')}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -510,7 +517,7 @@ export default function ProductsPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={17} className="text-center py-8">
-                    暂无数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

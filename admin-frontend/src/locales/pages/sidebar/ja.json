@@ -1,0 +1,47 @@
+{
+  "title": "クルーズサプライチェーン管理",
+  "categories": {
+    "dashboard": {
+      "title": "ダッシュボード",
+      "items": {
+        "dashboard": "ダッシュボード"
+      }
+    },
+    "data_management": {
+      "title": "データ管理",
+      "items": {
+        "products": "製品管理",
+        "categories": "カテゴリ管理",
+        "suppliers": "サプライヤー管理",
+        "orders": "注文管理",
+        "countries": "国家管理",
+        "ports": "港湾管理",
+        "companies": "会社管理",
+        "ships": "船舶管理"
+      }
+    },
+    "functional_modules": {
+      "title": "機能モジュール",
+      "items": {
+        "cruise_orders": "クルーズ注文インポート",
+        "order_repository": "注文リポジトリ"
+      }
+    },
+    "data_upload": {
+      "title": "データアップロード",
+      "items": {
+        "upload_center": "データアップロードセンター"
+      }
+    },
+    "system_management": {
+      "title": "システム管理",
+      "items": {
+        "system_check": "システムステータスチェック",
+        "users": "ユーザー管理",
+        "online_users": "オンラインユーザー",
+        "audit_logs": "操作ログ",
+        "settings": "システム設定"
+      }
+    }
+  }
+}

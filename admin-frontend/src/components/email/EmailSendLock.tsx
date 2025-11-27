@@ -1,17 +1,18 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from '@/lib/i18n/hooks';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  Lock, 
-  Unlock, 
-  Shield, 
-  AlertTriangle, 
+import {
+  Lock,
+  Unlock,
+  Shield,
+  AlertTriangle,
   CheckCircle,
   Timer,
   Mail
@@ -33,14 +34,19 @@ export default function EmailSendLock({
   onUnlock,
   onLock,
   children,
-  lockMessage = "邮件发送已锁定，防止误触发送",
-  confirmationText = "我确认我即将发送",
+  lockMessage,
+  confirmationText,
   autoLockTimeout = 300 // 5分钟自动锁定
 }: EmailSendLockProps) {
+  const { t } = useTranslation();
   const [showUnlockDialog, setShowUnlockDialog] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState<number | null>(null);
+
+  // Use defaults from translation if not provided
+  const actualLockMessage = lockMessage || t('email_lock.lock_message_default');
+  const actualConfirmationText = confirmationText || t('email_lock.confirmation_text_default');
 
   // 自动锁定计时器
   useEffect(() => {
@@ -51,7 +57,7 @@ export default function EmailSendLock({
         setTimeRemaining(prev => {
           if (prev === null || prev <= 1) {
             onLock();
-            toast.info('邮件发送已自动锁定');
+            toast.info(t('email_lock.toast_auto_locked'));
             return null;
           }
           return prev - 1;
@@ -67,8 +73,8 @@ export default function EmailSendLock({
 
   // 处理解锁
   const handleUnlock = async () => {
-    if (inputValue.trim() !== confirmationText) {
-      toast.error('确认文本不正确，请重新输入');
+    if (inputValue.trim() !== actualConfirmationText) {
+      toast.error(t('email_lock.toast_text_incorrect'));
       return;
     }
 
@@ -82,14 +88,14 @@ export default function EmailSendLock({
     setInputValue('');
     onUnlock();
     
-    toast.success('邮件发送已解锁，请谨慎操作');
+    toast.success(t('email_lock.toast_unlocked'));
   };
 
   // 处理锁定
   const handleLock = () => {
     onLock();
     setTimeRemaining(null);
-    toast.info('邮件发送已锁定');
+    toast.info(t('email_lock.toast_locked'));
   };
 
   // 格式化剩余时间
@@ -114,16 +120,16 @@ export default function EmailSendLock({
               
               <div>
                 <p className={`font-medium ${isLocked ? 'text-red-800' : 'text-green-800'}`}>
-                  {isLocked ? '🔒 邮件发送已锁定' : '🔓 邮件发送已解锁'}
+                  {isLocked ? t('email_lock.locked_title') : t('email_lock.unlocked_title')}
                 </p>
                 <p className={`text-sm ${isLocked ? 'text-red-600' : 'text-green-600'}`}>
-                  {isLocked ? lockMessage : '可以发送邮件，请谨慎操作'}
+                  {isLocked ? actualLockMessage : t('email_lock.unlock_message')}
                 </p>
                 
                 {!isLocked && timeRemaining && (
                   <p className="text-sm text-orange-600 flex items-center gap-1 mt-1">
                     <Timer className="h-3 w-3" />
-                    自动锁定倒计时: {formatTimeRemaining(timeRemaining)}
+                    {t('email_lock.auto_lock_countdown', { time: formatTimeRemaining(timeRemaining) })}
                   </p>
                 )}
               </div>
@@ -138,7 +144,7 @@ export default function EmailSendLock({
                   className="border-red-300 text-red-700 hover:bg-red-100"
                 >
                   <Shield className="h-4 w-4 mr-1" />
-                  解锁发送
+                  {t('email_lock.unlock_button')}
                 </Button>
               ) : (
                 <Button
@@ -148,7 +154,7 @@ export default function EmailSendLock({
                   className="border-green-300 text-green-700 hover:bg-green-100"
                 >
                   <Lock className="h-4 w-4 mr-1" />
-                  锁定发送
+                  {t('email_lock.lock_button')}
                 </Button>
               )}
             </div>
@@ -167,10 +173,10 @@ export default function EmailSendLock({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-orange-500" />
-              确认解锁邮件发送
+              {t('email_lock.unlock_dialog_title')}
             </DialogTitle>
             <DialogDescription>
-              为了防止误操作，请输入确认文本来解锁邮件发送功能。
+              {t('email_lock.unlock_dialog_description')}
             </DialogDescription>
           </DialogHeader>
 
@@ -178,33 +184,33 @@ export default function EmailSendLock({
             <Alert>
               <Mail className="h-4 w-4" />
               <AlertDescription>
-                <strong>请注意：</strong>解锁后您将能够发送邮件给供应商。请确保所有信息都已确认无误。
+                {t('email_lock.unlock_dialog_warning')}
               </AlertDescription>
             </Alert>
 
             <div className="space-y-2">
               <Label htmlFor="confirmation">
-                请输入确认文本：<span className="font-mono text-blue-600">"{confirmationText}"</span>
+                {t('email_lock.unlock_dialog_input_label')}<span className="font-mono text-blue-600">"{actualConfirmationText}"</span>
               </Label>
               <Input
                 id="confirmation"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder={confirmationText}
+                placeholder={actualConfirmationText}
                 className="font-mono"
                 autoComplete="off"
               />
               
-              {inputValue && inputValue !== confirmationText && (
+              {inputValue && inputValue !== actualConfirmationText && (
                 <p className="text-sm text-red-600">
-                  确认文本不匹配，请重新输入
+                  {t('email_lock.unlock_dialog_input_error')}
                 </p>
               )}
               
-              {inputValue === confirmationText && (
+              {inputValue === actualConfirmationText && (
                 <p className="text-sm text-green-600 flex items-center gap-1">
                   <CheckCircle className="h-3 w-3" />
-                  确认文本正确
+                  {t('email_lock.unlock_dialog_input_success')}
                 </p>
               )}
             </div>
@@ -218,22 +224,22 @@ export default function EmailSendLock({
                 setInputValue('');
               }}
             >
-              取消
+              {t('email_lock.unlock_dialog_cancel')}
             </Button>
             <Button
               onClick={handleUnlock}
-              disabled={inputValue !== confirmationText || isUnlocking}
+              disabled={inputValue !== actualConfirmationText || isUnlocking}
               className="bg-orange-600 hover:bg-orange-700"
             >
               {isUnlocking ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  验证中...
+                  {t('email_lock.unlock_dialog_verifying')}
                 </>
               ) : (
                 <>
                   <Unlock className="h-4 w-4 mr-2" />
-                  确认解锁
+                  {t('email_lock.unlock_dialog_confirm')}
                 </>
               )}
             </Button>

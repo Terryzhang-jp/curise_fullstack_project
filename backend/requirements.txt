@@ -4,7 +4,8 @@ sqlalchemy==2.0.37
 pydantic==2.10.6
 pydantic-settings==2.7.1
 python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
+passlib==1.7.4
+bcrypt==4.2.1
 python-multipart==0.0.20
 alembic==1.14.1
 psycopg2-binary==2.9.10
@@ -14,3 +15,7 @@ pandas==2.2.3
 openpyxl==3.1.5
 XlsxWriter==3.2.2
 PyYAML==6.0.1
+google-generativeai>=0.8.0
+pdf2image>=1.17.0
+Pillow>=10.0.0
+google-cloud-documentai>=2.20.0

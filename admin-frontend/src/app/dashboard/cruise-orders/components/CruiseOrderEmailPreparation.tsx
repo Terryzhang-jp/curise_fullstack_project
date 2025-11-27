@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import { toast } from 'sonner';
 import { excelGeneratorApi, convertToPurchaseOrderRequest } from '@/lib/api/excel-generator';
 import axiosInstance from '@/lib/api/axios';
 import ExcelPreviewModal from '@/components/excel/ExcelPreviewModal';
+import type { Port } from '@/lib/api/types';
 
 // 新的组件导入
 import { SupplierListPanel, SendStatus } from './SupplierListPanel';
@@ -56,6 +58,7 @@ export function CruiseOrderEmailPreparation({
   onNext,
   onBack
 }: CruiseOrderEmailPreparationProps) {
+  const { tp } = usePageTranslation('cruise-orders');
   // 基础数据状态
   const [supplierEmails, setSupplierEmails] = useState<SupplierEmailInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +74,12 @@ export function CruiseOrderEmailPreparation({
   const [excelPreviewData, setExcelPreviewData] = useState<any>(null);
   const [showExcelPreview, setShowExcelPreview] = useState(false);
   const [previewingSupplierId, setPreviewingSupplierId] = useState<number | null>(null);
+
+  // 港口选择状态
+  const [selectedPort, setSelectedPort] = useState<Port | null>(null);
+  const [deliveryAddress, setDeliveryAddress] = useState<string>('神奈川県横浜市中区海岸通り1-1-4');
+  const [deliveryRecipient, setDeliveryRecipient] = useState<string>('株式会社松武');
+  const [contactPerson, setContactPerson] = useState<string>('担当：Ms.トウ 080-6259-5888');
 
   // 初始化数据
   useEffect(() => {
@@ -109,11 +118,11 @@ export function CruiseOrderEmailPreparation({
           const supplierResponse = await axiosInstance.get(`/api/v1/suppliers/${supplierId}`);
           suppliers.push(supplierResponse.data);
         } catch (error) {
-          console.error(`获取供应商 ${supplierId} 信息失败:`, error);
+          console.error(tp('email_preparation.errors.get_supplier_failed', { id: supplierId }), error);
           // 如果获取失败，使用默认信息
           suppliers.push({
             id: supplierId,
-            name: `供应商 ${supplierId}`,
+            name: `${tp('email_preparation.supplier_name_default')} ${supplierId}`,
             email: `supplier${supplierId}@example.com`,
             contact: '',
             phone: ''
@@ -153,7 +162,7 @@ export function CruiseOrderEmailPreparation({
       const initialDrafts = new Map<number, EmailDraft>();
       emailInfos.forEach(info => {
         initialDrafts.set(info.supplierId, {
-          subject: `询价单 - ${info.supplierName}`,
+          subject: tp('email_preparation.quote_subject_template', { supplier: info.supplierName }),
           content: info.emailContent,
           attachments: []
         });
@@ -161,8 +170,8 @@ export function CruiseOrderEmailPreparation({
       setEmailDrafts(initialDrafts);
 
     } catch (error) {
-      console.error('准备邮件数据失败:', error);
-      toast.error('准备邮件数据失败');
+      console.error(tp('email_preparation.errors.prepare_email_failed'), error);
+      toast.error(tp('email_preparation.errors.prepare_email_failed'));
     } finally {
       setLoading(false);
     }
@@ -170,25 +179,25 @@ export function CruiseOrderEmailPreparation({
 
   // 生成默认邮件内容
   const generateDefaultEmailContent = (supplier: any, products: ProductSupplierAssignment[]) => {
-    const productList = products.map(p => 
-      `- ${p.productName} (${p.productCode}): ${p.quantity}个`
+    const productList = products.map(p =>
+      tp('email_preparation.email_template.product_line', { product: p.productName, code: p.productCode, quantity: p.quantity })
     ).join('\n');
 
-    return `尊敬的 ${supplier.name}，
+    return `${tp('email_preparation.email_template.greeting', { supplier: supplier.name })}
 
-我们需要以下产品的报价：
+${tp('email_preparation.email_template.intro')}
 
 ${productList}
 
-请提供详细报价，包括：
-1. 单价和总价
-2. 交货期
-3. 付款条件
-4. 包装规格
+${tp('email_preparation.email_template.requirements')}
+${tp('email_preparation.email_template.requirement_1')}
+${tp('email_preparation.email_template.requirement_2')}
+${tp('email_preparation.email_template.requirement_3')}
+${tp('email_preparation.email_template.requirement_4')}
 
-期待您的回复。
+${tp('email_preparation.email_template.closing')}
 
-谢谢！`;
+${tp('email_preparation.email_template.thanks')}`;
   };
 
   // 供应商选择处理
@@ -214,6 +223,15 @@ ${productList}
       }
       return newSelection;
     });
+  };
+
+  // 港口选择处理
+  const handlePortChange = (port: Port | null, address: string, recipient: string, contact: string) => {
+    console.log('🚢 港口选择变更:', { port: port?.name, address, recipient, contact });
+    setSelectedPort(port);
+    setDeliveryAddress(address);
+    setDeliveryRecipient(recipient);
+    setContactPerson(contact);
   };
 
   const handleSelectAll = () => {
@@ -256,6 +274,11 @@ ${productList}
       }));
       formData.append('products_data', JSON.stringify(productsData));
 
+      // 🔧 添加配送地址、接收方和担当者信息
+      formData.append('delivery_address', deliveryAddress);
+      formData.append('delivery_recipient', deliveryRecipient);
+      formData.append('contact_person', contactPerson);
+
       // 添加自定义附件
       draft.attachments.forEach((file) => {
         formData.append(`additional_attachments`, file);
@@ -268,15 +291,15 @@ ${productList}
       // 检查HTTP状态码，200表示成功
       if (response.status === 200 && response.data.message) {
         setSendingStatus(prev => new Map(prev.set(selectedSupplierId, 'sent')));
-        toast.success(`邮件已发送给 ${supplier.supplierName}`);
+        toast.success(tp('email_preparation.email_send_success', { supplier: supplier.supplierName }));
       } else {
-        throw new Error(response.data.message || '发送失败');
+        throw new Error(response.data.message || tp('email_preparation.errors.send_failed'));
       }
 
     } catch (error) {
-      console.error('发送邮件失败:', error);
+      console.error(tp('email_preparation.errors.send_failed'), error);
       setSendingStatus(prev => new Map(prev.set(selectedSupplierId, 'failed')));
-      toast.error(`发送邮件失败: ${error instanceof Error ? error.message : '未知错误'}`);
+      toast.error(tp('email_preparation.email_send_failed', { error: error instanceof Error ? error.message : tp('email_preparation.errors.unknown_error') }));
     }
   };
 
@@ -285,7 +308,7 @@ ${productList}
     const selectedSuppliers = supplierEmails.filter(s => batchSelection.has(s.supplierId));
 
     if (selectedSuppliers.length === 0) {
-      toast.error('请先选择要发送的供应商');
+      toast.error(tp('email_preparation.please_select_suppliers'));
       return;
     }
 
@@ -298,7 +321,7 @@ ${productList}
       // 🔧 如果没有草稿，使用默认内容
       if (!draft) {
         draft = {
-          subject: `询价单 - ${supplier.supplierName}`,
+          subject: tp('email_preparation.quote_subject_template', { supplier: supplier.supplierName }),
           content: supplier.emailContent,
           attachments: []
         };
@@ -328,6 +351,11 @@ ${productList}
         }));
         formData.append('products_data', JSON.stringify(productsData));
 
+        // 🔧 添加配送地址、接收方和担当者信息
+        formData.append('delivery_address', deliveryAddress);
+        formData.append('delivery_recipient', deliveryRecipient);
+        formData.append('contact_person', contactPerson);
+
         draft.attachments.forEach((file) => {
           formData.append(`additional_attachments`, file);
         });
@@ -340,13 +368,13 @@ ${productList}
         if (response.status === 200 && response.data.message) {
           setSendingStatus(prev => new Map(prev.set(supplier.supplierId, 'sent')));
           successCount++;
-          console.log(`✅ 邮件发送成功: ${supplier.supplierName} (${supplier.email})`);
+          console.log(`✅ ${tp('email_preparation.email_send_success', { supplier: supplier.supplierName })} (${supplier.email})`);
         } else {
-          throw new Error(response.data.message || '发送失败');
+          throw new Error(response.data.message || tp('email_preparation.errors.send_failed'));
         }
 
       } catch (error) {
-        console.error(`❌ 发送邮件给 ${supplier.supplierName} 失败:`, error);
+        console.error(`❌ ${tp('email_preparation.email_send_failed', { error: supplier.supplierName })}:`, error);
         setSendingStatus(prev => new Map(prev.set(supplier.supplierId, 'failed')));
         failedCount++;
       }
@@ -354,13 +382,13 @@ ${productList}
 
     // 提供详细的发送结果反馈
     if (successCount > 0 && failedCount === 0) {
-      toast.success(`批量发送完成！成功发送 ${successCount} 封邮件`);
+      toast.success(tp('email_preparation.batch_send_success', { success: successCount }));
     } else if (successCount > 0 && failedCount > 0) {
-      toast.warning(`批量发送完成！成功 ${successCount} 封，失败 ${failedCount} 封`);
+      toast.warning(tp('email_preparation.batch_send_partial', { success: successCount, failed: failedCount }));
     } else if (failedCount > 0) {
-      toast.error(`批量发送失败！${failedCount} 封邮件发送失败`);
+      toast.error(tp('email_preparation.batch_send_failed', { failed: failedCount }));
     } else {
-      toast.error('没有邮件被发送');
+      toast.error(tp('email_preparation.no_emails_sent'));
     }
   };
 
@@ -377,15 +405,21 @@ ${productList}
     if (!supplier) return;
 
     try {
-      const request = convertToPurchaseOrderRequest(supplier);
+      // 🔧 修复：从产品中提取voyageNumber、originalPoNumber和deliveryDate
+      const voyageNumber = supplier.products[0]?.voyageNumber || '';
+      const poNumber = supplier.products[0]?.originalPoNumber || '';
+      const deliveryDate = supplier.products[0]?.deliveryDate || '';
+      console.log('📋 Excel预览 - 使用的送货地址:', deliveryAddress, '接收方:', deliveryRecipient, '担当者:', contactPerson, 'VOYAGE:', voyageNumber, 'Delivery Date:', deliveryDate);
+      const request = convertToPurchaseOrderRequest(supplier, deliveryDate, deliveryAddress, deliveryRecipient, contactPerson, voyageNumber, poNumber);
+      console.log('📋 Excel预览 - 生成的请求:', request);
       const response = await excelGeneratorApi.previewPurchaseOrder(request);
 
       setExcelPreviewData(response);
       setPreviewingSupplierId(selectedSupplierId);
       setShowExcelPreview(true);
     } catch (error) {
-      console.error('预览Excel失败:', error);
-      toast.error('预览Excel失败');
+      console.error(tp('email_preparation.preview_excel_failed'), error);
+      toast.error(tp('email_preparation.preview_excel_failed'));
     }
   };
 
@@ -396,30 +430,36 @@ ${productList}
     if (!supplier) return;
 
     try {
-      const request = convertToPurchaseOrderRequest(supplier);
+      // 🔧 修复：从产品中提取voyageNumber、originalPoNumber和deliveryDate
+      const voyageNumber = supplier.products[0]?.voyageNumber || '';
+      const poNumber = supplier.products[0]?.originalPoNumber || '';
+      const deliveryDate = supplier.products[0]?.deliveryDate || '';
+      console.log('📥 Excel下载 - 使用的送货地址:', deliveryAddress, '接收方:', deliveryRecipient, '担当者:', contactPerson, 'VOYAGE:', voyageNumber, 'Delivery Date:', deliveryDate);
+      const request = convertToPurchaseOrderRequest(supplier, deliveryDate, deliveryAddress, deliveryRecipient, contactPerson, voyageNumber, poNumber);
+      console.log('📥 Excel下载 - 生成的请求:', request);
 
       if (modificationData) {
         // 如果有修改数据，使用更新API
         const blob = await excelGeneratorApi.updateAndGenerateExcel(modificationData, request);
         excelGeneratorApi.downloadExcelFile(
           blob,
-          `询价单_${supplier.supplierName}_${new Date().toISOString().slice(0, 10)}.xlsx`
+          `${tp('email_preparation.quote_file_prefix')}_${supplier.supplierName}_${new Date().toISOString().slice(0, 10)}.xlsx`
         );
       } else {
         // 使用原始数据，直接调用生成并下载方法
         await excelGeneratorApi.generateAndDownloadPurchaseOrder(request);
       }
 
-      toast.success('Excel文件已下载');
+      toast.success(tp('email_preparation.excel_downloaded'));
     } catch (error) {
-      console.error('下载Excel失败:', error);
-      toast.error('下载Excel失败');
+      console.error('Download Excel failed:', error);
+      toast.error(tp('email_preparation.excel_download_failed'));
     }
   };
 
   // 保存草稿
   const handleSaveDraft = () => {
-    toast.success('草稿已保存');
+    toast.success(tp('email_preparation.draft_saved'));
   };
 
   // 解锁处理（通过EmailSendLock组件的安全确认）
@@ -447,7 +487,7 @@ ${productList}
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        <span className="ml-2">准备邮件数据...</span>
+        <span className="ml-2">{tp('email_preparation.loading_email_data')}</span>
       </div>
     );
   }
@@ -459,8 +499,8 @@ ${productList}
         isLocked={isEmailSendLocked}
         onUnlock={handleUnlock}
         onLock={handleLock}
-        lockMessage="邮件发送已锁定，防止误触发送给供应商"
-        confirmationText="我确认我即将发送邮件"
+        lockMessage={tp('email_preparation.email_lock_message')}
+        confirmationText={tp('email_preparation.email_confirmation_text')}
         autoLockTimeout={300} // 5分钟自动锁定
       >
         {/* 顶部批量操作栏 */}
@@ -505,22 +545,37 @@ ${productList}
               onPreviewExcel={handlePreviewExcel}
               onDownloadExcel={handleDownloadExcel}
               isEmailSendLocked={isEmailSendLocked}
+              selectedPort={selectedPort}
+              onPortChange={handlePortChange}
             />
           </div>
         </div>
       </EmailSendLock>
 
       {/* Excel预览模态框 */}
-      {showExcelPreview && excelPreviewData && selectedSupplierId && (
-        <ExcelPreviewModal
-          isOpen={showExcelPreview}
-          onClose={() => setShowExcelPreview(false)}
-          purchaseOrderRequest={convertToPurchaseOrderRequest(
-            supplierEmails.find(s => s.supplierId === selectedSupplierId) || {} as any
-          )}
-          onDownload={handleDownloadExcel}
-        />
-      )}
+      {showExcelPreview && excelPreviewData && selectedSupplierId && (() => {
+        const supplier = supplierEmails.find(s => s.supplierId === selectedSupplierId) || {} as any;
+        // 🔧 修复：从产品中提取voyageNumber、originalPoNumber和deliveryDate
+        const voyageNumber = supplier.products?.[0]?.voyageNumber || '';
+        const poNumber = supplier.products?.[0]?.originalPoNumber || '';
+        const deliveryDate = supplier.products?.[0]?.deliveryDate || '';
+        return (
+          <ExcelPreviewModal
+            isOpen={showExcelPreview}
+            onClose={() => setShowExcelPreview(false)}
+            purchaseOrderRequest={convertToPurchaseOrderRequest(
+              supplier,
+              deliveryDate,
+              deliveryAddress,
+              deliveryRecipient,
+              contactPerson,
+              voyageNumber,
+              poNumber
+            )}
+            onDownload={handleDownloadExcel}
+          />
+        );
+      })()}
     </div>
   );
 }

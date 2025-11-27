@@ -1,0 +1,156 @@
+{
+  "page_header": {
+    "title": "データアップロードセンター",
+    "description": "データテーブルを選択し、構造情報を確認して、データアップロードを準備します"
+  },
+  "actions": {
+    "download_template": "テンプレートダウンロード",
+    "refresh": "更新",
+    "upload_file": "ファイル選択",
+    "uploading": "アップロード中...",
+    "next_step": "次へ：データ検証",
+    "remove_file": "ファイル削除",
+    "cancel": "キャンセル",
+    "download": "テンプレートダウンロード"
+  },
+  "steps": {
+    "step1_title": "ステップ1：データテーブル選択",
+    "step1_description": "ドロップダウンリストから表示またはアップロードするデータテーブルを選択します",
+    "step2_title": "ステップ2：テーブル情報確認",
+    "step3_title": "ステップ3：Excelファイルアップロード"
+  },
+  "table_selector": {
+    "label": "データテーブル選択",
+    "required": "*",
+    "placeholder": "表示するデータテーブルを選択してください...",
+    "count_suffix": "件"
+  },
+  "connection_status": {
+    "title": "データベース接続状態:",
+    "connecting": "接続中...",
+    "connected": "接続済み",
+    "disconnected": "未接続"
+  },
+  "table_info": {
+    "loading": "テーブル情報を取得中...",
+    "no_selection": "まずデータテーブルを選択してください",
+    "statistics": {
+      "total_records": "総レコード数",
+      "field_count": "フィールド数",
+      "required_fields": "必須フィールド",
+      "related_tables": "関連テーブル"
+    },
+    "structure_title": "テーブル構造情報",
+    "structure_description": "すべてのフィールドの名前、タイプ、制約情報を表示",
+    "required_fields_title": "必須フィールド",
+    "optional_fields_title": "オプションフィールド",
+    "primary_key": "主キー",
+    "foreign_key": "外部キー",
+    "preview_title": "データプレビュー",
+    "preview_subtitle": "先頭 {count} 行",
+    "preview_description": "現在のテーブルの実際のデータサンプル",
+    "required_indicator": "*",
+    "null_value": "null",
+    "foreign_relations_title": "外部キー関係",
+    "foreign_relations_description": "このテーブルと他のテーブルの関連関係"
+  },
+  "file_upload": {
+    "title": "Excelファイルアップロード",
+    "description": "{table} データを含むExcelファイルをアップロードして検証・インポートします",
+    "no_table_selected": "まずデータテーブルを選択してください",
+    "drag_drop_text": "Excelファイルをここにドラッグ&ドロップするか、クリックしてファイルを選択",
+    "supported_formats": "対応形式：.xlsx、.xls、.csv",
+    "file_uploaded_success": "アップロード成功",
+    "invalid_file_format": "Excelファイル (.xlsx, .xls) をアップロードしてください",
+    "file_size_label": "{size}"
+  },
+  "template_download": {
+    "dialog_title": "Excelテンプレートダウンロード",
+    "dialog_description": "データテーブルタイプを選択し、対応するExcelインポートテンプレートファイルをダウンロードします",
+    "loading": "テンプレートリストを読み込み中...",
+    "loading_error": "テンプレートリストの取得に失敗しました。再試行してください",
+    "select_template": "データテーブルテンプレート選択",
+    "required": "*",
+    "placeholder": "ダウンロードするテンプレートタイプを選択してください...",
+    "field_count": "{count} フィールド",
+    "has_dependencies": "依存関係あり",
+    "includes_fields": "含まれるフィールド ({count} 個)",
+    "required_fields_note": "* マークの付いたものは必須フィールドです",
+    "dependencies_title": "依存関係:",
+    "dependencies_description": "このテーブルは以下のデータテーブルに依存しています: {tables}",
+    "dependencies_note": "依存するデータテーブルを先にインポートしてください。",
+    "no_templates": "利用可能なテンプレートがありません",
+    "downloading": "ダウンロード中...",
+    "download_success": "テンプレート \"{name}\" のダウンロードが完了しました",
+    "download_error": "テンプレートダウンロードに失敗しました。再試行してください",
+    "select_template_error": "ダウンロードするテンプレートを選択してください"
+  },
+  "validation": {
+    "page_title": "データ検証",
+    "back_button": "アップロードに戻る",
+    "file_info": "ファイル情報",
+    "table_info": "対象テーブル",
+    "step1_title": "第1段階：基本検証",
+    "step1_description": "Excelファイル形式と基本データ整合性の検証",
+    "step2_title": "第2段階：業務検証",
+    "step2_description": "既存システムとのデータ互換性検証",
+    "start_validation": "検証開始",
+    "validation_progress": "検証進捗",
+    "step_pending": "待機中",
+    "step_running": "実行中",
+    "step_completed": "完了",
+    "step_failed": "失敗",
+    "steps": {
+      "column_completeness": {
+        "title": "カラム名完全性検証",
+        "description": "Excelのカラム名がすべての必須フィールドとオプションフィールドを含むかチェック"
+      },
+      "required_fields": {
+        "title": "必須フィールド完全性検証",
+        "description": "必須フィールドの列が存在するかチェック"
+      },
+      "duplicate_rows": {
+        "title": "データ重複性検証",
+        "description": "Excel内に完全に同じ行（重複データ）があるかチェック"
+      },
+      "empty_required": {
+        "title": "必須フィールド空値検証",
+        "description": "必須フィールドのすべての行に値があるか（空値なし）チェック"
+      },
+      "uniqueness_check": {
+        "title": "一意性検証",
+        "description": "データが既存レコードと重複していないかチェック"
+      },
+      "foreign_key_check": {
+        "title": "外部キー参照検証",
+        "description": "外部キーIDが参照テーブルに存在するか検証"
+      },
+      "duplicate_full_row_check": {
+        "title": "完全同一データ行検証",
+        "description": "完全に同じデータレコードが存在するかチェック"
+      },
+      "business_rules_check": {
+        "title": "業務ルール検証",
+        "description": "データが業務ルール要件に適合するか検証"
+      }
+    }
+  },
+  "table_names": {
+    "users": "ユーザー管理",
+    "countries": "国データ",
+    "ports": "港湾データ",
+    "companies": "会社データ",
+    "ships": "船舶データ",
+    "categories": "カテゴリデータ",
+    "suppliers": "サプライヤーデータ",
+    "products": "商品データ",
+    "orders": "注文データ",
+    "cruise_orders": "クルーズ注文"
+  },
+  "messages": {
+    "loading_tables": "テーブルリストの取得に失敗しました。ネットワーク接続を確認してください",
+    "table_info_error": "テーブル {table} の情報取得に失敗しました",
+    "file_validation_error": "まずデータテーブルを選択してExcelファイルをアップロードしてください",
+    "network_error": "ネットワーク接続に失敗しました。再試行してください"
+  }
+}

@@ -9,8 +9,10 @@ import { getCompanies } from "@/lib/api/companies";
 import type { Company } from "@/lib/api/types";
 import { toast } from "sonner";
 import CompanyForm from "./components/CompanyForm";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function CompaniesPage() {
+  const { tp, t } = usePageTranslation('companies');
   const [isOpen, setIsOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
 
@@ -36,37 +38,37 @@ export default function CompaniesPage() {
   const handleSuccess = () => {
     setIsOpen(false);
     refetch();
-    toast.success(editingCompany ? "公司更新成功" : "公司添加成功");
+    toast.success(editingCompany ? tp('messages.update_success') : tp('messages.add_success'));
   };
 
   if (error) {
-    return <div className="p-6">加载失败: {JSON.stringify(error)}</div>;
+    return <div className="p-6">{tp('messages.load_error')}: {JSON.stringify(error)}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title="公司管理"
-        description="管理系统中的公司信息"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
-          <Button onClick={handleAdd}>添加公司</Button>
+          <Button onClick={handleAdd}>{tp('actions.add_company')}</Button>
         }
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>公司名称</TableHead>
-                <TableHead>所属国家</TableHead>
-                <TableHead>联系人</TableHead>
-                <TableHead>联系方式</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.id')}</TableHead>
+                <TableHead>{tp('table_headers.company_name')}</TableHead>
+                <TableHead>{tp('table_headers.country')}</TableHead>
+                <TableHead>{tp('table_headers.contact')}</TableHead>
+                <TableHead>{tp('table_headers.contact_info')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -75,11 +77,11 @@ export default function CompaniesPage() {
                   <TableRow key={company.id}>
                     <TableCell>{company.id}</TableCell>
                     <TableCell>{company.name}</TableCell>
-                    <TableCell>{company.country?.name || `国家ID: ${company.country_id}`}</TableCell>
+                    <TableCell>{company.country?.name || tp('messages.country_fallback', { countryId: company.country_id })}</TableCell>
                     <TableCell>{company.contact || "-"}</TableCell>
                     <TableCell>
-                      {company.phone ? <div>电话: {company.phone}</div> : null}
-                      {company.email ? <div>邮箱: {company.email}</div> : null}
+                      {company.phone ? <div>{tp('contact_info.phone')}: {company.phone}</div> : null}
+                      {company.email ? <div>{tp('contact_info.email')}: {company.email}</div> : null}
                       {!company.phone && !company.email ? "-" : null}
                     </TableCell>
                     <TableCell>
@@ -90,7 +92,7 @@ export default function CompaniesPage() {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {company.status ? "启用" : "禁用"}
+                        {company.status ? tp('status.enabled') : tp('status.disabled')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -100,7 +102,7 @@ export default function CompaniesPage() {
                           size="sm"
                           onClick={() => handleEdit(company)}
                         >
-                          编辑
+                          {tp('actions.edit')}
                         </Button>
                       </div>
                     </TableCell>
@@ -109,7 +111,7 @@ export default function CompaniesPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-8">
-                    暂无数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

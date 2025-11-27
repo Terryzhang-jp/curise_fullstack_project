@@ -1,0 +1,293 @@
+{
+  "page_title": "邮轮订单导入",
+  "page_description": "上传邮轮订单Excel文件，系统会自动解析订单和产品信息",
+  "steps": {
+    "upload": "上传文件",
+    "analysis": "分析数据",
+    "match": "产品匹配",
+    "supplier_assignment": "供应商分配",
+    "email_preparation": "询价邮件",
+    "complete": "流程完成"
+  },
+  "upload": {
+    "title": "上传邮轮订单文件",
+    "description": "请先选择目的地国家和港口，然后上传Excel格式的订单文件",
+    "destination_country": "目的地国家",
+    "destination_port": "目的地港口",
+    "loading": "加载中...",
+    "select_country": "选择国家",
+    "select_port": "选择港口",
+    "select_country_first": "请先选择国家",
+    "drag_file": "拖拽文件到此处或点击选择",
+    "supported_formats": "支持 .xlsx 和 .xls 格式",
+    "reselect": "重新选择",
+    "parsing": "解析中...",
+    "start_parsing": "开始解析",
+    "file_format_title": "文件格式要求",
+    "file_format_requirements": {
+      "header_detail": "文件应包含 HEADER 行（订单信息）和 DETAIL 行（产品信息）",
+      "header_fields": "HEADER 行字段：Type, PO No, Ship, Supplier, Destination, Delivery Date, Currency",
+      "detail_fields": "DETAIL 行字段：Type, Description, Quantity, Unit Price, Total, Currency",
+      "multiple_orders": "支持多个订单在同一文件中"
+    }
+  },
+  "errors": {
+    "excel_file_required": "请选择Excel文件 (.xlsx 或 .xls)",
+    "file_required": "请先选择文件",
+    "country_required": "请选择目的地国家",
+    "port_required": "请选择目的地港口",
+    "load_countries_failed": "加载国家列表失败",
+    "load_ports_failed": "加载港口列表失败",
+    "upload_failed": "上传失败"
+  },
+  "success": {
+    "upload_complete": "成功解析 {orders} 个订单，{products} 个产品"
+  },
+  "completion": {
+    "title": "流程完成！",
+    "message": "邮轮订单处理流程已完成，询价邮件已发送给相关供应商。",
+    "new_order_button": "处理新订单"
+  },
+  "analysis": {
+    "title": "数据分析结果",
+    "description": "请检查解析结果，确认无误后可进行下一步",
+    "loading": "分析数据中...",
+    "stats": {
+      "total_orders": "总订单数",
+      "total_products": "总产品数",
+      "total_amount": "总金额",
+      "supplier_count": "供应商数量"
+    },
+    "by_supplier_title": "按供应商统计",
+    "orders_unit": "个订单",
+    "order_details_title": "订单详情",
+    "products_unit": "个产品",
+    "product_details": "产品明细",
+    "back_button": "返回上传",
+    "next_button": "确认数据，继续导入",
+    "errors": {
+      "load_failed": "获取分析数据失败"
+    }
+  },
+  "match": {
+    "title": "产品数据匹配",
+    "description": "将邮轮订单中的产品与数据库中的产品进行匹配，检查数据一致性",
+    "start_title": "开始产品匹配",
+    "start_description": "点击下方按钮开始匹配邮轮订单中的 {count} 个产品",
+    "matching": "匹配中...",
+    "start_button": "开始匹配",
+    "success_message": "匹配完成！{matched}/{total} 个产品成功匹配",
+    "product_selection": "产品选择",
+    "selected_count": "已选择 {selected} / {total} 个产品",
+    "select_all_matched": "全选匹配成功",
+    "select_only_matched": "只选匹配成功",
+    "select_none": "全不选",
+    "stats": {
+      "total_products": "总产品数",
+      "matched": "匹配成功",
+      "not_matched": "未匹配",
+      "match_rate": "匹配率"
+    },
+    "status": {
+      "matched": "匹配成功",
+      "possible_match": "可能匹配",
+      "not_matched": "未匹配",
+      "error": "匹配错误"
+    },
+    "results_details": "匹配结果详情",
+    "quantity": "数量",
+    "unit_price": "单价",
+    "total_price": "总价",
+    "cruise_product": "邮轮订单产品",
+    "database_product": "数据库匹配产品",
+    "product_name": "产品名称",
+    "product_id": "产品ID",
+    "product_code": "产品代码",
+    "product_name_en": "产品名称(英)",
+    "product_name_zh": "产品名称(中)",
+    "product_name_jp": "产品名称(日)",
+    "purchase_price": "采购价格",
+    "match_reason": "匹配原因",
+    "no_match_found": "未找到匹配的产品",
+    "reason": "原因",
+    "back_button": "返回分析",
+    "next_button": "继续 → 供应商分配 ({count}个产品)",
+    "errors": {
+      "match_failed": "产品匹配失败"
+    }
+  },
+  "supplier_assignment": {
+    "title": "供应商产品分配",
+    "description": "按供应商分组，选择要询价的产品并调整价格数量",
+    "stats": {
+      "available_products": "可选产品",
+      "selected_products": "已选产品",
+      "involved_suppliers": "涉及供应商",
+      "quote_suppliers": "询价供应商"
+    },
+    "loading": "加载供应商信息中...",
+    "at_least_one_product": "请至少选择一个产品",
+    "back_button": "返回产品选择",
+    "next_button": "继续 → 准备询价邮件 ({count}个供应商)",
+    "original_quantity": "原数量: {quantity}",
+    "original_price": "原价: {price}",
+    "quantity_label": "数量",
+    "unit_price_label": "单价 ({currency})",
+    "total_price_label": "总价",
+    "supplier_subtotal": "{name} 小计: {count} 个产品",
+    "selected": "已选",
+    "select_all": "全选",
+    "errors": {
+      "fetch_suppliers_failed": "获取产品供应商信息失败:",
+      "get_suppliers_failed": "获取供应商信息失败"
+    }
+  },
+  "email_preparation": {
+    "excel_downloaded": "Excel文件已下载",
+    "excel_download_failed": "下载Excel失败",
+    "draft_saved": "草稿已保存",
+    "quote_file_prefix": "询价单",
+    "loading_email_data": "准备邮件数据...",
+    "email_lock_message": "邮件发送已锁定，防止误触发送给供应商",
+    "email_confirmation_text": "我确认我即将发送邮件",
+    "supplier_name_default": "供应商",
+    "email_send_success": "邮件已发送给 {supplier}",
+    "email_send_failed": "发送邮件失败: {error}",
+    "please_select_suppliers": "请先选择要发送的供应商",
+    "batch_send_success": "批量发送完成！成功发送 {success} 封邮件",
+    "batch_send_partial": "批量发送完成！成功 {success} 封，失败 {failed} 封",
+    "batch_send_failed": "批量发送失败！{failed} 封邮件发送失败",
+    "no_emails_sent": "没有邮件被发送",
+    "preview_excel_failed": "预览Excel失败",
+    "quote_subject_template": "询价单 - {supplier}",
+    "email_template": {
+      "greeting": "尊敬的 {supplier}，",
+      "intro": "我们需要以下产品的报价：",
+      "requirements": "请提供详细报价，包括：",
+      "requirement_1": "1. 单价和总价",
+      "requirement_2": "2. 交货期",
+      "requirement_3": "3. 付款条件",
+      "requirement_4": "4. 包装规格",
+      "closing": "期待您的回复。",
+      "thanks": "谢谢！",
+      "product_line": "- {product} ({code}): {quantity}个"
+    },
+    "errors": {
+      "prepare_email_failed": "准备邮件数据失败",
+      "get_supplier_failed": "获取供应商 {id} 信息失败:",
+      "send_failed": "发送失败",
+      "unknown_error": "未知错误"
+    },
+    "supplier_list": {
+      "title": "供应商列表",
+      "selected_count": "已选择 {count} 个",
+      "select_all": "全选",
+      "sent_count": "已发送: {count}",
+      "pending_count": "待发送: {count}",
+      "total_suppliers": "总供应商:",
+      "total_value": "总价值:",
+      "products_count": "{count} 个产品",
+      "status": {
+        "sent": "已发送",
+        "sending": "发送中",
+        "failed": "发送失败",
+        "pending": "待发送"
+      }
+    },
+    "batch_operation": {
+      "suppliers_total": "供应商总数",
+      "sent": "已发送",
+      "pending": "待发送",
+      "sending": "发送中",
+      "failed": "发送失败",
+      "total_value": "总价值",
+      "selected_suppliers": "已选择 {count} 个供应商",
+      "email_locked": "邮件发送已锁定",
+      "email_unlocked": "邮件发送已解锁",
+      "send_selected": "发送选中 ({count})",
+      "send_all": "发送全部 ({count})",
+      "send_progress": "发送进度",
+      "lock_message": "邮件发送已锁定，防止误触发送。点击\"已锁定\"按钮解锁后可发送邮件。",
+      "unlock_message": "解锁发送",
+      "send_hint_selected": "可以发送选中的 {selected} 个供应商的邮件，或发送全部 {pending} 个待发送邮件。",
+      "send_hint_all": "可以发送全部 {pending} 个待发送邮件。请先选择供应商或直接发送全部。"
+    },
+    "email_editor": {
+      "select_supplier": {
+        "title": "选择供应商",
+        "description": "请从左侧列表选择一个供应商开始编辑邮件"
+      },
+      "compose_email": "撰写邮件",
+      "recipient": "收件人",
+      "email_template": "邮件模板",
+      "loading_templates": "加载模板中...",
+      "no_templates": "暂无可用模板",
+      "select_template": "选择邮件模板（可选）",
+      "create_template_first": "请先在系统设置中创建邮件模板",
+      "template_help": "选择模板将自动填充主题和正文内容",
+      "template_help_create": "请在系统设置 > 邮件模板中创建模板",
+      "subject": "主题",
+      "subject_placeholder": "请输入邮件主题",
+      "content": "邮件正文",
+      "content_placeholder": "请输入邮件内容...",
+      "attachments": "附件",
+      "system_attachments": "系统自动附件",
+      "quote_filename": "询价单_{supplier}_{date}.xlsx",
+      "label_filename": "BOXラベル&Palletラベル(A4横).xlsx",
+      "upload_attachment": "点击上传附件",
+      "upload_format": "支持 PDF, Word, Excel, 图片等格式",
+      "custom_attachments": "自定义附件",
+      "attachment_added": "已添加 {count} 个附件",
+      "delivery_date": "待确认",
+      "buttons": {
+        "preview_excel": "预览Excel",
+        "download_excel": "下载Excel",
+        "save_draft": "保存草稿",
+        "sending": "发送中...",
+        "sent": "已发送",
+        "send_email": "发送邮件"
+      },
+      "errors": {
+        "load_templates_failed": "加载邮件模板失败:"
+      },
+      "defaults": {
+        "subject_template": "询价单 - {supplier}",
+        "delivery_port": "指定港口",
+        "contact_person": "采购部",
+        "contact_email": "procurement@company.com",
+        "product_line": "• {product} ({code}): {quantity}个 - 单价待询",
+        "additional_notes": "请确保产品新鲜度和质量"
+      }
+    }
+  },
+  "port_selector": {
+    "title": "配送港口选择",
+    "default_port": "默认地址（横浜）",
+    "default_address": "神奈川県横浜市中区海岸通り1-1-4 株式会社松武",
+    "custom_input": "手动输入地址",
+    "custom_input_description": "输入自定义配送地址",
+    "custom_address": "自定义地址",
+    "custom_address_input": "自定义配送地址",
+    "custom_address_placeholder": "请输入完整的配送地址...",
+    "recipient_name": "接收方名称",
+    "recipient_placeholder": "例如：株式会社松武",
+    "contact_person_title": "担当者",
+    "contact_person_select": "选择担当者",
+    "default_contact": "默认担当者",
+    "custom_contact_input": "自定义担当者",
+    "contact_placeholder": "请输入担当者信息...",
+    "search_placeholder": "搜索港口名称或位置...",
+    "no_results": "未找到匹配的港口",
+    "delivery_address": "配送地址",
+    "loading": "加载港口列表中...",
+    "load_error": "加载港口列表失败",
+    "confirm": "确认",
+    "cancel": "取消"
+  },
+  "confirm": {
+    "errors": {
+      "no_order_selected": "请至少选择一个订单",
+      "confirm_failed": "确认订单失败"
+    }
+  }
+}

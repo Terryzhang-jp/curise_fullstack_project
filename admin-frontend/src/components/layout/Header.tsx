@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 import useAuthStore from "@/lib/auth/authStore";
+import { usePageTranslation } from "@/lib/i18n/hooks";
+import { LanguageSelector } from "@/components/i18n/LanguageSelector";
 
 interface HeaderProps {
   onToggleSidebar?: () => void;
 }
 
 export default function Header({ onToggleSidebar }: HeaderProps) {
+  const { tp, t } = usePageTranslation('header');
   const { user, logout } = useAuthStore();
   const router = useRouter();
 
@@ -30,44 +33,47 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
               size="sm"
               onClick={onToggleSidebar}
               className="flex md:flex"
-              title="切换侧边栏"
+              title={tp('toggle_sidebar')}
             >
               <Menu className="h-4 w-4" />
             </Button>
           )}
           <Link href="/dashboard">
-            <h1 className="text-xl font-bold">邮轮管理系统</h1>
+            <h1 className="text-xl font-bold">{tp('system_title')}</h1>
           </Link>
         </div>
 
         <nav className="hidden md:flex items-center space-x-6">
           <Link href="/dashboard" className="text-sm font-medium hover:text-slate-900">
-            首页
+            {tp('navigation.home')}
           </Link>
           <Link href="/dashboard/products" className="text-sm font-medium hover:text-slate-900">
-            产品管理
+            {tp('navigation.products')}
           </Link>
           <Link href="/dashboard/suppliers" className="text-sm font-medium hover:text-slate-900">
-            供应商管理
+            {tp('navigation.suppliers')}
           </Link>
           <Link href="/dashboard/orders" className="text-sm font-medium hover:text-slate-900">
-            订单管理
+            {tp('navigation.orders')}
           </Link>
           {user?.role === "superadmin" && (
             <Link href="/dashboard/users" className="text-sm font-medium hover:text-slate-900">
-              用户管理
+              {tp('navigation.users')}
             </Link>
           )}
         </nav>
 
         <div className="flex items-center space-x-4">
+          {/* 语言选择器 */}
+          <LanguageSelector variant="minimal" />
+
           {user && (
             <div className="flex items-center space-x-4">
               <span className="text-sm font-medium">
                 {user.full_name || user.email} ({user.role})
               </span>
               <Button variant="outline" size="sm" onClick={handleLogout}>
-                退出
+                {tp('actions.logout')}
               </Button>
             </div>
           )}

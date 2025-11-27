@@ -1,13 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePageTranslation } from '@/lib/i18n/hooks';
+import { useI18n } from '@/lib/i18n/context';
+import { smartTranslateMatchReason } from '@/lib/utils/match-reason-translator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { 
-  CheckCircle2, 
-  XCircle, 
-  AlertCircle, 
+import {
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
   Search,
   Package,
   Database,
@@ -15,11 +18,11 @@ import {
   ChevronUp,
   ChevronDown
 } from 'lucide-react';
-import { 
-  CruiseOrderUploadResponse, 
+import {
+  CruiseOrderUploadResponse,
   CruiseOrderMatchResponse,
   ProductMatchResult,
-  cruiseOrdersApi 
+  cruiseOrdersApi
 } from '@/lib/api/cruise-orders';
 import { toast } from 'sonner';
 
@@ -30,6 +33,8 @@ interface CruiseOrderMatchProps {
 }
 
 export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatchProps) {
+  const { tp } = usePageTranslation('cruise-orders');
+  const { locale } = useI18n();
   const [matchResults, setMatchResults] = useState<CruiseOrderMatchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
@@ -40,10 +45,10 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
     try {
       const result = await cruiseOrdersApi.matchProducts({ upload_id: uploadData.upload_id });
       setMatchResults(result);
-      toast.success(`匹配完成！${result.matched_products}/${result.total_products} 个产品成功匹配`);
+      toast.success(tp('match.success_message', { matched: result.matched_products, total: result.total_products }));
     } catch (error: any) {
-      console.error('产品匹配失败:', error);
-      toast.error(error.response?.data?.detail || '产品匹配失败');
+      console.error('Product matching failed:', error);
+      toast.error(error.response?.data?.detail || tp('match.errors.match_failed'));
     } finally {
       setLoading(false);
     }
@@ -111,13 +116,13 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
   const getStatusText = (status: string) => {
     switch (status) {
       case 'matched':
-        return '匹配成功';
+        return tp('match.status.matched');
       case 'possible_match':
-        return '可能匹配';
+        return tp('match.status.possible_match');
       case 'not_matched':
-        return '未匹配';
+        return tp('match.status.not_matched');
       default:
-        return '匹配错误';
+        return tp('match.status.error');
     }
   };
 
@@ -144,9 +149,9 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-xl font-semibold mb-2">产品数据匹配</h2>
+        <h2 className="text-xl font-semibold mb-2">{tp('match.title')}</h2>
         <p className="text-gray-600">
-          将邮轮订单中的产品与数据库中的产品进行匹配，检查数据一致性
+          {tp('match.description')}
         </p>
       </div>
 
@@ -154,20 +159,20 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
         <Card>
           <CardContent className="p-8 text-center">
             <Database className="w-16 h-16 text-blue-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium mb-2">开始产品匹配</h3>
+            <h3 className="text-lg font-medium mb-2">{tp('match.start_title')}</h3>
             <p className="text-gray-600 mb-6">
-              点击下方按钮开始匹配邮轮订单中的 {uploadData.total_products} 个产品
+              {tp('match.start_description', { count: uploadData.total_products })}
             </p>
             <Button onClick={handleMatch} disabled={loading} className="px-8">
               {loading ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  匹配中...
+                  {tp('match.matching')}
                 </>
               ) : (
                 <>
                   <Search className="w-4 h-4 mr-2" />
-                  开始匹配
+                  {tp('match.start_button')}
                 </>
               )}
             </Button>
@@ -179,20 +184,20 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-medium text-blue-900">产品选择</h3>
+                <h3 className="font-medium text-blue-900">{tp('match.product_selection')}</h3>
                 <p className="text-sm text-blue-700">
-                  已选择 {selectedProducts.size} / {matchResults.total_products} 个产品
+                  {tp('match.selected_count', { selected: selectedProducts.size, total: matchResults.total_products })}
                 </p>
               </div>
               <div className="flex space-x-2">
                 <Button variant="outline" size="sm" onClick={handleSelectAll}>
-                  全选匹配成功
+                  {tp('match.select_all_matched')}
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleSelectMatched}>
-                  只选匹配成功
+                  {tp('match.select_only_matched')}
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleSelectNone}>
-                  全不选
+                  {tp('match.select_none')}
                 </Button>
               </div>
             </div>
@@ -205,7 +210,7 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
                 <div className="flex items-center space-x-2">
                   <Package className="w-5 h-5 text-blue-500" />
                   <div>
-                    <p className="text-sm text-gray-600">总产品数</p>
+                    <p className="text-sm text-gray-600">{tp('match.stats.total_products')}</p>
                     <p className="text-2xl font-bold">{matchResults.total_products}</p>
                   </div>
                 </div>
@@ -217,7 +222,7 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
                 <div className="flex items-center space-x-2">
                   <CheckCircle2 className="w-5 h-5 text-green-500" />
                   <div>
-                    <p className="text-sm text-gray-600">匹配成功</p>
+                    <p className="text-sm text-gray-600">{tp('match.stats.matched')}</p>
                     <p className="text-2xl font-bold text-green-600">{matchResults.matched_products}</p>
                   </div>
                 </div>
@@ -229,7 +234,7 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
                 <div className="flex items-center space-x-2">
                   <XCircle className="w-5 h-5 text-red-500" />
                   <div>
-                    <p className="text-sm text-gray-600">未匹配</p>
+                    <p className="text-sm text-gray-600">{tp('match.stats.not_matched')}</p>
                     <p className="text-2xl font-bold text-red-600">{matchResults.unmatched_products}</p>
                   </div>
                 </div>
@@ -241,7 +246,7 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
                 <div className="flex items-center space-x-2">
                   <TrendingUp className="w-5 h-5 text-purple-500" />
                   <div>
-                    <p className="text-sm text-gray-600">匹配率</p>
+                    <p className="text-sm text-gray-600">{tp('match.stats.match_rate')}</p>
                     <p className="text-2xl font-bold text-purple-600">
                       {((matchResults.matched_products / matchResults.total_products) * 100).toFixed(1)}%
                     </p>
@@ -256,7 +261,7 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Search className="w-5 h-5" />
-                <span>匹配结果详情</span>
+                <span>{tp('match.results_details')}</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -282,8 +287,8 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
                                   {result.cruise_product.item_code}
                                 </span>
                               )}
-                              <span>数量: {result.cruise_product.quantity}</span>
-                              <span>单价: {formatCurrency(result.cruise_product.unit_price)}</span>
+                              <span>{tp('match.quantity')}: {result.cruise_product.quantity}</span>
+                              <span>{tp('match.unit_price')}: {formatCurrency(result.cruise_product.unit_price)}</span>
                             </div>
                           </div>
                         </div>
@@ -313,41 +318,41 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {/* 邮轮订单产品信息 */}
                           <div>
-                            <h4 className="font-medium text-blue-600 mb-2">邮轮订单产品</h4>
+                            <h4 className="font-medium text-blue-600 mb-2">{tp('match.cruise_product')}</h4>
                             <div className="space-y-1 text-sm">
-                              <p><strong>产品名称:</strong> {result.cruise_product.product_name}</p>
+                              <p><strong>{tp('match.product_name')}:</strong> {result.cruise_product.product_name}</p>
                               {result.cruise_product.product_id && (
-                                <p><strong>产品ID:</strong> {result.cruise_product.product_id}</p>
+                                <p><strong>{tp('match.product_id')}:</strong> {result.cruise_product.product_id}</p>
                               )}
                               {result.cruise_product.item_code && (
-                                <p><strong>产品代码:</strong> {result.cruise_product.item_code}</p>
+                                <p><strong>{tp('match.product_code')}:</strong> {result.cruise_product.item_code}</p>
                               )}
-                              <p><strong>数量:</strong> {result.cruise_product.quantity}</p>
-                              <p><strong>单价:</strong> {formatCurrency(result.cruise_product.unit_price)}</p>
-                              <p><strong>总价:</strong> {formatCurrency(result.cruise_product.total_price)}</p>
+                              <p><strong>{tp('match.quantity')}:</strong> {result.cruise_product.quantity}</p>
+                              <p><strong>{tp('match.unit_price')}:</strong> {formatCurrency(result.cruise_product.unit_price)}</p>
+                              <p><strong>{tp('match.total_price')}:</strong> {formatCurrency(result.cruise_product.total_price)}</p>
                             </div>
                           </div>
 
                           {/* 数据库匹配产品信息 */}
                           <div>
-                            <h4 className="font-medium text-green-600 mb-2">数据库匹配产品</h4>
+                            <h4 className="font-medium text-green-600 mb-2">{tp('match.database_product')}</h4>
                             {result.matched_product ? (
                               <div className="space-y-1 text-sm">
-                                <p><strong>产品名称(英):</strong> {result.matched_product.product_name_en}</p>
+                                <p><strong>{tp('match.product_name_en')}:</strong> {result.matched_product.product_name_en}</p>
                                 {result.matched_product.product_name_zh && (
-                                  <p><strong>产品名称(中):</strong> {result.matched_product.product_name_zh}</p>
+                                  <p><strong>{tp('match.product_name_zh')}:</strong> {result.matched_product.product_name_zh}</p>
                                 )}
                                 {result.matched_product.product_name_jp && (
-                                  <p><strong>产品名称(日):</strong> {result.matched_product.product_name_jp}</p>
+                                  <p><strong>{tp('match.product_name_jp')}:</strong> {result.matched_product.product_name_jp}</p>
                                 )}
-                                <p><strong>产品代码:</strong> {result.matched_product.code}</p>
-                                <p><strong>采购价格:</strong> {formatCurrency(result.matched_product.purchase_price, result.matched_product.currency)}</p>
-                                <p><strong>匹配原因:</strong> {result.match_reason}</p>
+                                <p><strong>{tp('match.product_code')}:</strong> {result.matched_product.code}</p>
+                                <p><strong>{tp('match.purchase_price')}:</strong> {formatCurrency(result.matched_product.purchase_price, result.matched_product.currency)}</p>
+                                <p><strong>{tp('match.match_reason')}:</strong> {smartTranslateMatchReason(result.match_reason, locale as 'zh' | 'ja')}</p>
                               </div>
                             ) : (
                               <div className="text-sm text-gray-500">
-                                <p>未找到匹配的产品</p>
-                                <p><strong>原因:</strong> {result.match_reason}</p>
+                                <p>{tp('match.no_match_found')}</p>
+                                <p><strong>{tp('match.reason')}:</strong> {smartTranslateMatchReason(result.match_reason, locale as 'zh' | 'ja')}</p>
                               </div>
                             )}
                           </div>
@@ -365,14 +370,14 @@ export function CruiseOrderMatch({ uploadData, onNext, onBack }: CruiseOrderMatc
       {/* 操作按钮 */}
       <div className="flex justify-between">
         <Button variant="outline" onClick={onBack}>
-          返回分析
+          {tp('match.back_button')}
         </Button>
         {matchResults && (
           <Button 
             onClick={() => onNext(Array.from(selectedProducts), matchResults)}
             disabled={selectedProducts.size === 0}
           >
-            继续 → 供应商分配 ({selectedProducts.size}个产品)
+            {tp('match.next_button', { count: selectedProducts.size })}
           </Button>
         )}
       </div>

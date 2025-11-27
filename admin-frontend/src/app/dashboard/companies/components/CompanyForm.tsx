@@ -11,6 +11,7 @@ import { createCompany, updateCompany } from "@/lib/api/companies";
 import { getCountries } from "@/lib/api/countries";
 import { Company, CompanyCreate, CompanyUpdate } from "@/lib/api/types";
 import { toast } from "sonner";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 interface CompanyFormProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ interface CompanyFormProps {
 }
 
 export default function CompanyForm({ isOpen, onClose, company, onSuccess }: CompanyFormProps) {
+  const { tp } = usePageTranslation('companies');
   const [formData, setFormData] = useState<CompanyCreate | CompanyUpdate>({
     name: company?.name || "",
     country_id: company?.country_id || 0,
@@ -52,7 +54,7 @@ export default function CompanyForm({ isOpen, onClose, company, onSuccess }: Com
       resetForm();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.detail || "创建失败");
+      toast.error(error?.response?.data?.detail || tp('messages.create_error'));
     },
   });
 
@@ -67,7 +69,7 @@ export default function CompanyForm({ isOpen, onClose, company, onSuccess }: Com
       resetForm();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.detail || "更新失败");
+      toast.error(error?.response?.data?.detail || tp('messages.update_error'));
     },
   });
 
@@ -113,18 +115,18 @@ export default function CompanyForm({ isOpen, onClose, company, onSuccess }: Com
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.name) {
-      newErrors.name = "公司名称不能为空";
+      newErrors.name = tp('messages.name_required');
     }
     if (!formData.country_id) {
-      newErrors.country_id = "请选择所属国家";
+      newErrors.country_id = tp('messages.country_required');
     }
     
     if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email as string)) {
-      newErrors.email = "请输入有效的邮箱地址";
+      newErrors.email = tp('messages.email_invalid');
     }
     
     if (formData.phone && !/^[0-9+\-()\s]+$/.test(formData.phone as string)) {
-      newErrors.phone = "请输入有效的电话号码";
+      newErrors.phone = tp('messages.phone_invalid');
     }
     
     setErrors(newErrors);
@@ -171,27 +173,27 @@ export default function CompanyForm({ isOpen, onClose, company, onSuccess }: Com
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={company ? "编辑公司" : "添加公司"}
+      title={company ? tp('form.edit_title') : tp('form.add_title')}
     >
       <form onSubmit={handleSubmit}>
         <div className="space-y-4">
           <FormField>
-            <FormLabel htmlFor="name">公司名称</FormLabel>
+            <FormLabel htmlFor="name">{tp('form.company_name_label')}</FormLabel>
             <Input
               id="name"
               name="name"
               value={formData.name as string}
               onChange={handleChange}
-              placeholder="请输入公司名称"
+              placeholder={tp('form.company_name_placeholder')}
               error={errors.name}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="country_id">所属国家</FormLabel>
+            <FormLabel htmlFor="country_id">{tp('form.country_label')}</FormLabel>
             <Select value={formData.country_id?.toString() || ""} onValueChange={(value) => handleChange({ target: { name: "country_id", value } } as any)}>
               <SelectTrigger className={errors.country_id ? "border-red-500" : ""}>
-                <SelectValue placeholder="请选择国家" />
+                <SelectValue placeholder={tp('form.country_placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {countryOptions.map((option) => (
@@ -207,37 +209,37 @@ export default function CompanyForm({ isOpen, onClose, company, onSuccess }: Com
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="contact">联系人</FormLabel>
+            <FormLabel htmlFor="contact">{tp('form.contact_label')}</FormLabel>
             <Input
               id="contact"
               name="contact"
               value={formData.contact as string}
               onChange={handleChange}
-              placeholder="请输入联系人姓名"
+              placeholder={tp('form.contact_placeholder')}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="email">电子邮箱</FormLabel>
+            <FormLabel htmlFor="email">{tp('form.email_label')}</FormLabel>
             <Input
               id="email"
               name="email"
               type="email"
               value={formData.email as string}
               onChange={handleChange}
-              placeholder="请输入电子邮箱"
+              placeholder={tp('form.email_placeholder')}
               error={errors.email}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="phone">联系电话</FormLabel>
+            <FormLabel htmlFor="phone">{tp('form.phone_label')}</FormLabel>
             <Input
               id="phone"
               name="phone"
               value={formData.phone as string}
               onChange={handleChange}
-              placeholder="请输入联系电话"
+              placeholder={tp('form.phone_placeholder')}
               error={errors.phone}
             />
           </FormField>
@@ -252,7 +254,7 @@ export default function CompanyForm({ isOpen, onClose, company, onSuccess }: Com
                 onChange={handleChange}
                 className="h-4 w-4 rounded border-slate-300 text-slate-600 focus:ring-slate-500"
               />
-              <FormLabel htmlFor="status">启用状态</FormLabel>
+              <FormLabel htmlFor="status">{tp('form.status_label')}</FormLabel>
             </div>
           </FormField>
         </div>
@@ -264,13 +266,13 @@ export default function CompanyForm({ isOpen, onClose, company, onSuccess }: Com
             onClick={handleClose}
             disabled={createMutation.isPending || updateMutation.isPending}
           >
-            取消
+            {tp('form.cancel')}
           </Button>
           <Button
             type="submit"
             disabled={createMutation.isPending || updateMutation.isPending}
           >
-            {createMutation.isPending || updateMutation.isPending ? "提交中..." : "保存"}
+            {createMutation.isPending || updateMutation.isPending ? tp('form.saving') : tp('form.save')}
           </Button>
         </div>
       </form>

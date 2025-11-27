@@ -1,0 +1,70 @@
+{
+  "loading": {
+    "data": "データを読み込み中..."
+  },
+  "errors": {
+    "fetch_stats": "ダッシュボードデータの取得に失敗しました:",
+    "fetch_stats_toast": "ダッシュボードデータの取得に失敗しました"
+  },
+  "header": {
+    "title": "クルーズサプライチェーン管理システム",
+    "welcome": "おかえりなさい、{name}さん！"
+  },
+  "system_management": {
+    "title": "システム管理",
+    "system_check": {
+      "title": "システム状態チェック",
+      "description": "すべてのデータテーブル状態とシステム健全性を確認",
+      "button": "今すぐチェック"
+    },
+    "data_upload": {
+      "title": "データアップロード",
+      "description": "Excelデータをシステムに一括インポート",
+      "button": "アップロード開始"
+    },
+    "data_import": {
+      "title": "データインポートセンター",
+      "description": "インポートセッションとタスク進捗を管理",
+      "button": "詳細を見る"
+    },
+    "user_management": {
+      "title": "ユーザー管理",
+      "description": "システムユーザーと権限設定を管理",
+      "button": "ユーザー管理"
+    }
+  },
+  "stats_overview": {
+    "title": "データ概要",
+    "view_details": "詳細を見る",
+    "products": {
+      "title": "製品総数"
+    },
+    "suppliers": {
+      "title": "サプライヤー総数",
+      "active": "アクティブサプライヤー"
+    },
+    "orders": {
+      "title": "注文総数",
+      "last_30_days": "過去30日間"
+    },
+    "pending_orders": {
+      "title": "処理待ち注文"
+    },
+    "ships": {
+      "title": "船舶総数"
+    },
+    "companies": {
+      "title": "企業総数"
+    },
+    "ports": {
+      "title": "港湾総数"
+    }
+  },
+  "business_management": {
+    "title": "ビジネス管理",
+    "products": "📦 製品管理",
+    "suppliers": "🏭 サプライヤー管理",
+    "orders": "📋 注文管理",
+    "cruise_orders": "🚢 クルーズ注文"
+  }
+}

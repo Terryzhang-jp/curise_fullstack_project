@@ -1,0 +1,77 @@
+{
+  "page_header": {
+    "title": "产品管理",
+    "description": "管理系统中的产品信息"
+  },
+  "actions": {
+    "bulk_import": "批量导入",
+    "add_product": "添加产品",
+    "edit": "编辑",
+    "delete": "删除",
+    "clear_filters": "清除筛选和排序"
+  },
+  "search_and_filters": {
+    "search_placeholder": "搜索产品名称或代码...",
+    "select_category": "选择类别",
+    "all_categories": "所有类别",
+    "select_country": "选择国家",
+    "all_countries": "所有国家",
+    "select_port": "选择港口",
+    "all_ports": "所有港口"
+  },
+  "table_headers": {
+    "id": "ID",
+    "product_name_en": "英文名称",
+    "product_name_jp": "日文名称",
+    "code": "代码",
+    "category": "类别",
+    "country": "国家",
+    "supplier": "供应商",
+    "port": "港口",
+    "unit": "单位",
+    "unit_size": "单位大小",
+    "pack_size": "包装数量",
+    "brand": "品牌",
+    "currency": "货币",
+    "price": "价格",
+    "effective_from": "起始日期",
+    "effective_to": "结束日期",
+    "status": "状态",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "启用",
+    "disabled": "禁用",
+    "expired": "已过期",
+    "not_effective": "未生效",
+    "effective": "有效期内"
+  },
+  "search_results": {
+    "search_found": "搜索 \"{searchTerm}\" 找到 {count} 个结果",
+    "total_products": "（共 {total} 个产品）",
+    "total_count": "共 {count} 个产品",
+    "sort_by_id_asc": "按 ID 升序 排序",
+    "sort_by_id_desc": "按 ID 降序 排序",
+    "sort_by_name_asc": "按 英文名称 升序 排序",
+    "sort_by_name_desc": "按 英文名称 降序 排序"
+  },
+  "messages": {
+    "loading": "加载中...",
+    "load_error": "加载失败",
+    "no_data": "暂无数据",
+    "delete_success": "产品删除成功",
+    "delete_error": "删除失败",
+    "update_success": "产品更新成功",
+    "add_success": "产品添加成功",
+    "get_detail_error": "获取产品详情失败"
+  },
+  "dialogs": {
+    "delete_confirm_title": "确认删除",
+    "delete_confirm_description": "确定要删除产品 \"{productName}\" 吗？此操作无法撤销。",
+    "cancel": "取消",
+    "confirm_delete": "确认删除"
+  },
+  "placeholders": {
+    "dash": "-"
+  }
+}

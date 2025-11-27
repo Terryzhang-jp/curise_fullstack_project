@@ -1,0 +1,39 @@
+{
+  "title": "初回ログイン - パスワード変更",
+  "subtitle": "デフォルトパスワードをご使用中です。アカウントセキュリティのため、直ちにパスワードを変更してください。",
+  "security_notice": "パスワードセキュリティ通知",
+  "form": {
+    "current_password_label": "現在のパスワード",
+    "current_password_placeholder": "現在のパスワードを入力してください",
+    "new_password_label": "新しいパスワード",
+    "new_password_placeholder": "新しいパスワードを入力してください",
+    "confirm_password_label": "新しいパスワードの確認",
+    "confirm_password_placeholder": "新しいパスワードを再度入力してください",
+    "submit_button": "変更を確定",
+    "submitting": "変更中..."
+  },
+  "validation": {
+    "password_mismatch": "入力されたパスワードが一致しません",
+    "password_invalid": "パスワードが要件を満たしていません：{errors}",
+    "password_weak": "不足している要件：{errors}",
+    "password_strong": "パスワード強度が良好です",
+    "passwords_not_match": "パスワードが一致しません"
+  },
+  "requirements": {
+    "title": "パスワード要件：",
+    "min_length": "8文字以上",
+    "uppercase": "大文字を1文字以上",
+    "lowercase": "小文字を1文字以上",
+    "number": "数字を1文字以上"
+  },
+  "strength": {
+    "weak": "弱い",
+    "medium": "中程度",
+    "strong": "強い"
+  },
+  "messages": {
+    "success": "パスワードが正常に変更されました！",
+    "error": "パスワードの変更に失敗しました",
+    "redirecting": "ダッシュボードにリダイレクトしています..."
+  }
+}

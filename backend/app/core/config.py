@@ -56,6 +56,17 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "DEBUG" if DEBUG else "INFO"
     LOG_FORMAT: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 
+    # 文件上传配置
+    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "./uploads")
+
+    # Google AI API配置
+    GOOGLE_API_KEY: Optional[str] = os.getenv("GOOGLE_API_KEY")
+
+    # Google Document AI配置
+    DOCUMENT_AI_PROJECT_ID: Optional[str] = os.getenv("DOCUMENT_AI_PROJECT_ID")
+    DOCUMENT_AI_LOCATION: str = os.getenv("DOCUMENT_AI_LOCATION", "us")
+    DOCUMENT_AI_PROCESSOR_ID: Optional[str] = os.getenv("DOCUMENT_AI_PROCESSOR_ID")
+
     # SMTP设置
     SMTP_USER: str = os.getenv("SMTP_USER", "")
 

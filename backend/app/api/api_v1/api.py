@@ -24,6 +24,10 @@ from app.api.api_v1.endpoints import (
     email_settings,
     data_validation,
     data_import,
+    gemini_usage,
+    audit_logs,
+    sessions,
+    order_repository,  # 新增：订单仓库功能
 )
 
 api_router = APIRouter()
@@ -53,3 +57,9 @@ api_router.include_router(products_upload.router, prefix="/file-upload", tags=["
 api_router.include_router(email_settings.router, prefix="/email-settings", tags=["email-settings"])
 api_router.include_router(data_validation.router, prefix="/data-validation", tags=["data-validation"])
 api_router.include_router(data_import.router, prefix="/data-import", tags=["data-import"])
+api_router.include_router(gemini_usage.router, prefix="/gemini-usage", tags=["gemini-usage"])
+api_router.include_router(audit_logs.router, prefix="/audit-logs", tags=["audit-logs"])
+api_router.include_router(sessions.router, prefix="/sessions", tags=["sessions"])
+
+# 订单仓库功能 - 双重解析验证系统
+api_router.include_router(order_repository.router, prefix="/order-repository", tags=["order-repository"])

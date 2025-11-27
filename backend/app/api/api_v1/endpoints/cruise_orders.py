@@ -1,6 +1,7 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks, Form
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 import os
 import shutil
 import logging
@@ -19,8 +20,19 @@ from app.schemas.cruise_order import (
     CruiseOrderHeader
 )
 from app.services.cruise_excel_parser import CruiseExcelParser
+from app.services.gemini_pdf_parser import GeminiPDFParser
 from app.services.cruise_product_matcher import CruiseProductMatcher
-from app.models.models import Order as OrderModel, OrderItem as OrderItemModel, Product as ProductModel, Supplier, Ship, Port, Country
+from app.models.models import (
+    Order as OrderModel,
+    OrderItem as OrderItemModel,
+    Product as ProductModel,
+    Supplier,
+    Ship,
+    Port,
+    Country,
+    User,
+    GeminiAPIUsage
+)
 from app.schemas.order import OrderCreate
 
 router = APIRouter()
@@ -34,15 +46,18 @@ _temp_storage = {}
 async def upload_cruise_order_file(
     *,
     db: Session = Depends(deps.get_db),
+    current_user: User = Depends(deps.get_current_active_user),
     file: UploadFile = File(...),
     country_id: int = Form(...),
     port_id: int = Form(...)
 ):
     """
-    上传邮轮订单Excel文件并解析
+    上传邮轮订单Excel/PDF文件并解析
+
+    PDF文件会使用Gemini API解析，受月度配额限制（500次/月）
     """
     try:
-        logger.info(f"开始上传邮轮订单文件: {file.filename}, 国家ID: {country_id}, 港口ID: {port_id}")
+        logger.info(f"用户 {current_user.email} 上传文件: {file.filename}, 国家ID: {country_id}, 港口ID: {port_id}")
 
         # 验证国家和港口是否存在
         country = db.query(Country).filter(Country.id == country_id).first()
@@ -58,30 +73,75 @@ async def upload_cruise_order_file(
             raise HTTPException(status_code=400, detail=f"港口 {port.name} 不属于国家 {country.name}")
 
         logger.info(f"地理位置验证通过: {country.name} - {port.name}")
-        logger.info(f"开始上传邮轮订单文件: {file.filename}")
-        
+
         # 验证文件类型
-        if not file.filename.endswith(('.xlsx', '.xls')):
+        if not file.filename.endswith(('.xlsx', '.xls', '.pdf')):
             raise HTTPException(
                 status_code=400,
-                detail="只支持Excel文件格式 (.xlsx, .xls)"
+                detail="支持Excel (.xlsx/.xls) 或 PDF (.pdf) 格式"
             )
-        
-        # 创建临时文件
-        with tempfile.NamedTemporaryFile(delete=False, suffix='.xlsx') as temp_file:
+
+        # 如果是PDF文件，检查Gemini API配额
+        if file.filename.lower().endswith('.pdf'):
+            now = datetime.utcnow()
+            month_year = now.strftime("%Y-%m")
+            current_usage = db.query(func.count(GeminiAPIUsage.id)).filter(
+                GeminiAPIUsage.month_year == month_year
+            ).scalar() or 0
+
+            MONTHLY_QUOTA = 500
+            if current_usage >= MONTHLY_QUOTA:
+                logger.warning(
+                    f"PDF解析配额已用尽: {current_usage}/{MONTHLY_QUOTA} "
+                    f"(用户: {current_user.email}, 月份: {month_year})"
+                )
+                raise HTTPException(
+                    status_code=429,  # Too Many Requests
+                    detail=f"已超过Gemini API月度使用限额（{MONTHLY_QUOTA}次/月）。"
+                           f"PDF解析功能已暂停，请下月再试或联系管理员。"
+                           f"当前使用: {current_usage}/{MONTHLY_QUOTA}"
+                )
+
+            logger.info(f"✓ Gemini API配额检查通过: {current_usage}/{MONTHLY_QUOTA}")
+
+        # 创建临时文件（根据文件类型选择后缀）
+        file_suffix = '.pdf' if file.filename.lower().endswith('.pdf') else '.xlsx'
+        with tempfile.NamedTemporaryFile(delete=False, suffix=file_suffix) as temp_file:
             temp_file_path = temp_file.name
-            
+
             # 保存上传的文件
             content = await file.read()
             temp_file.write(content)
-        
+
         try:
-            # 解析Excel文件
-            parser = CruiseExcelParser()
-            orders = parser.parse_cruise_order_file(temp_file_path)
-            
-            # 验证订单数据
-            valid_orders, errors = parser.validate_orders(orders)
+            # 根据文件类型选择解析器
+            if file.filename.lower().endswith('.pdf'):
+                # 使用PDF解析器（传入db和user_id以记录API使用）
+                logger.info("使用Gemini PDF解析器")
+                api_key = os.getenv('GOOGLE_API_KEY')
+                if not api_key:
+                    raise HTTPException(
+                        status_code=500,
+                        detail="服务器未配置GOOGLE_API_KEY，无法解析PDF文件"
+                    )
+
+                parser = GeminiPDFParser(api_key)
+                result = parser.parse_cruise_order_file(
+                    temp_file_path,
+                    country_id,
+                    port_id,
+                    db=db,  # 传入db session以记录API使用
+                    user_id=current_user.id  # 传入用户ID
+                )
+                orders = result['orders']
+                errors = result.get('errors', [])
+            else:
+                # 使用Excel解析器
+                logger.info("使用Excel解析器")
+                parser = CruiseExcelParser()
+                orders = parser.parse_cruise_order_file(temp_file_path)
+                # 验证订单数据
+                orders, errors = parser.validate_orders(orders)
             
             if errors:
                 logger.warning(f"解析文件时发现错误: {errors}")
@@ -92,7 +152,7 @@ async def upload_cruise_order_file(
             # 临时存储解析结果，包含地理位置信息
             _temp_storage[upload_id] = {
                 'file_name': file.filename,
-                'orders': valid_orders,
+                'orders': orders,
                 'errors': errors,
                 'country_id': country_id,
                 'port_id': port_id,
@@ -100,20 +160,27 @@ async def upload_cruise_order_file(
                 'port_name': port.name,
                 'created_at': datetime.now()
             }
-            
+
             # 获取分析摘要
-            analysis = parser.get_analysis_summary(valid_orders)
-            
+            if file.filename.lower().endswith('.pdf'):
+                parser_for_analysis = GeminiPDFParser(os.getenv('GOOGLE_API_KEY'))
+            else:
+                parser_for_analysis = CruiseExcelParser()
+            analysis = parser_for_analysis.get_analysis_summary(orders)
+
             response = CruiseOrderUploadResponse(
                 upload_id=upload_id,
                 file_name=file.filename,
-                total_orders=len(valid_orders),
-                total_products=sum(len(order.products) for order in valid_orders),
-                orders=valid_orders,
+                total_orders=len(orders),
+                total_products=sum(len(order.products) for order in orders),
+                orders=orders,
                 created_at=datetime.now()
             )
-            
-            logger.info(f"文件解析完成: {len(valid_orders)} 个有效订单, {len(errors)} 个错误")
+
+            logger.info(f"文件解析完成: {len(orders)} 个有效订单, {len(errors)} 个错误")
+            # 🔧 添加VOYAGE信息日志
+            if orders:
+                logger.info(f"🚢 VOYAGE CODE: {orders[0].ship_code}")
             return response
             
         finally:
@@ -229,6 +296,9 @@ def get_cruise_order_analysis(
                     products_by_category[category] = 0
                 products_by_category[category] += 1
         
+        # 从订单中获取货币单位，默认为JPY
+        currency = orders[0].currency if orders else 'JPY'
+
         response = CruiseOrderAnalysisResponse(
             upload_id=upload_id,
             total_orders=analysis.get('total_orders', 0),
@@ -236,7 +306,7 @@ def get_cruise_order_analysis(
             products_by_category=products_by_category,
             orders_by_supplier=analysis.get('orders_by_supplier', {}),
             total_value=analysis.get('total_value', 0.0),
-            currency='JPY',
+            currency=currency,
             analysis_summary=analysis
         )
         

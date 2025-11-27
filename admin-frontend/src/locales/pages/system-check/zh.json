@@ -1,0 +1,106 @@
+{
+  "loading": {
+    "checking_status": "正在检查系统状态...",
+    "analyzing_quality": "正在分析数据质量..."
+  },
+  "error": {
+    "fetch_status_failed": "获取系统状态失败",
+    "fetch_quality_failed": "获取数据质量分析失败",
+    "cannot_get_status": "无法获取系统状态",
+    "check_network": "请检查网络连接或联系管理员",
+    "retry": "重试"
+  },
+  "page_header": {
+    "title": "系统状态检查",
+    "description": "欢迎使用邮轮供应链管理系统！请查看当前数据状态并选择下一步操作。",
+    "refresh_status": "刷新状态"
+  },
+  "tabs": {
+    "overview": "系统概览",
+    "quality": "数据质量分析"
+  },
+  "health_status": {
+    "excellent": "系统状态优秀",
+    "good": "系统状态良好",
+    "needs_attention": "需要关注",
+    "poor": "需要改善",
+    "unknown": "未知状态",
+    "total_records": "总计 {count} 条记录，{tables} 个数据表",
+    "data_completeness": "数据完整度"
+  },
+  "stats": {
+    "tables_with_data": "有数据的表",
+    "empty_tables": "空表",
+    "total_records": "总记录数"
+  },
+  "badges": {
+    "error": "错误",
+    "no_data": "无数据",
+    "records_count": "{count} 条记录"
+  },
+  "quality_analysis": {
+    "overall_score": "整体数据质量评分",
+    "score_description": "基于字段完整性和外键关系完整性的综合评分",
+    "last_analysis": "最后分析时间: {time}",
+    "no_analysis": "暂无数据质量分析",
+    "no_analysis_description": "点击刷新按钮开始分析",
+    "start_analysis": "开始分析",
+    "table_records": "{count} 条记录",
+    "table_empty": "该表暂无数据",
+    "analysis_error": "分析出错: {error}"
+  },
+  "quality_scores": {
+    "excellent": "优秀",
+    "good": "良好",
+    "fair": "一般",
+    "needs_improvement": "需要改进"
+  },
+  "field_analysis": {
+    "missing_rate": "字段缺失率分析",
+    "key_field": "关键字段",
+    "foreign_key": "外键",
+    "missing_format": "{missing}/{total} 缺失",
+    "integrity": "外键关系完整性",
+    "orphaned_records": "{count} 孤立记录"
+  },
+  "actions": {
+    "upload_data": "上传数据",
+    "upload_description": "导入Excel文件或批量上传数据到系统",
+    "start_import": "开始数据导入",
+    "continue_using": "继续使用",
+    "continue_description": "直接进入系统开始使用现有功能",
+    "enter_system": "进入系统",
+    "download_templates": "下载模板",
+    "templates_description": "获取Excel导入模板和使用说明",
+    "get_templates": "获取模板"
+  },
+  "table_details": {
+    "title": "数据表状态详情",
+    "description": "查看各个数据表的详细状态信息",
+    "error_prefix": "错误: "
+  },
+  "table_names": {
+    "users": "用户管理",
+    "countries": "国家数据",
+    "ports": "港口数据",
+    "companies": "公司数据",
+    "ships": "船舶数据",
+    "categories": "分类数据",
+    "suppliers": "供应商数据",
+    "products": "产品数据",
+    "orders": "订单数据",
+    "cruise_orders": "邮轮订单"
+  },
+  "table_descriptions": {
+    "users": "系统用户账户",
+    "countries": "国家和地区信息",
+    "ports": "港口和码头信息",
+    "companies": "邮轮公司信息",
+    "ships": "邮轮船舶信息",
+    "categories": "产品分类信息",
+    "suppliers": "供应商信息",
+    "products": "产品和商品信息",
+    "orders": "采购订单信息",
+    "cruise_orders": "邮轮专用订单"
+  }
+}

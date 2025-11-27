@@ -1,0 +1,57 @@
+{
+  "page_header": {
+    "title": "港口管理",
+    "description": "管理系统中的港口信息"
+  },
+  "actions": {
+    "add_port": "添加港口",
+    "edit": "编辑",
+    "delete": "删除"
+  },
+  "table_headers": {
+    "id": "ID",
+    "port_name": "港口名称",
+    "country": "所属国家",
+    "location": "位置",
+    "status": "状态",
+    "actions": "操作"
+  },
+  "status": {
+    "enabled": "启用",
+    "disabled": "禁用"
+  },
+  "dialogs": {
+    "delete_confirm_title": "确认删除",
+    "delete_confirm_description": "您确定要删除港口 \"{portName}\" 吗？此操作无法撤销。",
+    "cancel": "取消",
+    "delete": "删除"
+  },
+  "form": {
+    "add_title": "添加港口",
+    "edit_title": "编辑港口",
+    "port_name_label": "港口名称",
+    "port_name_placeholder": "请输入港口名称",
+    "country_label": "所属国家",
+    "country_placeholder": "请选择国家",
+    "location_label": "位置",
+    "location_placeholder": "请输入位置信息",
+    "status_label": "启用状态",
+    "cancel": "取消",
+    "save": "保存",
+    "saving": "提交中..."
+  },
+  "messages": {
+    "loading": "加载中...",
+    "no_data": "暂无数据",
+    "load_error": "加载失败",
+    "add_success": "港口添加成功",
+    "update_success": "港口更新成功",
+    "delete_success": "港口删除成功",
+    "create_error": "创建失败",
+    "update_error": "更新失败，请稍后重试",
+    "delete_error": "删除失败",
+    "name_required": "港口名称不能为空",
+    "country_required": "请选择所属国家",
+    "country_fallback": "国家ID: {countryId}"
+  }
+}

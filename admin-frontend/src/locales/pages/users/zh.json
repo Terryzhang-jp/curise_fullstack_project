@@ -1,0 +1,47 @@
+{
+  "page_header": {
+    "title": "用户管理",
+    "description": "管理系统用户"
+  },
+  "actions": {
+    "add_user": "添加用户",
+    "edit": "编辑"
+  },
+  "table_headers": {
+    "email": "邮箱",
+    "name": "姓名",
+    "role": "角色",
+    "status": "状态",
+    "created_at": "创建时间",
+    "actions": "操作"
+  },
+  "roles": {
+    "user": "普通用户",
+    "admin": "管理员",
+    "super_admin": "超级管理员"
+  },
+  "status": {
+    "active": "已激活",
+    "inactive": "未激活"
+  },
+  "form": {
+    "add_title": "添加用户",
+    "edit_title": "编辑用户",
+    "email_label": "邮箱",
+    "name_label": "姓名",
+    "password_label": "密码",
+    "password_edit_hint": " (留空表示不修改)",
+    "role_label": "角色",
+    "is_active_label": "是否激活",
+    "cancel": "取消",
+    "confirm": "确定",
+    "submitting": "提交中..."
+  },
+  "messages": {
+    "loading": "加载中...",
+    "no_data": "暂无用户数据",
+    "create_error": "创建用户失败，请重试",
+    "update_error": "更新用户失败，请重试",
+    "password_required": "请输入密码"
+  }
+}

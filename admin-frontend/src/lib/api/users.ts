@@ -47,3 +47,21 @@ export async function updateUser(id: number, userData: UpdateUserData): Promise<
 export async function deleteUser(id: number): Promise<void> {
   await axiosInstance.delete(`/users/${id}`);
 }
+
+// ========== 新增用户管理功能 ==========
+
+// 重置用户密码（管理员功能）
+export async function resetUserPassword(userId: number): Promise<{
+  message: string;
+  temp_password: string;
+  note: string;
+}> {
+  const { data } = await axiosInstance.post(`/users/${userId}/reset-password`);
+  return data;
+}
+
+// 解锁用户（管理员功能）
+export async function unlockUser(userId: number): Promise<{ message: string }> {
+  const { data } = await axiosInstance.post(`/users/${userId}/unlock`);
+  return data;
+}

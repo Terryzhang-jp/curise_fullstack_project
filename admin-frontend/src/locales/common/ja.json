@@ -1,0 +1,56 @@
+{
+  "buttons": {
+    "save": "保存",
+    "cancel": "キャンセル",
+    "submit": "送信",
+    "edit": "編集",
+    "delete": "削除",
+    "add": "追加",
+    "search": "検索",
+    "reset": "リセット",
+    "confirm": "確認",
+    "back": "戻る",
+    "next": "次へ",
+    "previous": "前へ",
+    "finish": "完了"
+  },
+  "messages": {
+    "loading": "読み込み中...",
+    "success": "操作が成功しました",
+    "error": "操作が失敗しました",
+    "confirm_delete": "このアイテムを削除してもよろしいですか？",
+    "no_data": "データがありません",
+    "network_error": "ネットワーク接続エラーです。再試行してください",
+    "validation_error": "入力検証に失敗しました"
+  },
+  "forms": {
+    "required_field": "この項目は必須です",
+    "invalid_email": "有効なメールアドレスを入力してください",
+    "invalid_format": "形式が正しくありません",
+    "min_length": "長さは {min} 文字以上である必要があります",
+    "max_length": "長さは {max} 文字以下である必要があります"
+  },
+  "email_lock": {
+    "locked_title": "🔒 メール送信ロック中",
+    "unlocked_title": "🔓 メール送信ロック解除済み",
+    "lock_message_default": "メール送信がロックされています。誤送信を防ぐため",
+    "unlock_message": "メールを送信できます。慎重に操作してください",
+    "confirmation_text_default": "メールを送信することを確認します",
+    "auto_lock_countdown": "自動ロックカウントダウン: {time}",
+    "unlock_button": "ロック解除",
+    "lock_button": "ロック",
+    "unlock_dialog_title": "メール送信ロック解除の確認",
+    "unlock_dialog_description": "誤操作を防ぐため、確認テキストを入力してメール送信機能のロックを解除してください。",
+    "unlock_dialog_warning": "注意：ロック解除後、サプライヤーにメールを送信できます。すべての情報が正しいことを確認してください。",
+    "unlock_dialog_input_label": "確認テキストを入力してください：",
+    "unlock_dialog_input_error": "確認テキストが一致しません。再入力してください",
+    "unlock_dialog_input_success": "確認テキスト正しい",
+    "unlock_dialog_cancel": "キャンセル",
+    "unlock_dialog_verifying": "検証中...",
+    "unlock_dialog_confirm": "ロック解除を確認",
+    "toast_auto_locked": "メール送信が自動的にロックされました",
+    "toast_text_incorrect": "確認テキストが正しくありません。再入力してください",
+    "toast_unlocked": "メール送信のロックが解除されました。慎重に操作してください",
+    "toast_locked": "メール送信がロックされました"
+  }
+}

@@ -11,6 +11,7 @@ import { Loader2, Mail, Shield, Send, CheckCircle, XCircle } from 'lucide-react'
 import { toast } from 'sonner';
 import type { GmailConfigQuickSetup, EmailTestRequest } from '../types/email-config';
 import { emailSettingsApi, emailConfigUtils } from '@/lib/api/email-settings';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 
 interface GmailConfigFormProps {
   onSuccess?: () => void;
@@ -18,6 +19,7 @@ interface GmailConfigFormProps {
 }
 
 export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigFormProps) {
+  const { tp } = usePageTranslation('settings');
   const [formData, setFormData] = useState<GmailConfigQuickSetup>({
     gmail_address: '',
     gmail_app_password: '',
@@ -39,20 +41,20 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
     // 验证Gmail地址
     const gmailValidation = emailConfigUtils.validateGmailAddress(formData.gmail_address);
     if (!gmailValidation.valid) {
-      newErrors.gmail_address = gmailValidation.message || '无效的Gmail地址';
+      newErrors.gmail_address = gmailValidation.message || tp('gmail_config_form.validation_invalid_gmail');
     }
 
     // 验证App Password
     const passwordValidation = emailConfigUtils.validateAppPassword(formData.gmail_app_password);
     if (!passwordValidation.valid) {
-      newErrors.gmail_app_password = passwordValidation.message || '无效的App Password';
+      newErrors.gmail_app_password = passwordValidation.message || tp('gmail_config_form.validation_invalid_app_password');
     }
 
     // 验证发件人名称
     if (!formData.sender_name.trim()) {
-      newErrors.sender_name = '发件人名称不能为空';
+      newErrors.sender_name = tp('gmail_config_form.validation_sender_name_required');
     } else if (formData.sender_name.length > 100) {
-      newErrors.sender_name = '发件人名称不能超过100个字符';
+      newErrors.sender_name = tp('gmail_config_form.validation_sender_name_too_long');
     }
 
     setErrors(newErrors);
@@ -96,14 +98,14 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
       const config = await emailSettingsApi.gmailQuickSetup(submitData);
       setConfigId(config.id);
       
-      toast.success('Gmail配置创建成功！');
+      toast.success(tp('gmail_config_form.success_config_created'));
       
       if (onSuccess) {
         onSuccess();
       }
     } catch (error: any) {
       console.error('Gmail配置失败:', error);
-      toast.error(error.response?.data?.detail || '配置失败，请检查输入信息');
+      toast.error(error.response?.data?.detail || tp('gmail_config_form.error_config_failed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -112,12 +114,12 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
   // 测试邮件发送
   const handleTestEmail = async () => {
     if (!configId) {
-      toast.error('请先保存配置');
+      toast.error(tp('gmail_config_form.error_save_first'));
       return;
     }
 
     if (!testEmail) {
-      toast.error('请输入测试邮箱地址');
+      toast.error(tp('gmail_config_form.error_test_email_required'));
       return;
     }
 
@@ -127,8 +129,8 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
     try {
       const testData: EmailTestRequest = {
         test_email: testEmail,
-        subject: 'Gmail配置测试',
-        message: '这是一封测试邮件，用于验证Gmail配置是否正常工作。',
+        subject: tp('gmail_config_form.test_subject'),
+        message: tp('gmail_config_form.test_message'),
       };
 
       const result = await emailSettingsApi.testConfig(configId, testData);
@@ -138,13 +140,13 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
       });
 
       if (result.success) {
-        toast.success('测试邮件发送成功！');
+        toast.success(tp('gmail_config_form.success_test_sent'));
       } else {
-        toast.error(`测试失败: ${result.message}`);
+        toast.error(tp('gmail_config_form.error_test_failed', { message: result.message }));
       }
     } catch (error: any) {
       console.error('测试邮件失败:', error);
-      const errorMessage = error.response?.data?.detail || '测试失败';
+      const errorMessage = error.response?.data?.detail || tp('gmail_config_form.error_test_generic');
       setTestResult({
         success: false,
         message: errorMessage,
@@ -162,21 +164,21 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Mail className="h-5 w-5" />
-            Gmail配置
+            {tp('gmail_config_form.title')}
           </CardTitle>
           <CardDescription>
-            配置Gmail SMTP服务用于发送邮件。您需要在Gmail中生成App Password。
+            {tp('gmail_config_form.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Gmail地址 */}
             <div className="space-y-2">
-              <Label htmlFor="gmail_address">Gmail邮箱地址 *</Label>
+              <Label htmlFor="gmail_address">{tp('gmail_config_form.gmail_address')}</Label>
               <Input
                 id="gmail_address"
                 type="email"
-                placeholder="your-email@gmail.com"
+                placeholder={tp('gmail_config_form.gmail_address_placeholder')}
                 value={formData.gmail_address}
                 onChange={(e) => handleInputChange('gmail_address', e.target.value)}
                 className={errors.gmail_address ? 'border-red-500' : ''}
@@ -188,11 +190,11 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
 
             {/* App Password */}
             <div className="space-y-2">
-              <Label htmlFor="gmail_app_password">Gmail App Password *</Label>
+              <Label htmlFor="gmail_app_password">{tp('gmail_config_form.gmail_app_password')}</Label>
               <Input
                 id="gmail_app_password"
                 type="password"
-                placeholder="xxxx xxxx xxxx xxxx"
+                placeholder={tp('gmail_config_form.app_password_placeholder')}
                 value={formData.gmail_app_password}
                 onChange={(e) => handleInputChange('gmail_app_password', e.target.value)}
                 className={errors.gmail_app_password ? 'border-red-500' : ''}
@@ -202,17 +204,17 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
                 <p className="text-sm text-red-500">{errors.gmail_app_password}</p>
               )}
               <p className="text-sm text-gray-500">
-                请在Gmail设置中生成16位App Password
+                {tp('gmail_config_form.app_password_help')}
               </p>
             </div>
 
             {/* 发件人名称 */}
             <div className="space-y-2">
-              <Label htmlFor="sender_name">发件人显示名称 *</Label>
+              <Label htmlFor="sender_name">{tp('gmail_config_form.sender_name')}</Label>
               <Input
                 id="sender_name"
                 type="text"
-                placeholder="您的公司名称"
+                placeholder={tp('gmail_config_form.sender_name_placeholder')}
                 value={formData.sender_name}
                 onChange={(e) => handleInputChange('sender_name', e.target.value)}
                 className={errors.sender_name ? 'border-red-500' : ''}
@@ -230,7 +232,7 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
                 checked={formData.set_as_default}
                 onCheckedChange={(checked) => handleInputChange('set_as_default', checked)}
               />
-              <Label htmlFor="set_as_default">设为默认邮件配置</Label>
+              <Label htmlFor="set_as_default">{tp('gmail_config_form.set_as_default')}</Label>
             </div>
 
             {/* 提交按钮 */}
@@ -238,11 +240,11 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 <Shield className="mr-2 h-4 w-4" />
-                保存配置
+                {tp('gmail_config_form.save_config')}
               </Button>
               {onCancel && (
                 <Button type="button" variant="outline" onClick={onCancel}>
-                  取消
+                  {tp('gmail_config_form.cancel')}
                 </Button>
               )}
             </div>
@@ -256,20 +258,20 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Send className="h-5 w-5" />
-              测试邮件发送
+              {tp('gmail_config_form.test_email_title')}
             </CardTitle>
             <CardDescription>
-              发送测试邮件验证配置是否正常工作
+              {tp('gmail_config_form.test_email_description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="test_email">测试邮箱地址</Label>
+                <Label htmlFor="test_email">{tp('gmail_config_form.test_email_address')}</Label>
                 <Input
                   id="test_email"
                   type="email"
-                  placeholder="test@example.com"
+                  placeholder={tp('gmail_config_form.test_email_placeholder')}
                   value={testEmail}
                   onChange={(e) => setTestEmail(e.target.value)}
                 />
@@ -278,7 +280,7 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
               <Button onClick={handleTestEmail} disabled={isTesting || !testEmail}>
                 {isTesting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 <Send className="mr-2 h-4 w-4" />
-                发送测试邮件
+                {tp('gmail_config_form.send_test_email')}
               </Button>
 
               {/* 测试结果 */}
@@ -302,18 +304,18 @@ export default function GmailConfigForm({ onSuccess, onCancel }: GmailConfigForm
       {/* 帮助信息 */}
       <Card>
         <CardHeader>
-          <CardTitle>如何获取Gmail App Password？</CardTitle>
+          <CardTitle>{tp('gmail_config_form.help_title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <ol className="list-decimal list-inside space-y-2 text-sm">
-            <li>登录您的Gmail账户</li>
-            <li>进入"管理您的Google账户"</li>
-            <li>选择"安全性"选项卡</li>
-            <li>在"登录Google"部分，启用"两步验证"</li>
-            <li>启用两步验证后，选择"应用专用密码"</li>
-            <li>选择"邮件"和您的设备类型</li>
-            <li>Google会生成一个16位的App Password</li>
-            <li>将这个密码复制到上面的"App Password"字段中</li>
+            <li>{tp('gmail_config_form.help_step_1')}</li>
+            <li>{tp('gmail_config_form.help_step_2')}</li>
+            <li>{tp('gmail_config_form.help_step_3')}</li>
+            <li>{tp('gmail_config_form.help_step_4')}</li>
+            <li>{tp('gmail_config_form.help_step_5')}</li>
+            <li>{tp('gmail_config_form.help_step_6')}</li>
+            <li>{tp('gmail_config_form.help_step_7')}</li>
+            <li>{tp('gmail_config_form.help_step_8')}</li>
           </ol>
         </CardContent>
       </Card>

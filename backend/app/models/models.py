@@ -20,8 +20,18 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    # 认证增强字段
+    is_default_password = Column(Boolean, default=False)  # 是否使用默认密码
+    password_changed_at = Column(DateTime, nullable=True)  # 最后修改密码时间
+    failed_login_attempts = Column(Integer, default=0)  # 登录失败次数
+    locked_until = Column(DateTime, nullable=True)  # 锁定截止时间
+    last_failed_login = Column(DateTime, nullable=True)  # 最后失败登录时间
+    last_login = Column(DateTime, nullable=True)  # 最后成功登录时间
+
     # 关系
     file_uploads = relationship("FileUpload", back_populates="upload_user")
+    audit_logs = relationship("AuditLog", back_populates="user")
+    sessions = relationship("UserSession", back_populates="user")
 
 class Country(Base):
     __tablename__ = "countries"
@@ -250,9 +260,55 @@ class CruiseOrder(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     confirmed_at = Column(DateTime(timezone=True), nullable=True)
 
+    # ===== 订单仓库功能：国家和港口关联 =====
+    country_id = Column(Integer, ForeignKey("countries.id"), nullable=True)
+    port_id = Column(Integer, ForeignKey("ports.id"), nullable=True)
+
+    # ===== 订单仓库功能：双重解析验证字段 =====
+
+    # 处理状态（订单仓库功能专用）
+    processing_status = Column(String(30), nullable=True, index=True)
+    # 可能的值: uploading, gemini_parsing, gemini_parsed,
+    #          ocr_validating, ocr_validated, validation_complete, manually_verified
+
+    # 解析结果存储
+    gemini_raw_result = Column(JSON, nullable=True)  # Gemini完整JSON输出
+    ocr_raw_result = Column(JSON, nullable=True)     # PaddleOCR完整JSON输出
+
+    # Validation结果
+    validation_summary = Column(JSON, nullable=True)
+    # 格式: {
+    #   "po_number": {"status": "match/mismatch", "gemini": "xxx", "ocr": "xxx"},
+    #   "vendor_name": {...},
+    #   ...
+    # }
+
+    has_validation_issues = Column(Boolean, default=False, index=True)
+    validation_issues_count = Column(Integer, default=0)
+
+    # 性能指标
+    gemini_processing_time = Column(Numeric(10, 2), nullable=True)  # 秒
+    ocr_processing_time = Column(Numeric(10, 2), nullable=True)
+    gemini_avg_confidence = Column(Numeric(5, 2), nullable=True)    # 百分比
+    ocr_avg_confidence = Column(Numeric(5, 2), nullable=True)
+
+    # 时间戳
+    gemini_started_at = Column(DateTime(timezone=True), nullable=True)
+    gemini_completed_at = Column(DateTime(timezone=True), nullable=True)
+    ocr_started_at = Column(DateTime(timezone=True), nullable=True)
+    ocr_completed_at = Column(DateTime(timezone=True), nullable=True)
+    validation_completed_at = Column(DateTime(timezone=True), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    reviewed_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    # 错误信息
+    gemini_error_message = Column(Text, nullable=True)
+    ocr_error_message = Column(Text, nullable=True)
+
     # 关系
     file_upload = relationship("FileUpload", back_populates="cruise_orders")
     order_items = relationship("CruiseOrderItem", back_populates="cruise_order")
+    reviewed_by_user = relationship("User", foreign_keys=[reviewed_by_user_id])
 
 # 邮轮订单项目表
 class CruiseOrderItem(Base):
@@ -273,6 +329,49 @@ class CruiseOrderItem(Base):
     match_confidence = Column(Numeric(3, 2), nullable=True)  # 匹配置信度 0-1
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+    # ==================== 订单仓库功能：明细级别双重解析验证字段 ====================
+
+    # Gemini解析结果
+    gemini_product_code = Column(String(100), nullable=True)  # Gemini识别的产品代码
+    gemini_product_name = Column(String(500), nullable=True)  # Gemini识别的产品名称
+    gemini_quantity = Column(Numeric(10, 2), nullable=True)  # Gemini识别的数量
+    gemini_unit = Column(String(20), nullable=True)  # Gemini识别的单位
+    gemini_unit_price = Column(Numeric(10, 2), nullable=True)  # Gemini识别的单价
+    gemini_confidence = Column(Numeric(5, 2), nullable=True)  # Gemini识别置信度(%)
+
+    # OCR解析结果
+    ocr_product_code = Column(String(100), nullable=True)  # OCR识别的产品代码
+    ocr_product_name = Column(String(500), nullable=True)  # OCR识别的产品名称
+    ocr_quantity = Column(Numeric(10, 2), nullable=True)  # OCR识别的数量
+    ocr_unit = Column(String(20), nullable=True)  # OCR识别的单位
+    ocr_unit_price = Column(Numeric(10, 2), nullable=True)  # OCR识别的单价
+    ocr_confidence = Column(Numeric(5, 2), nullable=True)  # OCR识别置信度(%)
+
+    # Validation标记 - 字段级别不匹配标记
+    has_code_mismatch = Column(Boolean, default=False)  # 产品代码是否不匹配
+    has_name_mismatch = Column(Boolean, default=False)  # 产品名称是否不匹配
+    has_quantity_mismatch = Column(Boolean, default=False)  # 数量是否不匹配
+    has_price_mismatch = Column(Boolean, default=False)  # 价格是否不匹配
+
+    # 差异详情 - 存储详细的对比结果
+    validation_details = Column(JSON, nullable=True)
+    # 格式示例: {
+    #   "product_code": {"match": true, "gemini": "99PRD010586", "ocr": "99PRD010586"},
+    #   "quantity": {"match": false, "gemini": 100.0, "ocr": 101.0, "diff_pct": 1.0},
+    #   "product_name": {"match": true, "gemini": "APPLE...", "ocr": "APPLE...", "similarity": 0.99},
+    #   "unit_price": {"match": true, "gemini": 4.40, "ocr": 4.40, "diff_pct": 0.0}
+    # }
+
+    # 最终确认值 - 用户审核后的确认数据
+    confirmed_product_code = Column(String(100), nullable=True)  # 用户确认的产品代码
+    confirmed_product_name = Column(String(500), nullable=True)  # 用户确认的产品名称
+    confirmed_quantity = Column(Numeric(10, 2), nullable=True)  # 用户确认的数量
+    confirmed_unit_price = Column(Numeric(10, 2), nullable=True)  # 用户确认的单价
+    is_manually_corrected = Column(Boolean, default=False)  # 是否手动修正过
+    correction_note = Column(Text, nullable=True)  # 修正说明
+
+    # ==================== 订单仓库功能字段结束 ====================
+
     # 关系
     cruise_order = relationship("CruiseOrder", back_populates="order_items")
     matched_product = relationship("Product")
@@ -287,4 +386,84 @@ class EmailTemplate(Base):
     content = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+# Gemini API使用记录表
+class GeminiAPIUsage(Base):
+    """Gemini API使用记录表 - 用于监控和限额控制"""
+    __tablename__ = "gemini_api_usage"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    # 基本信息
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    upload_id = Column(Integer, ForeignKey("file_uploads.id"), nullable=True)
+    file_name = Column(String(255), nullable=True)
+
+    # API调用信息
+    request_type = Column(String(50), default="pdf_parse")  # pdf_parse, ocr, etc
+    model_name = Column(String(100), default="gemini-2.5-flash")
+
+    # Token使用量
+    input_tokens = Column(Integer, default=0)
+    output_tokens = Column(Integer, default=0)
+    total_tokens = Column(Integer, default=0)
+
+    # 成本信息（美元）
+    input_cost = Column(Numeric(12, 8), default=0.0)
+    output_cost = Column(Numeric(12, 8), default=0.0)
+    total_cost = Column(Numeric(12, 8), default=0.0)
+
+    # 性能信息
+    processing_time = Column(Numeric(10, 2), nullable=True)  # 秒
+    pdf_pages = Column(Integer, nullable=True)  # PDF页数
+    products_extracted = Column(Integer, nullable=True)  # 提取的产品数
+
+    # 状态
+    status = Column(String(50), default="success")  # success, error, timeout
+    error_message = Column(Text, nullable=True)
+
+    # 时间戳
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    month_year = Column(String(7), index=True)  # 格式: "2025-10" 用于月度统计
+
+    # 关联
+    user = relationship("User", backref="gemini_api_usage")
+    file_upload = relationship("FileUpload", backref="gemini_api_usage")
+
+
+# 审计日志表
+class AuditLog(Base):
+    """审计日志表 - 记录用户重要操作"""
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    action = Column(String(50), nullable=False)  # login, logout, create, delete, update
+    resource_type = Column(String(50), nullable=True)  # user, product, order, supplier等
+    resource_id = Column(Integer, nullable=True)
+    details = Column(JSON, nullable=True)  # 额外信息（JSON格式）
+    ip_address = Column(String(45), nullable=True)
+    user_agent = Column(String(500), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+    # 关联
+    user = relationship("User", back_populates="audit_logs")
+
+
+# 用户会话表
+class UserSession(Base):
+    """用户会话表"""
+    __tablename__ = "user_sessions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    token_jti = Column(String(100), unique=True, index=True)  # JWT ID
+    ip_address = Column(String(45))
+    user_agent = Column(String(500))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    last_activity = Column(DateTime, default=datetime.utcnow, index=True)
+    is_active = Column(Boolean, default=True)
+
+    # 关联
+    user = relationship("User", back_populates="sessions")
 

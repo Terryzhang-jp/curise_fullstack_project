@@ -8,8 +8,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import PageHeader from "@/components/layout/PageHeader";
 import { getOrders, getOrderStatistics, Order } from "@/lib/api/orders";
 import { formatDateTime } from "@/lib/utils";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function OrdersPage() {
+  const { tp } = usePageTranslation('orders');
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
 
@@ -44,10 +46,10 @@ export default function OrdersPage() {
   return (
     <div>
       <PageHeader
-        title="订单管理"
-        description="管理系统中的订单信息"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
-          <Button onClick={handleUploadOrder}>上传订单</Button>
+          <Button onClick={handleUploadOrder}>{tp('actions.upload_order')}</Button>
         }
       />
 
@@ -55,23 +57,23 @@ export default function OrdersPage() {
       {statistics && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div className="bg-white p-4 rounded-lg shadow">
-            <h3 className="text-sm font-medium text-gray-500">总订单数</h3>
+            <h3 className="text-sm font-medium text-gray-500">{tp('statistics.total_orders')}</h3>
             <p className="mt-1 text-2xl font-semibold">{statistics.total_orders}</p>
           </div>
           <div className="bg-white p-4 rounded-lg shadow">
-            <h3 className="text-sm font-medium text-gray-500">未开始处理</h3>
+            <h3 className="text-sm font-medium text-gray-500">{tp('statistics.not_started_orders')}</h3>
             <p className="mt-1 text-2xl font-semibold text-yellow-600">
               {statistics.not_started_orders}
             </p>
           </div>
           <div className="bg-white p-4 rounded-lg shadow">
-            <h3 className="text-sm font-medium text-gray-500">部分处理</h3>
+            <h3 className="text-sm font-medium text-gray-500">{tp('statistics.partially_processed_orders')}</h3>
             <p className="mt-1 text-2xl font-semibold text-blue-600">
               {statistics.partially_processed_orders}
             </p>
           </div>
           <div className="bg-white p-4 rounded-lg shadow">
-            <h3 className="text-sm font-medium text-gray-500">完全处理</h3>
+            <h3 className="text-sm font-medium text-gray-500">{tp('statistics.fully_processed_orders')}</h3>
             <p className="mt-1 text-2xl font-semibold text-green-600">
               {statistics.fully_processed_orders}
             </p>
@@ -82,36 +84,36 @@ export default function OrdersPage() {
       {/* 筛选区域 */}
       <div className="mb-6 flex items-center gap-4">
         <div className="w-64">
-          <label className="block text-sm font-medium mb-1">按状态筛选</label>
+          <label className="block text-sm font-medium mb-1">{tp('filters.filter_by_status')}</label>
           <select
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             onChange={handleStatusChange}
             value={statusFilter || "all"}
           >
-            <option value="all">所有状态</option>
-            <option value="not_started">未开始处理</option>
-            <option value="partially_processed">部分处理</option>
-            <option value="fully_processed">完全处理</option>
+            <option value="all">{tp('filters.all_status')}</option>
+            <option value="not_started">{tp('filters.not_started')}</option>
+            <option value="partially_processed">{tp('filters.partially_processed')}</option>
+            <option value="fully_processed">{tp('filters.fully_processed')}</option>
           </select>
         </div>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>订单号</TableHead>
-                <TableHead>船舶</TableHead>
-                <TableHead>公司</TableHead>
-                <TableHead>港口</TableHead>
-                <TableHead>订单日期</TableHead>
-                <TableHead>交付日期</TableHead>
-                <TableHead>总金额</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.order_no')}</TableHead>
+                <TableHead>{tp('table_headers.ship')}</TableHead>
+                <TableHead>{tp('table_headers.company')}</TableHead>
+                <TableHead>{tp('table_headers.port')}</TableHead>
+                <TableHead>{tp('table_headers.order_date')}</TableHead>
+                <TableHead>{tp('table_headers.delivery_date')}</TableHead>
+                <TableHead>{tp('table_headers.total_amount')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -138,10 +140,10 @@ export default function OrdersPage() {
                         }`}
                       >
                         {order.status === "fully_processed"
-                          ? "完全处理"
+                          ? tp('status.fully_processed')
                           : order.status === "partially_processed"
-                          ? "部分处理"
-                          : "未开始"}
+                          ? tp('status.partially_processed')
+                          : tp('status.not_started')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -150,7 +152,7 @@ export default function OrdersPage() {
                         size="sm"
                         onClick={() => handleViewOrder(order.id)}
                       >
-                        查看
+                        {tp('actions.view')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -158,7 +160,7 @@ export default function OrdersPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={9} className="text-center py-8">
-                    暂无订单数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

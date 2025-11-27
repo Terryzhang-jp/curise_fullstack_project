@@ -17,7 +17,8 @@ import os
 from copy import copy
 from openpyxl import load_workbook
 from openpyxl.cell.cell import MergedCell
-from openpyxl.styles import Font, Border, Alignment, PatternFill
+from openpyxl.styles import Font, Border, Alignment, PatternFill, Side, Color
+from openpyxl.styles import fills
 
 from app.api import deps
 from app.models.models import Supplier, Port
@@ -79,6 +80,8 @@ class PurchaseOrderRequest(BaseModel):
     products: List[ProductItem]
     delivery_date: str
     delivery_address: str
+    delivery_recipient: str = ""  # H10单元格：港口名称或接收方名称（向后兼容，可为空）
+    contact_person: str = ""  # H11单元格：担当者信息（向后兼容，可为空）
     total_amount: float
     currency: str = "JPY"
     invoice_number: str = ""
@@ -177,6 +180,13 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
         worksheet.title = worksheet_name
         logger.info(f"📋 更新工作表名: {worksheet_name}")
 
+        # 统一设置Amount列所需的边框样式（模板缺失左边界时补齐）
+        thin_side = Side(style="thin", color="000000")
+        amount_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+
+        # 表头L列补齐边框
+        worksheet['L21'].border = amount_border
+
         # 🔧 填充供应商信息到模板 (A4-A8区域)
         if supplier:
             safe_write_cell(worksheet, 'A4', supplier.name or "")  # 供应商名称
@@ -191,6 +201,12 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
         safe_write_cell(worksheet, 'K4', current_date.strftime('%Y-%m-%d'))  # DATE
         safe_write_cell(worksheet, 'K5', request.invoice_number or f"{current_date.strftime('%Y%m%d')}-02 ML")  # Invoice
         safe_write_cell(worksheet, 'K6', request.voyage_number or "ML-1017")  # Voyage
+        logger.info(f"🚢 Excel生成 - VOYAGE: {request.voyage_number or 'ML-1017'}")
+
+        # 🆕 添加Delivered Date字段（在DATE下方）
+        safe_write_cell(worksheet, 'J7', 'Delivered Date：')  # 添加标签
+        # K7: Delivered Date = 今天的日期（当前系统日期）
+        safe_write_cell(worksheet, 'K7', current_date.strftime('%Y-%m-%d'))  # 填充今天的日期
 
         # 2. 填充交货信息
         # 🔧 处理日期格式：统一转换为YYYY-MM-DD格式
@@ -207,15 +223,30 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
 
         safe_write_cell(worksheet, 'H8', delivery_date_formatted)  # Delivery Date
 
-        # 🔧 交货地址处理：根据用户要求暂时留空白
+        # 🔧 交货地址和接收方处理
         if request.delivery_address:
-            safe_write_cell(worksheet, 'H9', request.delivery_address)  # Delivery Address
+            safe_write_cell(worksheet, 'H9', request.delivery_address)  # H9: Delivery Address
         else:
-            # 清空模板中的默认地址
             safe_write_cell(worksheet, 'H9', "")
 
+        # H10: 接收方名称（港口名称或自定义接收方）
+        if request.delivery_recipient:
+            safe_write_cell(worksheet, 'H10', request.delivery_recipient)
+        else:
+            safe_write_cell(worksheet, 'H10', "")  # 向后兼容：留空
+
+        # H11: 担当者信息
+        if request.contact_person:
+            safe_write_cell(worksheet, 'H11', request.contact_person)
+        else:
+            safe_write_cell(worksheet, 'H11', "担当：Ms.トウ 080-6259-5888")  # 默认担当者
+
         logger.info(f"📅 填充日期信息: {current_date.strftime('%Y-%m-%d')}")
+        logger.info(f"📆 K7 Delivered Date (今天): {current_date.strftime('%Y-%m-%d')}")
+        logger.info(f"📆 H8 Delivery Date (订单交货日期): {delivery_date_formatted}")
         logger.info(f"🚚 填充交货地址: {request.delivery_address}")
+        logger.info(f"👤 填充接收方: {request.delivery_recipient}")
+        logger.info(f"📞 填充担当者: {request.contact_person}")
 
         # 2.5. 填充供应商信息（左侧区域）
         # 根据supplier_id从数据库获取供应商详细信息
@@ -256,30 +287,46 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
 
             logger.info(f"🔧 需要插入 {additional_rows_needed} 行，在总计区域前插入（第{TOTALS_START_ROW}行前）")
 
-            # 🚀 关键改进：在总计区域前插入，让整个总计区块下移
-            worksheet.insert_rows(TOTALS_START_ROW, amount=additional_rows_needed)
-            logger.info(f"✅ 在第{TOTALS_START_ROW}行前插入了{additional_rows_needed}行")
+            # 🔧 关键修复：在插入行之前，先移除所有可能冲突的合并单元格
+            # 这样可以避免 openpyxl 在插入行时产生错误的合并单元格引用
+            logger.info(f"🔧 第一步：移除可能冲突的合并单元格")
 
-            # 🔧 修复合并单元格问题：手动移除可能影响产品数据区域的合并单元格
-            logger.info(f"🔧 检查并修复合并单元格冲突")
-
-            # 获取所有合并单元格
             merged_ranges_to_remove = []
             for merged_range in list(worksheet.merged_cells.ranges):
-                # 检查是否与新插入的产品行冲突（第33-38行）
-                if (merged_range.min_row <= TOTALS_START_ROW + additional_rows_needed - 1 and
-                    merged_range.max_row >= TOTALS_START_ROW):
-                    # 如果合并单元格影响产品数据区域，需要处理
+                # 检查是否会与新插入的行产生冲突
+                # 冲突条件：合并单元格的范围与 [TOTALS_START_ROW, TOTALS_START_ROW + additional_rows_needed - 1] 重叠
+                new_rows_end = TOTALS_START_ROW + additional_rows_needed - 1
+
+                if (merged_range.min_row <= new_rows_end and merged_range.max_row >= TOTALS_START_ROW):
                     logger.warning(f"⚠️  发现冲突的合并单元格: {merged_range}")
                     merged_ranges_to_remove.append(merged_range)
 
-            # 移除冲突的合并单元格
+            # 移除冲突的合并单元格（在插入行之前）
             for merged_range in merged_ranges_to_remove:
                 try:
-                    worksheet.unmerge_cells(str(merged_range))
-                    logger.info(f"🔧 移除冲突的合并单元格: {merged_range}")
+                    # 使用正确的方式移除：传递起始和结束单元格坐标
+                    start_cell = f"{merged_range.coord.split(':')[0]}"
+                    end_cell = f"{merged_range.coord.split(':')[1]}" if ':' in merged_range.coord else start_cell
+                    worksheet.unmerge_cells(f"{start_cell}:{end_cell}")
+                    logger.info(f"✅ 成功移除合并单元格: {merged_range}")
                 except Exception as e:
-                    logger.warning(f"⚠️  移除合并单元格失败 {merged_range}: {e}")
+                    logger.error(f"❌ 移除合并单元格失败 {merged_range}: {e}")
+                    # 尝试备用方法
+                    try:
+                        worksheet.unmerge_cells(
+                            start_row=merged_range.min_row,
+                            start_column=merged_range.min_col,
+                            end_row=merged_range.max_row,
+                            end_column=merged_range.max_col
+                        )
+                        logger.info(f"✅ 使用备用方法成功移除: {merged_range}")
+                    except Exception as e2:
+                        logger.error(f"❌ 备用方法也失败: {e2}")
+
+            # 🚀 第二步：插入行（此时已经没有冲突的合并单元格）
+            logger.info(f"🔧 第二步：在第{TOTALS_START_ROW}行前插入{additional_rows_needed}行")
+            worksheet.insert_rows(TOTALS_START_ROW, amount=additional_rows_needed)
+            logger.info(f"✅ 成功插入{additional_rows_needed}行")
 
             # 🔧 关键修复：为新插入的行创建F:G合并单元格
             logger.info(f"🔧 为新插入的行创建F:G合并单元格")
@@ -319,20 +366,28 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
             safe_write_cell(worksheet, f'F{row}', product.pack_size)  # 包装规格（F列与G列合并）
             safe_write_cell(worksheet, f'H{row}', product.quantity)  # Quantity
             safe_write_cell(worksheet, f'I{row}', product.unit)  # Unit
-            safe_write_cell(worksheet, f'J{row}', product.unit_price)  # Unit price
-            safe_write_cell(worksheet, f'K{row}', product.currency)  # Currency
-            # 🔧 添加金额计算公式
-            safe_write_cell(worksheet, f'L{row}', f"=H{row}*J{row}")  # Amount公式
+            # 🆕 单价双列显示：J列货币，K列数字（二级表头结构）
+            safe_write_cell(worksheet, f'J{row}', product.currency)      # J列: 货币（JPY）
+            safe_write_cell(worksheet, f'K{row}', product.unit_price)   # K列: 数字（280）
+            # 🔧 L列：Amount公式 = Quantity * Unit Price
+            safe_write_cell(worksheet, f'L{row}', f"=H{row}*K{row}")  # Amount公式
+
+            # 确保Amount列具有完整边框
+            worksheet[f'L{row}'].border = amount_border
 
         logger.info(f"✅ 成功填充 {product_count} 个产品到模板（动态扩展了 {max(0, product_count - template_product_rows)} 行）")
         logger.info(f"📊 产品填充范围: 第{first_product_row}行 - 第{first_product_row + product_count - 1}行")
+        logger.info(f"💰 单价双列显示: J列=货币(JPY), K列=数字(280), 表头为二级结构")
+        logger.info(f"📐 Amount公式: L列 =H*K (数量×单价)")
 
         # 🎨 统一设置所有产品行的白色背景
         logger.info(f"🎨 统一设置所有产品行的白色背景")
+        # 🔧 关键修复：使用start_color而不是fgColor，避免theme属性导致的紫色背景
+        # 使用start_color/end_color可以创建真正的纯白色，不带theme
         white_fill = PatternFill(
             fill_type="solid",
-            start_color="FFFFFFFF",
-            end_color="FFFFFFFF"
+            start_color="FFFFFF",
+            end_color="FFFFFF"
         )
 
         # 🔧 修复：确保所有产品行都有白色背景，包括新插入的行
@@ -359,11 +414,12 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
             logger.info(f"📊 设置扩展后的产品行背景色: 模板行第{first_product_row}-{first_product_row + template_product_rows - 1}行 + 新增行第{additional_rows_start}-{additional_rows_start + additional_rows_count - 1}行")
 
         # 应用白色背景到所有产品行
+        # 🔧 修复：直接设置白色背景，使用start_color避免theme属性
         for row in product_rows_to_style:
             for col in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L']:
                 try:
                     cell = worksheet[f'{col}{row}']
-                    cell.fill = white_fill
+                    cell.fill = white_fill  # 直接设置白色
                 except Exception as e:
                     logger.warning(f"⚠️  设置{col}{row}背景色失败: {e}")
 
@@ -427,13 +483,13 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
                             new_cell.number_format = template_cell.number_format
 
                         # 🔧 设置统一的白色背景（而不是复制模板的背景色）
-                        # 使用白色背景确保所有产品行都有一致的外观
-                        white_fill = PatternFill(
+                        # 关键：使用start_color/end_color避免theme属性导致的紫色背景
+                        white_fill_new = PatternFill(
                             fill_type="solid",
-                            start_color="FFFFFFFF",
-                            end_color="FFFFFFFF"
+                            start_color="FFFFFF",
+                            end_color="FFFFFF"
                         )
-                        new_cell.fill = white_fill
+                        new_cell.fill = white_fill_new  # 直接设置白色
 
                         # 恢复单元格的值
                         if current_value is not None:
@@ -471,6 +527,51 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
 
         logger.info(f"📊 更新总计公式范围: L{first_product_row}:L{last_product_row}")
         logger.info(f"🎯 总计区域位置: Sub Total={subtotal_row}, Tax={tax_row}, Grand Total={grand_total_row}")
+
+        # 🔧 更新H16单元格引用（TOTAL金额显示位置）
+        # H16用于在Excel顶部显示最终总金额，需要动态引用Grand Total位置
+        h16_formula = f"=L{grand_total_row}"
+        safe_write_cell(worksheet, 'H16', h16_formula)
+        logger.info(f"💰 更新H16引用: {h16_formula} (TOTAL金额显示)")
+
+        # 🎯 确保"THANK YOU FOR YOUR BUSINESS!"文本居中显示
+        # 原始模板中THANK YOU在第37行，距离Sub Total 4行
+        thank_you_row = grand_total_row + 2  # Grand Total下面空一行后是THANK YOU
+
+        # 检查并确保THANK YOU行的合并单元格状态
+        thank_you_range = f'A{thank_you_row}:L{thank_you_row}'
+
+        # 先尝试取消合并（如果已经合并），避免重复合并错误
+        try:
+            worksheet.unmerge_cells(thank_you_range)
+        except:
+            pass  # 如果没有合并，忽略错误
+
+        # 重新合并单元格
+        worksheet.merge_cells(thank_you_range)
+
+        # 设置文本和居中对齐
+        thank_you_cell = worksheet[f'A{thank_you_row}']
+        thank_you_cell.value = "THANK YOU FOR YOUR BUSINESS!"
+        thank_you_cell.alignment = Alignment(horizontal='center', vertical='center')
+        thank_you_cell.font = Font(name='Arial', size=11, bold=True)
+
+        logger.info(f"✅ 设置THANK YOU文本居中显示在第{thank_you_row}行")
+
+        # ⭐ 关键：设置动态打印区域（数据区白色，空白区灰色）
+        logger.info(f"🔧 ⭐ 设置动态打印区域（关键！）")
+        # 打印区域：从A1到THANK YOU行
+        worksheet.print_area = f'A1:L{thank_you_row}'
+        logger.info(f"  ✅ 打印区域: A1:L{thank_you_row}")
+        logger.info(f"  💡 打印区域内（第1-{thank_you_row}行）= 白色")
+        logger.info(f"  💡 打印区域外（第{thank_you_row + 1}行之后）= 灰色")
+
+        # ⭐ 保持分页预览视图（这样才能看到灰色）
+        logger.info(f"🔧 ⭐ 设置分页预览视图")
+        logger.info(f"  当前视图: {worksheet.sheet_view.view}")
+        # 确保是pageBreakPreview，这样打印区域外显示为灰色
+        worksheet.sheet_view.view = 'pageBreakPreview'
+        logger.info(f"  设置为: pageBreakPreview（打印区域外显示为灰色）")
 
         # 6. 强制重新计算所有公式
         workbook.calculation.calcMode = 'auto'

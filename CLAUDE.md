@@ -222,6 +222,25 @@ Password: adminpassword
 
 ## 📝 Recent Updates
 
+### Delivery Date Fix for Inquiry Excel (2025-10-07)
+- **Problem**: Inquiry Excel files were showing current system date (e.g., `2025-10-07`) in H8 Delivery Date cell instead of original order delivery date from uploaded cruise Excel (e.g., `2025-10-01`)
+- **Root Cause**: `convertToPurchaseOrderRequest()` function in `CruiseOrderEmailPreparation.tsx` was receiving `undefined` for the `deliveryDate` parameter, causing the fallback to use `new Date()` (current date)
+- **Solution**: Added `deliveryDate` extraction from `supplier.products[0]?.deliveryDate` in three locations:
+  - `handlePreviewExcel` function (line 411)
+  - `handleDownloadExcel` function (line 436)
+  - Excel preview modal (line 561)
+- **Result**: Inquiry Excel files now correctly display the original order delivery date from the uploaded cruise Excel file, ensuring suppliers receive accurate delivery timing information
+
+### bcrypt Version Lock Fix for Authentication (2025-10-07)
+- **Problem**: Production login endpoint returning HTTP 500 error with `ValueError: password cannot be longer than 72 bytes` even for short passwords like "adminpassword" (13 characters)
+- **Root Cause**: bcrypt 5.0.0 (released 2025-09-25) removed the `__about__` attribute that passlib 1.7.4 depends on for version detection, causing passlib to crash during password verification initialization
+- **Solution**: Locked bcrypt version in `requirements.txt`:
+  - Changed from `passlib[bcrypt]==1.7.4` (which auto-installs latest bcrypt)
+  - To explicit versions: `passlib==1.7.4` and `bcrypt==4.2.1`
+- **Deployment**: Redeployed backend to Google Cloud Run with locked dependencies
+- **Result**: Login endpoint now works correctly, bcrypt 4.2.1 is compatible with passlib 1.7.4
+- **Note**: This is a known compatibility issue documented in [bcrypt GitHub Issue #1079](https://github.com/pyca/bcrypt/issues/1079)
+
 ### PO Number Fix for Cruise Order Excel Generation (2025-09-18)
 - **Problem**: Inquiry Excel files were showing system-generated PO numbers (e.g., `20250918ML`) instead of original order numbers from uploaded cruise Excel files
 - **Root Cause**: Product assignment logic was using the first order's PO number for all products instead of mapping each product to its source order

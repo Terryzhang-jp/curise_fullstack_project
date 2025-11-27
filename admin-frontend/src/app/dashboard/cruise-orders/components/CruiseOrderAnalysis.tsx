@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,7 @@ interface CruiseOrderAnalysisProps {
 }
 
 export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderAnalysisProps) {
+  const { tp } = usePageTranslation('cruise-orders');
   const [analysis, setAnalysis] = useState<CruiseOrderAnalysisResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set());
@@ -40,7 +42,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
         setAnalysis(result);
       } catch (error: any) {
         console.error('获取分析数据失败:', error);
-        toast.error('获取分析数据失败');
+        toast.error(tp('analysis.errors.load_failed'));
       } finally {
         setLoading(false);
       }
@@ -74,7 +76,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
     return (
       <div className="flex items-center justify-center py-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
-        <span className="ml-2">分析数据中...</span>
+        <span className="ml-2">{tp('analysis.loading')}</span>
       </div>
     );
   }
@@ -82,9 +84,9 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-xl font-semibold mb-2">数据分析结果</h2>
+        <h2 className="text-xl font-semibold mb-2">{tp('analysis.title')}</h2>
         <p className="text-gray-600">
-          请检查解析结果，确认无误后可进行下一步
+          {tp('analysis.description')}
         </p>
       </div>
 
@@ -95,7 +97,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
             <div className="flex items-center space-x-2">
               <FileText className="w-5 h-5 text-blue-500" />
               <div>
-                <p className="text-sm text-gray-600">总订单数</p>
+                <p className="text-sm text-gray-600">{tp('analysis.stats.total_orders')}</p>
                 <p className="text-2xl font-bold">{uploadData.total_orders}</p>
               </div>
             </div>
@@ -107,7 +109,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
             <div className="flex items-center space-x-2">
               <Package className="w-5 h-5 text-green-500" />
               <div>
-                <p className="text-sm text-gray-600">总产品数</p>
+                <p className="text-sm text-gray-600">{tp('analysis.stats.total_products')}</p>
                 <p className="text-2xl font-bold">{uploadData.total_products}</p>
               </div>
             </div>
@@ -119,7 +121,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
             <div className="flex items-center space-x-2">
               <DollarSign className="w-5 h-5 text-yellow-500" />
               <div>
-                <p className="text-sm text-gray-600">总金额</p>
+                <p className="text-sm text-gray-600">{tp('analysis.stats.total_amount')}</p>
                 <p className="text-2xl font-bold">
                   {formatCurrency(analysis?.total_value || 0, analysis?.currency)}
                 </p>
@@ -133,7 +135,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
             <div className="flex items-center space-x-2">
               <Building2 className="w-5 h-5 text-purple-500" />
               <div>
-                <p className="text-sm text-gray-600">供应商数量</p>
+                <p className="text-sm text-gray-600">{tp('analysis.stats.supplier_count')}</p>
                 <p className="text-2xl font-bold">
                   {analysis ? Object.keys(analysis.orders_by_supplier).length : 0}
                 </p>
@@ -149,7 +151,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Building2 className="w-5 h-5" />
-              <span>按供应商统计</span>
+              <span>{tp('analysis.by_supplier_title')}</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -157,7 +159,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
               {Object.entries(analysis.orders_by_supplier).map(([supplier, count]) => (
                 <div key={supplier} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                   <span className="font-medium">{supplier}</span>
-                  <Badge variant="secondary">{count} 个订单</Badge>
+                  <Badge variant="secondary">{count} {tp('analysis.orders_unit')}</Badge>
                 </div>
               ))}
             </div>
@@ -170,7 +172,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <FileText className="w-5 h-5" />
-            <span>订单详情</span>
+            <span>{tp('analysis.order_details_title')}</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -211,7 +213,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
                           {formatCurrency(order.total_amount, order.currency)}
                         </p>
                         <p className="text-sm text-gray-600">
-                          {order.products.length} 个产品
+                          {order.products.length} {tp('analysis.products_unit')}
                         </p>
                       </div>
                       {expandedOrders.has(order.po_number) ? (
@@ -225,7 +227,7 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
                 
                 {expandedOrders.has(order.po_number) && (
                   <div className="border-t bg-gray-50 p-4">
-                    <h4 className="font-medium mb-3">产品明细</h4>
+                    <h4 className="font-medium mb-3">{tp('analysis.product_details')}</h4>
                     <div className="space-y-2">
                       {order.products.map((product, index) => (
                         <div key={index} className="flex items-center justify-between py-2 px-3 bg-white rounded">
@@ -264,10 +266,10 @@ export function CruiseOrderAnalysis({ uploadData, onNext, onBack }: CruiseOrderA
       {/* 操作按钮 */}
       <div className="flex justify-between">
         <Button variant="outline" onClick={onBack}>
-          返回上传
+          {tp('analysis.back_button')}
         </Button>
         <Button onClick={onNext}>
-          确认数据，继续导入
+          {tp('analysis.next_button')}
         </Button>
       </div>
     </div>

@@ -1,0 +1,33 @@
+{
+  "loading": {
+    "loading": "読み込み中...",
+    "supplier_not_found": "サプライヤーが見つかりません"
+  },
+  "actions": {
+    "back_to_suppliers": "サプライヤー一覧に戻る",
+    "edit_categories": "カテゴリ編集",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "saving": "保存中..."
+  },
+  "page_header": {
+    "title_template": "{{name}} - カテゴリ管理",
+    "description": "サプライヤーが所属するカテゴリを管理"
+  },
+  "table_headers": {
+    "select": "選択",
+    "id": "ID",
+    "name": "名前",
+    "description": "説明"
+  },
+  "messages": {
+    "update_success": "サプライヤーカテゴリの更新が完了しました",
+    "update_failed": "更新に失敗しました"
+  },
+  "empty_state": {
+    "no_categories": "カテゴリデータがありません"
+  },
+  "values": {
+    "no_data": "-"
+  }
+}

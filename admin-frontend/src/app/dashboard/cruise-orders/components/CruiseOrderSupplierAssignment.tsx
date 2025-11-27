@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePageTranslation } from '@/lib/i18n/hooks';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -77,13 +78,14 @@ interface ProductSupplierAssignment {
   unit?: string;
 }
 
-export function CruiseOrderSupplierAssignment({ 
-  uploadData, 
-  matchResults, 
-  selectedProductIndices, 
-  onNext, 
-  onBack 
+export function CruiseOrderSupplierAssignment({
+  uploadData,
+  matchResults,
+  selectedProductIndices,
+  onNext,
+  onBack
 }: CruiseOrderSupplierAssignmentProps) {
+  const { tp } = usePageTranslation('cruise-orders');
   const [supplierGroups, setSupplierGroups] = useState<SupplierGroup[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -151,8 +153,8 @@ export function CruiseOrderSupplierAssignment({
       setSupplierGroups(groups);
 
     } catch (error: any) {
-      console.error('获取产品供应商信息失败:', error);
-      toast.error('获取供应商信息失败');
+      console.error(tp('supplier_assignment.errors.fetch_suppliers_failed'), error);
+      toast.error(tp('supplier_assignment.errors.get_suppliers_failed'));
     } finally {
       setLoading(false);
     }
@@ -280,17 +282,22 @@ export function CruiseOrderSupplierAssignment({
             originalPoNumber: orderInfo?.po_number || '', // 🔧 使用原始PO号
             // 🔧 添加包装规格数据
             packSize: product.matchResult.matched_product?.pack_size || '',
-            // 🔧 添加单位数据
-            unit: product.matchResult.matched_product?.unit || ''
+            // 🔧 添加单位数据（优先使用匹配产品的单位，回退到订单产品的单位）
+            unit: product.matchResult.matched_product?.unit || product.matchResult.cruise_product.unit || ''
           });
         }
       });
     });
 
     if (finalAssignments.length === 0) {
-      toast.error('请至少选择一个产品');
+      toast.error(tp('supplier_assignment.at_least_one_product'));
       return;
     }
+
+    // 🔧 添加VOYAGE验证日志
+    console.log('🚢 供应商分配完成，VOYAGE信息:');
+    console.log('  uploadData.ship_code:', uploadData.orders[0]?.ship_code);
+    console.log('  finalAssignments[0].voyageNumber:', finalAssignments[0]?.voyageNumber);
 
     onNext(finalAssignments);
   };
@@ -324,7 +331,7 @@ export function CruiseOrderSupplierAssignment({
     return (
       <div className="flex items-center justify-center py-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
-        <span className="ml-2">加载供应商信息中...</span>
+        <span className="ml-2">{tp('supplier_assignment.loading')}</span>
       </div>
     );
   }
@@ -337,9 +344,9 @@ export function CruiseOrderSupplierAssignment({
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-xl font-semibold mb-2">供应商产品分配</h2>
+        <h2 className="text-xl font-semibold mb-2">{tp('supplier_assignment.title')}</h2>
         <p className="text-gray-600">
-          按供应商分组，选择要询价的产品并调整价格数量
+          {tp('supplier_assignment.description')}
         </p>
       </div>
 
@@ -350,7 +357,7 @@ export function CruiseOrderSupplierAssignment({
             <div className="flex items-center space-x-2">
               <Package className="w-5 h-5 text-blue-500" />
               <div>
-                <p className="text-sm text-gray-600">可选产品</p>
+                <p className="text-sm text-gray-600">{tp('supplier_assignment.stats.available_products')}</p>
                 <p className="text-2xl font-bold">{selectedProductIndices.length}</p>
               </div>
             </div>
@@ -362,7 +369,7 @@ export function CruiseOrderSupplierAssignment({
             <div className="flex items-center space-x-2">
               <CheckCircle2 className="w-5 h-5 text-green-500" />
               <div>
-                <p className="text-sm text-gray-600">已选产品</p>
+                <p className="text-sm text-gray-600">{tp('supplier_assignment.stats.selected_products')}</p>
                 <p className="text-2xl font-bold text-green-600">{totalSelectedProducts}</p>
               </div>
             </div>
@@ -374,7 +381,7 @@ export function CruiseOrderSupplierAssignment({
             <div className="flex items-center space-x-2">
               <Users className="w-5 h-5 text-purple-500" />
               <div>
-                <p className="text-sm text-gray-600">涉及供应商</p>
+                <p className="text-sm text-gray-600">{tp('supplier_assignment.stats.involved_suppliers')}</p>
                 <p className="text-2xl font-bold">{supplierGroups.length}</p>
               </div>
             </div>
@@ -386,7 +393,7 @@ export function CruiseOrderSupplierAssignment({
             <div className="flex items-center space-x-2">
               <DollarSign className="w-5 h-5 text-yellow-500" />
               <div>
-                <p className="text-sm text-gray-600">询价供应商</p>
+                <p className="text-sm text-gray-600">{tp('supplier_assignment.stats.quote_suppliers')}</p>
                 <p className="text-2xl font-bold text-yellow-600">{supplierStats.length}</p>
               </div>
             </div>
@@ -423,7 +430,7 @@ export function CruiseOrderSupplierAssignment({
                 
                 <div className="flex items-center space-x-4">
                   <Badge variant={group.hasSelected ? "default" : "secondary"}>
-                    {group.products.filter(p => p.selected).length}/{group.products.length} 已选
+                    {group.products.filter(p => p.selected).length}/{group.products.length} {tp('supplier_assignment.selected')}
                   </Badge>
                   <label className="flex items-center space-x-2 cursor-pointer">
                     <input
@@ -432,7 +439,7 @@ export function CruiseOrderSupplierAssignment({
                       onChange={() => toggleSupplierAllSelection(group.id)}
                       className="w-4 h-4 text-blue-600"
                     />
-                    <span className="text-sm font-medium">全选</span>
+                    <span className="text-sm font-medium">{tp('supplier_assignment.select_all')}</span>
                   </label>
                 </div>
               </div>
@@ -465,10 +472,10 @@ export function CruiseOrderSupplierAssignment({
                             </span>
                           )}
                           <span className="text-gray-500">
-                            原数量: {product.matchResult.cruise_product.quantity}
+                            {tp('supplier_assignment.original_quantity', { quantity: product.matchResult.cruise_product.quantity })}
                           </span>
                           <span className="text-gray-500">
-                            原价: {formatCurrency(product.originalPrice, product.currency)}
+                            {tp('supplier_assignment.original_price', { price: formatCurrency(product.originalPrice, product.currency) })}
                           </span>
                         </div>
                       </div>
@@ -476,7 +483,7 @@ export function CruiseOrderSupplierAssignment({
                       {/* 编辑区域 */}
                       <div className="flex items-center space-x-3">
                         <div className="flex flex-col space-y-2">
-                          <label className="text-xs text-gray-600">数量</label>
+                          <label className="text-xs text-gray-600">{tp('supplier_assignment.quantity_label')}</label>
                           <Input
                             type="number"
                             value={product.editableQuantity}
@@ -489,7 +496,7 @@ export function CruiseOrderSupplierAssignment({
                         </div>
                         
                         <div className="flex flex-col space-y-2">
-                          <label className="text-xs text-gray-600">单价 ({product.currency})</label>
+                          <label className="text-xs text-gray-600">{tp('supplier_assignment.unit_price_label', { currency: product.currency })}</label>
                           <Input
                             type="number"
                             value={product.editablePrice}
@@ -502,7 +509,7 @@ export function CruiseOrderSupplierAssignment({
                         </div>
                         
                         <div className="flex flex-col space-y-2">
-                          <label className="text-xs text-gray-600">总价</label>
+                          <label className="text-xs text-gray-600">{tp('supplier_assignment.total_price_label')}</label>
                           <div className="w-24 h-8 flex items-center text-sm font-medium text-green-600">
                             {formatCurrency(product.editablePrice * product.editableQuantity, product.currency)}
                           </div>
@@ -518,7 +525,7 @@ export function CruiseOrderSupplierAssignment({
                 <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
                   <div className="flex justify-between items-center">
                     <span className="font-medium text-green-800">
-                      {group.name} 小计: {group.products.filter(p => p.selected).length} 个产品
+                      {tp('supplier_assignment.supplier_subtotal', { name: group.name, count: group.products.filter(p => p.selected).length })}
                     </span>
                     <span className="font-bold text-green-600">
                       {formatCurrency(
@@ -539,13 +546,13 @@ export function CruiseOrderSupplierAssignment({
       {/* 操作按钮 */}
       <div className="flex justify-between">
         <Button variant="outline" onClick={onBack}>
-          返回产品选择
+          {tp('supplier_assignment.back_button')}
         </Button>
         <Button 
           onClick={handleNext}
           disabled={totalSelectedProducts === 0}
         >
-          继续 → 准备询价邮件 ({supplierStats.length}个供应商)
+          {tp('supplier_assignment.next_button', { count: supplierStats.length })}
         </Button>
       </div>
     </div>

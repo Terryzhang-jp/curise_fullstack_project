@@ -22,9 +22,11 @@ import type { Supplier, Country } from "@/lib/api/types";
 import { toast } from "sonner";
 import SupplierForm from "./components/SupplierForm";
 import { useRouter } from "next/navigation";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function SuppliersPage() {
   const router = useRouter();
+  const { tp, t } = usePageTranslation('suppliers');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [countryFilter, setCountryFilter] = useState<number | undefined>(undefined);
@@ -46,10 +48,10 @@ export default function SuppliersPage() {
     mutationFn: deleteSupplier,
     onSuccess: () => {
       refetch();
-      toast.success("供应商删除成功");
+      toast.success(tp('messages.delete_success'));
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.detail || "删除失败");
+      toast.error(error?.response?.data?.detail || tp('messages.delete_error'));
     },
   });
 
@@ -88,7 +90,7 @@ export default function SuppliersPage() {
   const handleSuccess = () => {
     setIsAddModalOpen(false);
     refetch();
-    toast.success(editingSupplier ? "供应商更新成功" : "供应商添加成功");
+    toast.success(editingSupplier ? tp('messages.update_success') : tp('messages.add_success'));
   };
 
   // 处理国家筛选变更
@@ -98,29 +100,29 @@ export default function SuppliersPage() {
   };
 
   if (error) {
-    return <div className="p-6">加载失败: {JSON.stringify(error)}</div>;
+    return <div className="p-6">{tp('messages.load_error')}: {JSON.stringify(error)}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title="供应商管理"
-        description="管理系统中的供应商信息"
+        title={tp('page_header.title')}
+        description={tp('page_header.description')}
         actions={
-          <Button onClick={handleAdd}>添加供应商</Button>
+          <Button onClick={handleAdd}>{tp('actions.add_supplier')}</Button>
         }
       />
 
       {/* 筛选区域 */}
       <div className="mb-6 flex items-center gap-4">
         <div className="w-64">
-          <label className="block text-sm font-medium mb-1">按国家筛选</label>
+          <label className="block text-sm font-medium mb-1">{tp('filters.filter_by_country')}</label>
           <select
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             onChange={handleCountryChange}
             value={countryFilter?.toString() || "all"}
           >
-            <option value="all">所有国家</option>
+            <option value="all">{tp('filters.all_countries')}</option>
             {countries.map((country: Country) => (
               <option key={country.id} value={country.id.toString()}>
                 {country.name}
@@ -131,21 +133,21 @@ export default function SuppliersPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('messages.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>名称</TableHead>
-                <TableHead>代码</TableHead>
-                <TableHead>国家</TableHead>
-                <TableHead>联系人</TableHead>
-                <TableHead>电话</TableHead>
-                <TableHead>邮箱</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.id')}</TableHead>
+                <TableHead>{tp('table_headers.name')}</TableHead>
+                <TableHead>{tp('table_headers.code')}</TableHead>
+                <TableHead>{tp('table_headers.country')}</TableHead>
+                <TableHead>{tp('table_headers.contact')}</TableHead>
+                <TableHead>{tp('table_headers.phone')}</TableHead>
+                <TableHead>{tp('table_headers.email')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -154,11 +156,11 @@ export default function SuppliersPage() {
                   <TableRow key={supplier.id}>
                     <TableCell>{supplier.id}</TableCell>
                     <TableCell>{supplier.name}</TableCell>
-                    <TableCell>{supplier.code || "-"}</TableCell>
+                    <TableCell>{supplier.code || tp('placeholders.dash')}</TableCell>
                     <TableCell>{supplier.country?.name || `ID: ${supplier.country_id}`}</TableCell>
-                    <TableCell>{supplier.contact || "-"}</TableCell>
-                    <TableCell>{supplier.phone || "-"}</TableCell>
-                    <TableCell>{supplier.email || "-"}</TableCell>
+                    <TableCell>{supplier.contact || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{supplier.phone || tp('placeholders.dash')}</TableCell>
+                    <TableCell>{supplier.email || tp('placeholders.dash')}</TableCell>
                     <TableCell>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -167,7 +169,7 @@ export default function SuppliersPage() {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {supplier.status ? "启用" : "禁用"}
+                        {supplier.status ? tp('status.enabled') : tp('status.disabled')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -177,21 +179,21 @@ export default function SuppliersPage() {
                           size="sm"
                           onClick={() => handleEdit(supplier)}
                         >
-                          编辑
+                          {tp('actions.edit')}
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleViewProducts(supplier.id)}
                         >
-                          产品
+                          {tp('actions.view_products')}
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleManageCategories(supplier.id)}
                         >
-                          类别
+                          {tp('actions.manage_categories')}
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -200,24 +202,24 @@ export default function SuppliersPage() {
                               size="sm"
                               className="text-red-600 hover:text-red-700"
                             >
-                              删除
+                              {tp('actions.delete')}
                             </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>确认删除</AlertDialogTitle>
+                              <AlertDialogTitle>{tp('dialogs.delete_confirm_title')}</AlertDialogTitle>
                               <AlertDialogDescription>
-                                确定要删除供应商 &quot;{supplier.name}&quot; 吗？此操作无法撤销。
+                                {tp('dialogs.delete_confirm_description', { supplierName: supplier.name })}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>取消</AlertDialogCancel>
+                              <AlertDialogCancel>{tp('dialogs.cancel')}</AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={() => handleDelete(supplier.id)}
                                 className="bg-red-600 hover:bg-red-700"
                                 disabled={deleteMutation.isPending}
                               >
-                                {deleteMutation.isPending ? "删除中..." : "确认删除"}
+                                {deleteMutation.isPending ? tp('messages.deleting') : tp('dialogs.confirm_delete')}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -229,7 +231,7 @@ export default function SuppliersPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={9} className="text-center py-8">
-                    暂无数据
+                    {tp('messages.no_data')}
                   </TableCell>
                 </TableRow>
               )}

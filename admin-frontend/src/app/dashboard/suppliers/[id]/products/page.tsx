@@ -8,8 +8,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import PageHeader from "@/components/layout/PageHeader";
 import { getSupplier, getSupplierProducts } from "@/lib/api/suppliers";
 import { Product } from "@/lib/api/types";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function SupplierProductsPage() {
+  const { tp } = usePageTranslation('supplier-products');
   const params = useParams();
   const router = useRouter();
   const supplierId = parseInt(params.id as string, 10);
@@ -39,45 +41,45 @@ export default function SupplierProductsPage() {
   };
 
   if (isLoadingSupplier) {
-    return <div className="p-6">加载中...</div>;
+    return <div className="p-6">{tp('loading.loading')}</div>;
   }
 
   if (!supplier) {
-    return <div className="p-6">未找到供应商</div>;
+    return <div className="p-6">{tp('loading.supplier_not_found')}</div>;
   }
 
   return (
     <div>
       <div className="mb-6">
         <Button variant="outline" size="sm" onClick={handleBack} className="mb-4">
-          返回供应商列表
+          {tp('actions.back_to_suppliers')}
         </Button>
         <PageHeader
-          title={`${supplier.name} - 关联产品`}
-          description="查看该供应商提供的所有产品"
+          title={tp('page_header.title_template').replace('{{name}}', supplier.name)}
+          description={tp('page_header.description')}
           actions={
             <Button onClick={() => router.push(`/dashboard/products?supplier_id=${supplierId}`)}>
-              管理产品
+              {tp('actions.manage_products')}
             </Button>
           }
         />
       </div>
 
       {isLoadingProducts ? (
-        <div className="flex justify-center py-8">加载中...</div>
+        <div className="flex justify-center py-8">{tp('loading.loading')}</div>
       ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>产品名称</TableHead>
-                <TableHead>代码</TableHead>
-                <TableHead>价格</TableHead>
-                <TableHead>单位</TableHead>
-                <TableHead>类别</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{tp('table_headers.id')}</TableHead>
+                <TableHead>{tp('table_headers.product_name')}</TableHead>
+                <TableHead>{tp('table_headers.code')}</TableHead>
+                <TableHead>{tp('table_headers.price')}</TableHead>
+                <TableHead>{tp('table_headers.unit')}</TableHead>
+                <TableHead>{tp('table_headers.category')}</TableHead>
+                <TableHead>{tp('table_headers.status')}</TableHead>
+                <TableHead>{tp('table_headers.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -86,11 +88,11 @@ export default function SupplierProductsPage() {
                   <TableRow key={product.id}>
                     <TableCell>{product.id}</TableCell>
                     <TableCell>{product.product_name_en}</TableCell>
-                    <TableCell>{product.code || "-"}</TableCell>
-                    <TableCell>{product.price ? `¥${product.price.toFixed(2)}` : "-"}</TableCell>
-                    <TableCell>{product.unit || "-"}</TableCell>
+                    <TableCell>{product.code || tp('values.no_data')}</TableCell>
+                    <TableCell>{product.price ? `¥${product.price.toFixed(2)}` : tp('values.no_data')}</TableCell>
+                    <TableCell>{product.unit || tp('values.no_data')}</TableCell>
                     <TableCell>
-                      {product.category?.name || "-"}
+                      {product.category?.name || tp('values.no_data')}
                     </TableCell>
                     <TableCell>
                       <span
@@ -100,7 +102,7 @@ export default function SupplierProductsPage() {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {product.status ? "上架" : "下架"}
+                        {product.status ? tp('product_status.active') : tp('product_status.inactive')}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -109,7 +111,7 @@ export default function SupplierProductsPage() {
                         size="sm"
                         onClick={() => handleViewProduct(product.id)}
                       >
-                        查看
+                        {tp('actions.view')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -117,7 +119,7 @@ export default function SupplierProductsPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-8">
-                    暂无产品数据
+                    {tp('empty_state.no_products')}
                   </TableCell>
                 </TableRow>
               )}

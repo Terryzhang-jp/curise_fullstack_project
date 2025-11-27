@@ -1,0 +1,106 @@
+{
+  "loading": {
+    "checking_status": "システム状態を確認中...",
+    "analyzing_quality": "データ品質を分析中..."
+  },
+  "error": {
+    "fetch_status_failed": "システム状態の取得に失敗しました",
+    "fetch_quality_failed": "データ品質分析の取得に失敗しました",
+    "cannot_get_status": "システム状態を取得できません",
+    "check_network": "ネットワーク接続を確認するか、管理者にお問い合わせください",
+    "retry": "再試行"
+  },
+  "page_header": {
+    "title": "システム状態チェック",
+    "description": "クルーズサプライチェーン管理システムへようこそ！現在のデータ状態をご確認の上、次のアクションを選択してください。",
+    "refresh_status": "状態を更新"
+  },
+  "tabs": {
+    "overview": "システム概要",
+    "quality": "データ品質分析"
+  },
+  "health_status": {
+    "excellent": "システム状態：優秀",
+    "good": "システム状態：良好",
+    "needs_attention": "要注意",
+    "poor": "改善が必要",
+    "unknown": "状態不明",
+    "total_records": "合計{count}レコード、{tables}テーブル",
+    "data_completeness": "データ完全性"
+  },
+  "stats": {
+    "tables_with_data": "データ有りテーブル",
+    "empty_tables": "空テーブル",
+    "total_records": "総レコード数"
+  },
+  "badges": {
+    "error": "エラー",
+    "no_data": "データなし",
+    "records_count": "{count}レコード"
+  },
+  "quality_analysis": {
+    "overall_score": "総合データ品質スコア",
+    "score_description": "フィールド完全性と外部キー関係完全性に基づく総合評価",
+    "last_analysis": "最終分析時間：{time}",
+    "no_analysis": "データ品質分析がありません",
+    "no_analysis_description": "更新ボタンをクリックして分析を開始",
+    "start_analysis": "分析開始",
+    "table_records": "{count}レコード",
+    "table_empty": "このテーブルにはデータがありません",
+    "analysis_error": "分析エラー：{error}"
+  },
+  "quality_scores": {
+    "excellent": "優秀",
+    "good": "良好",
+    "fair": "普通",
+    "needs_improvement": "要改善"
+  },
+  "field_analysis": {
+    "missing_rate": "フィールド欠損率分析",
+    "key_field": "キーフィールド",
+    "foreign_key": "外部キー",
+    "missing_format": "{missing}/{total}欠損",
+    "integrity": "外部キー関係完全性",
+    "orphaned_records": "{count}孤立レコード"
+  },
+  "actions": {
+    "upload_data": "データアップロード",
+    "upload_description": "Excelファイルのインポートまたはデータの一括アップロード",
+    "start_import": "データインポート開始",
+    "continue_using": "使用継続",
+    "continue_description": "システムに直接入り、既存機能を使用開始",
+    "enter_system": "システム入場",
+    "download_templates": "テンプレートダウンロード",
+    "templates_description": "Excelインポートテンプレートと使用説明の取得",
+    "get_templates": "テンプレート取得"
+  },
+  "table_details": {
+    "title": "データテーブル状態詳細",
+    "description": "各データテーブルの詳細状態情報を確認",
+    "error_prefix": "エラー："
+  },
+  "table_names": {
+    "users": "ユーザー管理",
+    "countries": "国データ",
+    "ports": "港データ",
+    "companies": "会社データ",
+    "ships": "船舶データ",
+    "categories": "分類データ",
+    "suppliers": "サプライヤーデータ",
+    "products": "製品データ",
+    "orders": "注文データ",
+    "cruise_orders": "クルーズ注文"
+  },
+  "table_descriptions": {
+    "users": "システムユーザーアカウント",
+    "countries": "国と地域情報",
+    "ports": "港と埠頭情報",
+    "companies": "クルーズ会社情報",
+    "ships": "クルーズ船舶情報",
+    "categories": "製品分類情報",
+    "suppliers": "サプライヤー情報",
+    "products": "製品と商品情報",
+    "orders": "購買注文情報",
+    "cruise_orders": "クルーズ専用注文"
+  }
+}

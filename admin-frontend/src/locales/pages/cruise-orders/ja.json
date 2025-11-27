@@ -1,0 +1,293 @@
+{
+  "page_title": "クルーズ注文インポート",
+  "page_description": "クルーズ注文Excelファイルをアップロードし、システムが自動的に注文と製品情報を解析します",
+  "steps": {
+    "upload": "ファイルアップロード",
+    "analysis": "データ分析",
+    "match": "製品マッチング",
+    "supplier_assignment": "サプライヤー割り当て",
+    "email_preparation": "見積依頼メール",
+    "complete": "処理完了"
+  },
+  "upload": {
+    "title": "クルーズ注文ファイルアップロード",
+    "description": "まず目的地の国と港を選択し、次にExcel形式の注文ファイルをアップロードしてください",
+    "destination_country": "目的地の国",
+    "destination_port": "目的地の港",
+    "loading": "読み込み中...",
+    "select_country": "国を選択",
+    "select_port": "港を選択",
+    "select_country_first": "まず国を選択してください",
+    "drag_file": "ファイルをここにドラッグするかクリックして選択",
+    "supported_formats": ".xlsx と .xls 形式をサポート",
+    "reselect": "再選択",
+    "parsing": "解析中...",
+    "start_parsing": "解析開始",
+    "file_format_title": "ファイル形式要件",
+    "file_format_requirements": {
+      "header_detail": "ファイルには HEADER 行（注文情報）と DETAIL 行（製品情報）を含める必要があります",
+      "header_fields": "HEADER 行フィールド：Type, PO No, Ship, Supplier, Destination, Delivery Date, Currency",
+      "detail_fields": "DETAIL 行フィールド：Type, Description, Quantity, Unit Price, Total, Currency",
+      "multiple_orders": "同一ファイル内での複数注文をサポート"
+    }
+  },
+  "errors": {
+    "excel_file_required": "Excelファイルを選択してください（.xlsx または .xls）",
+    "file_required": "まずファイルを選択してください",
+    "country_required": "目的地の国を選択してください",
+    "port_required": "目的地の港を選択してください",
+    "load_countries_failed": "国リストの読み込みに失敗しました",
+    "load_ports_failed": "港リストの読み込みに失敗しました",
+    "upload_failed": "アップロードに失敗しました"
+  },
+  "success": {
+    "upload_complete": "{orders}個の注文、{products}個の製品を正常に解析しました"
+  },
+  "completion": {
+    "title": "処理完了！",
+    "message": "クルーズ注文処理フローが完了し、見積依頼メールが関連サプライヤーに送信されました。",
+    "new_order_button": "新しい注文を処理"
+  },
+  "analysis": {
+    "title": "データ分析結果",
+    "description": "解析結果を確認し、問題がなければ次のステップに進めます",
+    "loading": "データ分析中...",
+    "stats": {
+      "total_orders": "総注文数",
+      "total_products": "総製品数",
+      "total_amount": "総金額",
+      "supplier_count": "サプライヤー数"
+    },
+    "by_supplier_title": "サプライヤー別統計",
+    "orders_unit": "件の注文",
+    "order_details_title": "注文詳細",
+    "products_unit": "個の製品",
+    "product_details": "製品明細",
+    "back_button": "アップロードに戻る",
+    "next_button": "データを確認して続行",
+    "errors": {
+      "load_failed": "分析データの取得に失敗しました"
+    }
+  },
+  "match": {
+    "title": "製品データマッチング",
+    "description": "クルーズ注文の製品をデータベース内の製品とマッチングし、データの整合性をチェックします",
+    "start_title": "製品マッチング開始",
+    "start_description": "下のボタンをクリックして、クルーズ注文内の {count} 個の製品のマッチングを開始します",
+    "matching": "マッチング中...",
+    "start_button": "マッチング開始",
+    "success_message": "マッチング完了！{matched}/{total} 個の製品が正常にマッチングされました",
+    "product_selection": "製品選択",
+    "selected_count": "{selected} / {total} 個の製品を選択済み",
+    "select_all_matched": "マッチング成功をすべて選択",
+    "select_only_matched": "マッチング成功のみ選択",
+    "select_none": "すべて選択解除",
+    "stats": {
+      "total_products": "総製品数",
+      "matched": "マッチング成功",
+      "not_matched": "マッチング失敗",
+      "match_rate": "マッチング率"
+    },
+    "status": {
+      "matched": "マッチング成功",
+      "possible_match": "可能性のあるマッチング",
+      "not_matched": "マッチングなし",
+      "error": "マッチングエラー"
+    },
+    "results_details": "マッチング結果詳細",
+    "quantity": "数量",
+    "unit_price": "単価",
+    "total_price": "総価格",
+    "cruise_product": "クルーズ注文製品",
+    "database_product": "データベースマッチング製品",
+    "product_name": "製品名",
+    "product_id": "製品ID",
+    "product_code": "製品コード",
+    "product_name_en": "製品名（英語）",
+    "product_name_zh": "製品名（中国語）",
+    "product_name_jp": "製品名（日本語）",
+    "purchase_price": "購入価格",
+    "match_reason": "マッチング理由",
+    "no_match_found": "マッチング製品が見つかりません",
+    "reason": "理由",
+    "back_button": "分析に戻る",
+    "next_button": "続行 → サプライヤー割り当て ({count}個の製品)",
+    "errors": {
+      "match_failed": "製品マッチングに失敗しました"
+    }
+  },
+  "supplier_assignment": {
+    "title": "サプライヤー製品割り当て",
+    "description": "サプライヤー別にグループ化し、見積を依頼する製品を選択して価格数量を調整",
+    "stats": {
+      "available_products": "利用可能な製品",
+      "selected_products": "選択済み製品",
+      "involved_suppliers": "関係するサプライヤー",
+      "quote_suppliers": "見積依頼サプライヤー"
+    },
+    "loading": "サプライヤー情報を読み込み中...",
+    "at_least_one_product": "少なくとも1つの製品を選択してください",
+    "back_button": "製品選択に戻る",
+    "next_button": "続行 → 見積依頼メール準備 ({count}社)",
+    "original_quantity": "元の数量: {quantity}",
+    "original_price": "元の価格: {price}",
+    "quantity_label": "数量",
+    "unit_price_label": "単価 ({currency})",
+    "total_price_label": "合計",
+    "supplier_subtotal": "{name} 小計: {count}個の製品",
+    "selected": "選択済み",
+    "select_all": "すべて選択",
+    "errors": {
+      "fetch_suppliers_failed": "製品サプライヤー情報の取得に失敗しました:",
+      "get_suppliers_failed": "サプライヤー情報の取得に失敗しました"
+    }
+  },
+  "email_preparation": {
+    "excel_downloaded": "Excelファイルがダウンロードされました",
+    "excel_download_failed": "Excelダウンロードに失敗しました",
+    "draft_saved": "下書きが保存されました",
+    "quote_file_prefix": "見積書",
+    "loading_email_data": "メールデータを準備中...",
+    "email_lock_message": "メール送信がロックされています。サプライヤーへの誤送信を防ぐため",
+    "email_confirmation_text": "メールを送信することを確認します",
+    "supplier_name_default": "サプライヤー",
+    "email_send_success": "{supplier} にメールを送信しました",
+    "email_send_failed": "メール送信に失敗しました: {error}",
+    "please_select_suppliers": "送信するサプライヤーを先に選択してください",
+    "batch_send_success": "一括送信完了！{success}通のメールを正常に送信しました",
+    "batch_send_partial": "一括送信完了！成功 {success}通、失敗 {failed}通",
+    "batch_send_failed": "一括送信失敗！{failed}通のメール送信が失敗しました",
+    "no_emails_sent": "メールが送信されませんでした",
+    "preview_excel_failed": "Excelプレビューに失敗しました",
+    "quote_subject_template": "見積依頼 - {supplier}",
+    "email_template": {
+      "greeting": "{supplier} 様",
+      "intro": "以下の製品のお見積りをお願いいたします：",
+      "requirements": "詳細なお見積りをお願いいたします。以下を含めてください：",
+      "requirement_1": "1. 単価と総額",
+      "requirement_2": "2. 納期",
+      "requirement_3": "3. 支払い条件",
+      "requirement_4": "4. 梱包仕様",
+      "closing": "お返事をお待ちしております。",
+      "thanks": "よろしくお願いいたします。",
+      "product_line": "- {product} ({code}): {quantity}個"
+    },
+    "errors": {
+      "prepare_email_failed": "メールデータの準備に失敗しました",
+      "get_supplier_failed": "サプライヤー {id} の情報取得に失敗しました:",
+      "send_failed": "送信失敗",
+      "unknown_error": "不明なエラー"
+    },
+    "supplier_list": {
+      "title": "サプライヤーリスト",
+      "selected_count": "{count}個選択済み",
+      "select_all": "すべて選択",
+      "sent_count": "送信済み: {count}",
+      "pending_count": "送信待ち: {count}",
+      "total_suppliers": "総サプライヤー数:",
+      "total_value": "総価値:",
+      "products_count": "{count}個の製品",
+      "status": {
+        "sent": "送信済み",
+        "sending": "送信中",
+        "failed": "送信失敗",
+        "pending": "送信待ち"
+      }
+    },
+    "batch_operation": {
+      "suppliers_total": "サプライヤー総数",
+      "sent": "送信済み",
+      "pending": "送信待ち",
+      "sending": "送信中",
+      "failed": "送信失敗",
+      "total_value": "総価値",
+      "selected_suppliers": "{count}社選択済み",
+      "email_locked": "メール送信ロック中",
+      "email_unlocked": "メール送信ロック解除済み",
+      "send_selected": "選択分送信 ({count})",
+      "send_all": "すべて送信 ({count})",
+      "send_progress": "送信進捗",
+      "lock_message": "メール送信がロックされています。誤送信を防ぐため「ロック中」ボタンをクリックしてロック解除してからメールを送信してください。",
+      "unlock_message": "ロック解除",
+      "send_hint_selected": "選択した{selected}社のサプライヤーにメールを送信するか、送信待ちの{pending}件すべてを送信できます。",
+      "send_hint_all": "送信待ちの{pending}件すべてを送信できます。サプライヤーを選択するか、すべて送信してください。"
+    },
+    "email_editor": {
+      "select_supplier": {
+        "title": "サプライヤー選択",
+        "description": "左のリストからサプライヤーを選択してメールの編集を開始してください"
+      },
+      "compose_email": "メール作成",
+      "recipient": "宛先",
+      "email_template": "メールテンプレート",
+      "loading_templates": "テンプレート読み込み中...",
+      "no_templates": "利用可能なテンプレートがありません",
+      "select_template": "メールテンプレートを選択（オプション）",
+      "create_template_first": "まずシステム設定でメールテンプレートを作成してください",
+      "template_help": "テンプレートを選択すると件名と本文が自動入力されます",
+      "template_help_create": "システム設定 > メールテンプレートでテンプレートを作成してください",
+      "subject": "件名",
+      "subject_placeholder": "メール件名を入力してください",
+      "content": "メール本文",
+      "content_placeholder": "メール内容を入力してください...",
+      "attachments": "添付ファイル",
+      "system_attachments": "システム自動添付",
+      "quote_filename": "見積依頼_{supplier}_{date}.xlsx",
+      "label_filename": "BOXラベル&Palletラベル(A4横).xlsx",
+      "upload_attachment": "添付ファイルをアップロード",
+      "upload_format": "PDF、Word、Excel、画像等の形式をサポート",
+      "custom_attachments": "カスタム添付ファイル",
+      "attachment_added": "{count}個の添付ファイルを追加しました",
+      "delivery_date": "要確認",
+      "buttons": {
+        "preview_excel": "Excelプレビュー",
+        "download_excel": "Excelダウンロード",
+        "save_draft": "下書き保存",
+        "sending": "送信中...",
+        "sent": "送信済み",
+        "send_email": "メール送信"
+      },
+      "errors": {
+        "load_templates_failed": "メールテンプレートの読み込みに失敗しました:"
+      },
+      "defaults": {
+        "subject_template": "見積依頼 - {supplier}",
+        "delivery_port": "指定港",
+        "contact_person": "調達部",
+        "contact_email": "procurement@company.com",
+        "product_line": "• {product} ({code}): {quantity}個 - 単価要問合せ",
+        "additional_notes": "製品の新鮮さと品質をご確保ください"
+      }
+    }
+  },
+  "port_selector": {
+    "title": "配送港選択",
+    "default_port": "デフォルト住所（横浜）",
+    "default_address": "神奈川県横浜市中区海岸通り1-1-4 株式会社松武",
+    "custom_input": "手動入力住所",
+    "custom_input_description": "カスタム配送先住所を入力",
+    "custom_address": "カスタム住所",
+    "custom_address_input": "カスタム配送先住所",
+    "custom_address_placeholder": "完全な配送先住所を入力してください...",
+    "recipient_name": "受取人名",
+    "recipient_placeholder": "例：株式会社松武",
+    "contact_person_title": "担当者",
+    "contact_person_select": "担当者を選択",
+    "default_contact": "デフォルト担当者",
+    "custom_contact_input": "カスタム担当者",
+    "contact_placeholder": "担当者情報を入力してください...",
+    "search_placeholder": "港名または所在地を検索...",
+    "no_results": "一致する港が見つかりません",
+    "delivery_address": "配送先住所",
+    "loading": "港リストを読み込み中...",
+    "load_error": "港リストの読み込みに失敗しました",
+    "confirm": "確認",
+    "cancel": "キャンセル"
+  },
+  "confirm": {
+    "errors": {
+      "no_order_selected": "少なくとも一つの注文を選択してください",
+      "confirm_failed": "注文確認に失敗しました"
+    }
+  }
+}

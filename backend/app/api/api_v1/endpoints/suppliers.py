@@ -247,6 +247,9 @@ async def send_inquiry_email(
     subject: str = Form(...),
     content: str = Form(...),
     products_data: Optional[str] = Form(None),
+    delivery_address: Optional[str] = Form(None),
+    delivery_recipient: Optional[str] = Form(None),
+    contact_person: Optional[str] = Form(None),
     additional_attachments: List[UploadFile] = File([]),
 ) -> Any:
     """
@@ -301,7 +304,9 @@ async def send_inquiry_email(
                     supplier_name=supplier.name,
                     products=products,
                     delivery_date=datetime.now().strftime('%Y-%m-%d'),
-                    delivery_address='神奈川県横浜市中区海岸通り1-1-4',
+                    delivery_address=delivery_address or '神奈川県横浜市中区海岸通り1-1-4',
+                    delivery_recipient=delivery_recipient or '株式会社松武',
+                    contact_person=contact_person or '担当：Ms.トウ 080-6259-5888',
                     total_amount=total_amount,
                     currency='JPY',
                     invoice_number=f"{current_date}-01 ML",

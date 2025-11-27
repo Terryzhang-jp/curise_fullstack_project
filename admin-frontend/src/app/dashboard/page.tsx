@@ -8,6 +8,7 @@ import useAuthStore from "@/lib/auth/authStore";
 import { getDashboardStats, DashboardStats } from "@/lib/api/dashboard";
 import { toast } from "sonner";
 import { Database, Upload, BarChart3, Settings } from "lucide-react";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
@@ -25,6 +26,9 @@ export default function Dashboard() {
   const { user } = useAuthStore();
   const router = useRouter();
 
+  // 翻译Hook
+  const { tp, t } = usePageTranslation('dashboard');
+
   // 获取仪表盘数据
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -33,8 +37,8 @@ export default function Dashboard() {
         setStats(data);
         setLoading(false);
       } catch (error) {
-        console.error("获取仪表盘数据失败:", error);
-        toast.error("获取仪表盘数据失败");
+        console.error(tp('errors.fetch_stats'), error);
+        toast.error(tp('errors.fetch_stats_toast'));
         setLoading(false);
       }
     };
@@ -46,7 +50,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="text-xl">数据加载中...</div>
+        <div className="text-xl">{tp('loading.data')}</div>
       </div>
     );
   }
@@ -54,28 +58,28 @@ export default function Dashboard() {
   return (
     <div className="container mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">邮轮供应链管理系统</h1>
+        <h1 className="text-3xl font-bold">{tp('header.title')}</h1>
         <p className="mt-2 text-slate-600">
-          欢迎回来，{user?.full_name || user?.email}！
+          {tp('header.welcome', { name: user?.full_name || user?.email })}
         </p>
       </div>
 
       {/* 系统管理快速访问 */}
       <div className="mb-8">
-        <h2 className="mb-4 text-xl font-semibold">系统管理</h2>
+        <h2 className="mb-4 text-xl font-semibold">{tp('system_management.title')}</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card className="hover:shadow-lg transition-shadow cursor-pointer border-2 hover:border-blue-300"
                 onClick={() => router.push("/dashboard/system-check")}>
             <CardHeader className="text-center pb-3">
               <Database className="h-8 w-8 mx-auto mb-2 text-blue-600" />
-              <CardTitle className="text-lg">系统状态检查</CardTitle>
+              <CardTitle className="text-lg">{tp('system_management.system_check.title')}</CardTitle>
               <CardDescription className="text-sm">
-                查看所有数据表状态和系统健康度
+                {tp('system_management.system_check.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <Button className="w-full" variant="outline" size="sm">
-                立即检查
+                {tp('system_management.system_check.button')}
               </Button>
             </CardContent>
           </Card>
@@ -84,14 +88,14 @@ export default function Dashboard() {
                 onClick={() => router.push("/dashboard/data-upload")}>
             <CardHeader className="text-center pb-3">
               <Upload className="h-8 w-8 mx-auto mb-2 text-green-600" />
-              <CardTitle className="text-lg">数据上传</CardTitle>
+              <CardTitle className="text-lg">{tp('system_management.data_upload.title')}</CardTitle>
               <CardDescription className="text-sm">
-                批量导入Excel数据到系统
+                {tp('system_management.data_upload.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <Button className="w-full" variant="outline" size="sm">
-                开始上传
+                {tp('system_management.data_upload.button')}
               </Button>
             </CardContent>
           </Card>
@@ -100,14 +104,14 @@ export default function Dashboard() {
                 onClick={() => router.push("/dashboard/data-import")}>
             <CardHeader className="text-center pb-3">
               <BarChart3 className="h-8 w-8 mx-auto mb-2 text-purple-600" />
-              <CardTitle className="text-lg">数据导入中心</CardTitle>
+              <CardTitle className="text-lg">{tp('system_management.data_import.title')}</CardTitle>
               <CardDescription className="text-sm">
-                管理导入会话和任务进度
+                {tp('system_management.data_import.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <Button className="w-full" variant="outline" size="sm">
-                查看详情
+                {tp('system_management.data_import.button')}
               </Button>
             </CardContent>
           </Card>
@@ -116,14 +120,14 @@ export default function Dashboard() {
                 onClick={() => router.push("/dashboard/users")}>
             <CardHeader className="text-center pb-3">
               <Settings className="h-8 w-8 mx-auto mb-2 text-orange-600" />
-              <CardTitle className="text-lg">用户管理</CardTitle>
+              <CardTitle className="text-lg">{tp('system_management.user_management.title')}</CardTitle>
               <CardDescription className="text-sm">
-                管理系统用户和权限设置
+                {tp('system_management.user_management.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <Button className="w-full" variant="outline" size="sm">
-                管理用户
+                {tp('system_management.user_management.button')}
               </Button>
             </CardContent>
           </Card>
@@ -132,76 +136,76 @@ export default function Dashboard() {
 
       {/* 数据概览统计 */}
       <div className="mb-8">
-        <h2 className="mb-4 text-xl font-semibold">数据概览</h2>
+        <h2 className="mb-4 text-xl font-semibold">{tp('stats_overview.title')}</h2>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         <div className="p-6 bg-white rounded-lg shadow">
-          <h3 className="text-lg font-medium">产品总数</h3>
+          <h3 className="text-lg font-medium">{tp('stats_overview.products.title')}</h3>
           <div className="mt-2 text-3xl font-semibold">{stats.total_products}</div>
           <div className="mt-4">
             <Button size="sm" variant="outline" className="text-sm">
-              查看详情
+              {tp('stats_overview.view_details')}
             </Button>
           </div>
         </div>
 
         <div className="p-6 bg-white rounded-lg shadow">
-          <h3 className="text-lg font-medium">供应商总数</h3>
+          <h3 className="text-lg font-medium">{tp('stats_overview.suppliers.title')}</h3>
           <div className="mt-2 text-3xl font-semibold">{stats.total_suppliers}</div>
-          <p className="mt-1 text-sm text-gray-500">活跃供应商: {stats.active_suppliers}</p>
+          <p className="mt-1 text-sm text-gray-500">{tp('stats_overview.suppliers.active')}: {stats.active_suppliers}</p>
           <div className="mt-4">
             <Button size="sm" variant="outline" className="text-sm">
-              查看详情
+              {tp('stats_overview.view_details')}
             </Button>
           </div>
         </div>
 
         <div className="p-6 bg-white rounded-lg shadow">
-          <h3 className="text-lg font-medium">订单总数</h3>
+          <h3 className="text-lg font-medium">{tp('stats_overview.orders.title')}</h3>
           <div className="mt-2 text-3xl font-semibold">{stats.total_orders}</div>
-          <p className="mt-1 text-sm text-gray-500">近30天: {stats.orders_last_30_days}</p>
+          <p className="mt-1 text-sm text-gray-500">{tp('stats_overview.orders.last_30_days')}: {stats.orders_last_30_days}</p>
           <div className="mt-4">
             <Button size="sm" variant="outline" className="text-sm">
-              查看详情
+              {tp('stats_overview.view_details')}
             </Button>
           </div>
         </div>
 
         <div className="p-6 bg-white rounded-lg shadow">
-          <h3 className="text-lg font-medium">待处理订单</h3>
+          <h3 className="text-lg font-medium">{tp('stats_overview.pending_orders.title')}</h3>
           <div className="mt-2 text-3xl font-semibold">{stats.total_pending_orders}</div>
           <div className="mt-4">
             <Button size="sm" variant="outline" className="text-sm">
-              查看详情
+              {tp('stats_overview.view_details')}
             </Button>
           </div>
         </div>
 
         <div className="p-6 bg-white rounded-lg shadow">
-          <h3 className="text-lg font-medium">船舶总数</h3>
+          <h3 className="text-lg font-medium">{tp('stats_overview.ships.title')}</h3>
           <div className="mt-2 text-3xl font-semibold">{stats.total_ships}</div>
           <div className="mt-4">
             <Button size="sm" variant="outline" className="text-sm">
-              查看详情
+              {tp('stats_overview.view_details')}
             </Button>
           </div>
         </div>
 
         <div className="p-6 bg-white rounded-lg shadow">
-          <h3 className="text-lg font-medium">公司总数</h3>
+          <h3 className="text-lg font-medium">{tp('stats_overview.companies.title')}</h3>
           <div className="mt-2 text-3xl font-semibold">{stats.total_companies}</div>
           <div className="mt-4">
             <Button size="sm" variant="outline" className="text-sm">
-              查看详情
+              {tp('stats_overview.view_details')}
             </Button>
           </div>
         </div>
 
         <div className="p-6 bg-white rounded-lg shadow">
-          <h3 className="text-lg font-medium">港口总数</h3>
+          <h3 className="text-lg font-medium">{tp('stats_overview.ports.title')}</h3>
           <div className="mt-2 text-3xl font-semibold">{stats.total_ports}</div>
           <div className="mt-4">
             <Button size="sm" variant="outline" className="text-sm">
-              查看详情
+              {tp('stats_overview.view_details')}
             </Button>
           </div>
         </div>
@@ -210,35 +214,35 @@ export default function Dashboard() {
 
       {/* 业务管理快速访问 */}
       <div className="mt-8">
-        <h2 className="mb-4 text-xl font-semibold">业务管理</h2>
+        <h2 className="mb-4 text-xl font-semibold">{tp('business_management.title')}</h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <Button
             className="h-16"
             variant="outline"
             onClick={() => router.push("/dashboard/products")}
           >
-            📦 产品管理
+            {tp('business_management.products')}
           </Button>
           <Button
             className="h-16"
             variant="outline"
             onClick={() => router.push("/dashboard/suppliers")}
           >
-            🏭 供应商管理
+            {tp('business_management.suppliers')}
           </Button>
           <Button
             className="h-16"
             variant="outline"
             onClick={() => router.push("/dashboard/orders")}
           >
-            📋 订单管理
+            {tp('business_management.orders')}
           </Button>
           <Button
             className="h-16"
             variant="outline"
             onClick={() => router.push("/dashboard/cruise-orders")}
           >
-            🚢 邮轮订单
+            {tp('business_management.cruise_orders')}
           </Button>
         </div>
       </div>
