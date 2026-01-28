@@ -51,12 +51,16 @@ interface CruiseOrderEmailPreparationProps {
   assignments: ProductSupplierAssignment[];
   onNext: () => void;
   onBack: () => void;
+  countryId?: number;  // 订单国家ID，用于判断是否为日本订单
+  shipName?: string;   // 船名，用于Excel表头显示
 }
 
 export function CruiseOrderEmailPreparation({
   assignments,
   onNext,
-  onBack
+  onBack,
+  countryId,
+  shipName
 }: CruiseOrderEmailPreparationProps) {
   const { tp } = usePageTranslation('cruise-orders');
   // 基础数据状态
@@ -409,8 +413,8 @@ ${tp('email_preparation.email_template.thanks')}`;
       const voyageNumber = supplier.products[0]?.voyageNumber || '';
       const poNumber = supplier.products[0]?.originalPoNumber || '';
       const deliveryDate = supplier.products[0]?.deliveryDate || '';
-      console.log('📋 Excel预览 - 使用的送货地址:', deliveryAddress, '接收方:', deliveryRecipient, '担当者:', contactPerson, 'VOYAGE:', voyageNumber, 'Delivery Date:', deliveryDate);
-      const request = convertToPurchaseOrderRequest(supplier, deliveryDate, deliveryAddress, deliveryRecipient, contactPerson, voyageNumber, poNumber);
+      console.log('📋 Excel预览 - 使用的送货地址:', deliveryAddress, '接收方:', deliveryRecipient, '担当者:', contactPerson, 'VOYAGE:', voyageNumber, 'Delivery Date:', deliveryDate, 'countryId:', countryId, 'shipName:', shipName);
+      const request = convertToPurchaseOrderRequest(supplier, deliveryDate, deliveryAddress, deliveryRecipient, contactPerson, voyageNumber, poNumber, countryId, shipName);
       console.log('📋 Excel预览 - 生成的请求:', request);
       const response = await excelGeneratorApi.previewPurchaseOrder(request);
 
@@ -434,8 +438,8 @@ ${tp('email_preparation.email_template.thanks')}`;
       const voyageNumber = supplier.products[0]?.voyageNumber || '';
       const poNumber = supplier.products[0]?.originalPoNumber || '';
       const deliveryDate = supplier.products[0]?.deliveryDate || '';
-      console.log('📥 Excel下载 - 使用的送货地址:', deliveryAddress, '接收方:', deliveryRecipient, '担当者:', contactPerson, 'VOYAGE:', voyageNumber, 'Delivery Date:', deliveryDate);
-      const request = convertToPurchaseOrderRequest(supplier, deliveryDate, deliveryAddress, deliveryRecipient, contactPerson, voyageNumber, poNumber);
+      console.log('📥 Excel下载 - 使用的送货地址:', deliveryAddress, '接收方:', deliveryRecipient, '担当者:', contactPerson, 'VOYAGE:', voyageNumber, 'Delivery Date:', deliveryDate, 'countryId:', countryId, 'shipName:', shipName);
+      const request = convertToPurchaseOrderRequest(supplier, deliveryDate, deliveryAddress, deliveryRecipient, contactPerson, voyageNumber, poNumber, countryId, shipName);
       console.log('📥 Excel下载 - 生成的请求:', request);
 
       if (modificationData) {
@@ -570,7 +574,9 @@ ${tp('email_preparation.email_template.thanks')}`;
               deliveryRecipient,
               contactPerson,
               voyageNumber,
-              poNumber
+              poNumber,
+              countryId,
+              shipName
             )}
             onDownload={handleDownloadExcel}
           />

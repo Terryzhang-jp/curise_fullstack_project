@@ -48,6 +48,8 @@ class CruiseOrderUploadResponse(BaseModel):
     orders: List[CruiseOrderHeader]
     status: str = "uploaded"
     created_at: datetime
+    country_id: Optional[int] = None  # 上传时选择的国家ID
+    port_id: Optional[int] = None     # 上传时选择的港口ID
 
 
 class CruiseOrderConfirmRequest(BaseModel):

@@ -55,6 +55,8 @@ export interface CruiseOrderUploadResponse {
   orders: CruiseOrderHeader[];
   status: string;
   created_at: string;
+  country_id?: number;  // 上传时选择的国家ID
+  port_id?: number;     // 上传时选择的港口ID
 }
 
 export interface CruiseOrderConfirmRequest {

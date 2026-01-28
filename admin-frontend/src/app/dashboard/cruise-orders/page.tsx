@@ -191,6 +191,8 @@ export default function CruiseOrdersPage() {
             assignments={supplierAssignments}
             onNext={handleEmailPreparationNext}
             onBack={() => setCurrentStep('supplier-assignment')}
+            countryId={uploadData?.country_id}
+            shipName={uploadData?.orders[0]?.ship_name}
           />
         )}
         

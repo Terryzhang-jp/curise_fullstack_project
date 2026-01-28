@@ -33,6 +33,9 @@ export interface PurchaseOrderRequest {
   currency: string;
   invoice_number?: string;
   voyage_number?: string;
+  // 新增字段：用于地区判断和表头显示
+  country_id?: number;  // 国家ID，用于判断是否为日本订单(id=2)
+  ship_name?: string;   // 船名，用于表头显示
 }
 
 // Excel生成API
@@ -249,6 +252,8 @@ export const convertToProductItem = (
  * @param contactPerson 担当者信息
  * @param voyageNumber 航次号
  * @param poNumber PO编号
+ * @param countryId 国家ID（用于判断是否为日本订单）
+ * @param shipName 船名（用于表头显示）
  * @returns PurchaseOrderRequest
  */
 export const convertToPurchaseOrderRequest = (
@@ -258,7 +263,9 @@ export const convertToPurchaseOrderRequest = (
   deliveryRecipient: string = '',
   contactPerson: string = '',
   voyageNumber: string = '',
-  poNumber: string = ''
+  poNumber: string = '',
+  countryId?: number,
+  shipName?: string
 ): PurchaseOrderRequest => {
   // 🔧 修改：使用原始PO编号，如果没有提供则生成一个
   const finalPoNumber = poNumber || `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}ML`;
@@ -296,6 +303,9 @@ export const convertToPurchaseOrderRequest = (
     total_amount: emailInfo.totalValue,
     currency: 'JPY',
     invoice_number: invoiceNumber,
-    voyage_number: finalVoyageNumber
+    voyage_number: finalVoyageNumber,
+    // 🆕 新增：用于地区判断和表头显示
+    country_id: countryId,
+    ship_name: shipName
   };
 };
