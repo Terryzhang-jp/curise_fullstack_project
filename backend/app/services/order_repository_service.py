@@ -807,83 +807,102 @@ Important:
         """
         从OCR文本中提取结构化数据 - 使用Gemini解析
 
+        注意: 此方法使用行级锁（SELECT FOR UPDATE）防止并发更新导致数据不一致
+
         Args:
             order: 订单对象
             texts: OCR识别的文本列表
             scores: 对应的置信度列表
         """
+        from sqlalchemy.exc import OperationalError
+
         # 使用Gemini解析OCR文本为结构化数据
         parsed_products = self._parse_ocr_texts_with_gemini(texts, scores)
 
         if not parsed_products:
             print("⚠️  Warning: Gemini failed to parse OCR texts, using empty data")
 
-        # 获取现有订单项（由Gemini创建）
-        items = self.db.query(CruiseOrderItem).filter(
-            CruiseOrderItem.cruise_order_id == order.id
-        ).order_by(CruiseOrderItem.line_number).all()
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                # ==================== 并发控制: 使用行级锁 ====================
+                # 使用 with_for_update() 锁定订单项，防止并发更新冲突
+                items = self.db.query(CruiseOrderItem).filter(
+                    CruiseOrderItem.cruise_order_id == order.id
+                ).order_by(CruiseOrderItem.line_number).with_for_update().all()
 
-        matched, fallback_count = self.ocr_matcher.match(
-            [
-                {
-                    'product_code': i.gemini_product_code,
-                    'product_name': i.gemini_product_name,
-                    'quantity': float(i.gemini_quantity) if i.gemini_quantity is not None else None,
-                    'unit': i.gemini_unit,
-                    'unit_price': float(i.gemini_unit_price) if i.gemini_unit_price is not None else None
-                }
-                for i in items
-            ],
-            parsed_products,
-            scores
-        )
+                matched, fallback_count = self.ocr_matcher.match(
+                    [
+                        {
+                            'product_code': i.gemini_product_code,
+                            'product_name': i.gemini_product_name,
+                            'quantity': float(i.gemini_quantity) if i.gemini_quantity is not None else None,
+                            'unit': i.gemini_unit,
+                            'unit_price': float(i.gemini_unit_price) if i.gemini_unit_price is not None else None
+                        }
+                        for i in items
+                    ],
+                    parsed_products,
+                    scores
+                )
 
-        # 更新每个订单项的OCR字段
-        for i, item in enumerate(items):
-            selected = matched[i]['selected'] if i < len(matched) else None
-            fallback_used = matched[i]['fallback_used'] if i < len(matched) else False
+                # 更新每个订单项的OCR字段
+                for i, item in enumerate(items):
+                    selected = matched[i]['selected'] if i < len(matched) else None
+                    fallback_used = matched[i]['fallback_used'] if i < len(matched) else False
 
-            if selected:
-                item.ocr_product_code = selected.get('product_code')
-                item.ocr_product_name = selected.get('product_name')
+                    if selected:
+                        item.ocr_product_code = selected.get('product_code')
+                        item.ocr_product_name = selected.get('product_name')
 
-                if selected.get('quantity') is not None:
-                    item.ocr_quantity = Decimal(str(selected['quantity']))
+                        if selected.get('quantity') is not None:
+                            item.ocr_quantity = Decimal(str(selected['quantity']))
 
-                item.ocr_unit = selected.get('unit')
+                        item.ocr_unit = selected.get('unit')
 
-                if selected.get('unit_price') is not None:
-                    item.ocr_unit_price = Decimal(str(selected['unit_price']))
-            else:
-                # 没有对应的解析结果，使用Gemini值做兜底，避免空字段导致全量误报
-                item.ocr_product_code = item.gemini_product_code
-                item.ocr_product_name = item.gemini_product_name
-                item.ocr_quantity = item.gemini_quantity
-                item.ocr_unit = item.gemini_unit
-                item.ocr_unit_price = item.gemini_unit_price
+                        if selected.get('unit_price') is not None:
+                            item.ocr_unit_price = Decimal(str(selected['unit_price']))
+                    else:
+                        # 没有对应的解析结果，使用Gemini值做兜底，避免空字段导致全量误报
+                        item.ocr_product_code = item.gemini_product_code
+                        item.ocr_product_name = item.gemini_product_name
+                        item.ocr_quantity = item.gemini_quantity
+                        item.ocr_unit = item.gemini_unit
+                        item.ocr_unit_price = item.gemini_unit_price
 
-            # 标记兜底以便统计/观测
-            item.validation_details = item.validation_details or {}
-            item.validation_details['ocr_fallback_used'] = fallback_used
+                    # 标记兜底以便统计/观测
+                    item.validation_details = item.validation_details or {}
+                    item.validation_details['ocr_fallback_used'] = fallback_used
 
-            # 使用OCR原始置信度（如果有的话），否则默认95
-            if i < len(scores):
-                item.ocr_confidence = Decimal(str(scores[i] * 100))  # 转换为百分比
-            else:
-                item.ocr_confidence = Decimal('95.0')  # 默认值
+                    # 使用OCR原始置信度（如果有的话），否则默认95
+                    if i < len(scores):
+                        item.ocr_confidence = Decimal(str(scores[i] * 100))  # 转换为百分比
+                    else:
+                        item.ocr_confidence = Decimal('95.0')  # 默认值
 
-        # 计算并更新订单级别的平均置信度
-        if scores:
-            avg_confidence = sum(scores) / len(scores) * 100
-            order.ocr_avg_confidence = Decimal(str(round(avg_confidence, 2)))
+                # 计算并更新订单级别的平均置信度
+                if scores:
+                    avg_confidence = sum(scores) / len(scores) * 100
+                    order.ocr_avg_confidence = Decimal(str(round(avg_confidence, 2)))
 
-        # 记录兜底统计到原始结果，便于后续分析
-        ocr_raw = order.ocr_raw_result or {}
-        ocr_raw['fallback_count'] = fallback_count
-        order.ocr_raw_result = ocr_raw
+                # 记录兜底统计到原始结果，便于后续分析
+                ocr_raw = order.ocr_raw_result or {}
+                ocr_raw['fallback_count'] = fallback_count
+                order.ocr_raw_result = ocr_raw
 
-        print(f"✅ OCR structured data extracted and saved for {len(items)} items (fallbacks: {fallback_count})")
-        self.db.commit()
+                print(f"✅ OCR structured data extracted and saved for {len(items)} items (fallbacks: {fallback_count})")
+                self.db.commit()
+                return  # 成功，退出重试循环
+
+            except OperationalError as e:
+                # 处理锁等待超时或死锁
+                self.db.rollback()
+                if attempt < max_retries - 1:
+                    logger.warning(f"OCR数据提取遇到并发冲突，重试 {attempt + 1}/{max_retries}: {str(e)}")
+                    time.sleep(0.5 * (attempt + 1))  # 指数退避
+                else:
+                    logger.error(f"OCR数据提取失败，重试次数用尽: {str(e)}")
+                    raise
 
     def _local_cross_validate(
         self,
@@ -1339,12 +1358,27 @@ For each item, check if values match between arrays. Return valid JSON only."""
             'message': '已取消人工核验'
         }
 
+    def _normalize_product_code(self, code: str) -> str:
+        """
+        标准化产品代码，移除前导零以兼容旧数据
+
+        例如: 99PRD010588 -> 99PRD10588
+              99PRDO10588 -> 99PRD10588
+        """
+        if not code:
+            return code
+        # 移除 99PRD 后面的前导零，同时处理 99PRDO (字母O) 的情况
+        return code.replace('99PRD0', '99PRD').replace('99PRDO', '99PRD')
+
     def match_products(self, order_id: int) -> Dict[str, Any]:
         """
         匹配订单中的产品与数据库产品
 
-        根据 gemini_product_code + country_id 匹配产品，
-        并比较订单价格与数据库价格。
+        精准匹配条件:
+        1. 产品代码 (标准化后匹配)
+        2. 国家 ID
+        3. 港口 ID (支持产品无港口限制的情况)
+        4. 有效期 (loading_date 在 effective_from ~ effective_to 范围内)
 
         Args:
             order_id: 订单ID
@@ -1352,7 +1386,9 @@ For each item, check if values match between arrays. Return valid JSON only."""
         Returns:
             匹配结果，包含每个产品的匹配状态和价格对比
         """
-        from app.models.models import Product
+        from app.models.models import Product, Supplier
+        from sqlalchemy import or_, and_
+        from sqlalchemy.orm import joinedload
 
         # 获取订单
         order = self.db.query(CruiseOrder).filter(CruiseOrder.id == order_id).first()
@@ -1360,6 +1396,9 @@ For each item, check if values match between arrays. Return valid JSON only."""
             raise ValueError(f"Order {order_id} not found")
 
         country_id = order.country_id
+        port_id = order.port_id
+        loading_date = order.loading_date
+
         if not country_id:
             raise ValueError(f"Order {order_id} has no country_id")
 
@@ -1367,6 +1406,65 @@ For each item, check if values match between arrays. Return valid JSON only."""
         items = self.db.query(CruiseOrderItem).filter(
             CruiseOrderItem.cruise_order_id == order_id
         ).order_by(CruiseOrderItem.line_number).all()
+
+        # ==================== 性能优化: 一次性加载所有需要的产品 ====================
+        # 1. 构建基础查询 - 按国家筛选并预加载供应商关系
+        base_query = self.db.query(Product).options(
+            joinedload(Product.supplier)
+        ).filter(Product.country_id == country_id)
+
+        # 2. 港口条件
+        if port_id:
+            base_query = base_query.filter(
+                or_(Product.port_id == port_id, Product.port_id.is_(None))
+            )
+
+        # 3. 有效期条件
+        if loading_date:
+            base_query = base_query.filter(
+                or_(Product.effective_from.is_(None), Product.effective_from <= loading_date)
+            ).filter(
+                or_(Product.effective_to.is_(None), Product.effective_to >= loading_date)
+            )
+
+        # 一次性获取所有匹配条件的产品
+        candidate_products = base_query.all()
+
+        # 构建标准化代码到产品的映射（用于快速查找）
+        product_by_normalized_code: Dict[str, Product] = {}
+        for p in candidate_products:
+            norm_code = self._normalize_product_code(p.code)
+            if norm_code and norm_code not in product_by_normalized_code:
+                product_by_normalized_code[norm_code] = p
+
+        # 为了分析匹配失败原因，预加载所有产品的代码（仅当有未匹配项时才用）
+        # 使用惰性加载，只在需要时查询
+        _all_product_codes_cache: Optional[Dict[str, List]] = None
+
+        def get_all_product_codes_cache() -> Dict[str, List]:
+            """惰性加载所有产品代码缓存，用于分析匹配失败原因"""
+            nonlocal _all_product_codes_cache
+            if _all_product_codes_cache is None:
+                # 只查询需要的字段，避免加载整个 Product 对象
+                all_products_minimal = self.db.query(
+                    Product.code, Product.country_id, Product.port_id,
+                    Product.effective_from, Product.effective_to
+                ).all()
+                _all_product_codes_cache = {
+                    'by_code': {},  # normalized_code -> [(country_id, port_id, eff_from, eff_to), ...]
+                }
+                for p in all_products_minimal:
+                    norm_code = self._normalize_product_code(p.code)
+                    if norm_code:
+                        if norm_code not in _all_product_codes_cache['by_code']:
+                            _all_product_codes_cache['by_code'][norm_code] = []
+                        _all_product_codes_cache['by_code'][norm_code].append({
+                            'country_id': p.country_id,
+                            'port_id': p.port_id,
+                            'effective_from': p.effective_from,
+                            'effective_to': p.effective_to
+                        })
+            return _all_product_codes_cache
 
         results = []
         matched_count = 0
@@ -1377,6 +1475,7 @@ For each item, check if values match between arrays. Return valid JSON only."""
         for item in items:
             product_code = item.gemini_product_code
             order_price = float(item.gemini_unit_price) if item.gemini_unit_price else None
+            normalized_code = self._normalize_product_code(product_code)
 
             result = {
                 'item_id': item.id,
@@ -1385,9 +1484,12 @@ For each item, check if values match between arrays. Return valid JSON only."""
                 'product_name': item.gemini_product_name,
                 'order_price': order_price,
                 'is_matched': False,
+                'match_failure_reason': None,
                 'db_product_id': None,
                 'db_product_name': None,
                 'db_price': None,
+                'supplier_id': None,
+                'supplier_name': None,
                 'price_diff': None,
                 'price_diff_percent': None,
                 'price_status': 'unknown'
@@ -1395,20 +1497,24 @@ For each item, check if values match between arrays. Return valid JSON only."""
 
             # 如果没有产品代码，跳过匹配
             if not product_code:
+                result['match_failure_reason'] = 'no_product_code'
                 results.append(result)
                 continue
 
-            # 查询匹配的产品
-            db_product = self.db.query(Product).filter(
-                Product.code == product_code,
-                Product.country_id == country_id
-            ).first()
+            # 使用预加载的映射进行快速查找
+            db_product = product_by_normalized_code.get(normalized_code)
 
             if db_product:
                 result['is_matched'] = True
                 result['db_product_id'] = db_product.id
                 result['db_product_name'] = db_product.product_name_en
                 result['db_price'] = float(db_product.price) if db_product.price else None
+
+                # 供应商信息已通过 joinedload 预加载
+                if db_product.supplier:
+                    result['supplier_id'] = db_product.supplier.id
+                    result['supplier_name'] = db_product.supplier.name
+
                 matched_count += 1
 
                 # 计算价格差异
@@ -1429,12 +1535,20 @@ For each item, check if values match between arrays. Return valid JSON only."""
                     else:
                         result['price_status'] = 'lower'
                         price_lower_count += 1
+            else:
+                # 分析匹配失败原因（使用缓存）
+                result['match_failure_reason'] = self._analyze_match_failure_cached(
+                    normalized_code, country_id, port_id, loading_date,
+                    get_all_product_codes_cache
+                )
 
             results.append(result)
 
         return {
             'order_id': order_id,
             'country_id': country_id,
+            'port_id': port_id,
+            'loading_date': loading_date.isoformat() if loading_date else None,
             'total_items': len(items),
             'matched_count': matched_count,
             'unmatched_count': len(items) - matched_count,
@@ -1443,3 +1557,128 @@ For each item, check if values match between arrays. Return valid JSON only."""
             'price_equal_count': price_equal_count,
             'results': results
         }
+
+    def _analyze_match_failure_cached(
+        self,
+        normalized_code: str,
+        country_id: int,
+        port_id: int,
+        loading_date,
+        get_cache_func
+    ) -> str:
+        """
+        分析匹配失败的原因（使用预加载缓存，避免 N+1 查询）
+
+        Args:
+            normalized_code: 标准化后的产品代码
+            country_id: 国家ID
+            port_id: 港口ID
+            loading_date: 装货日期
+            get_cache_func: 获取缓存的函数
+
+        Returns:
+            失败原因: 'code_not_found', 'country_mismatch', 'port_mismatch', 'date_out_of_range'
+        """
+        cache = get_cache_func()
+        code_entries = cache['by_code'].get(normalized_code, [])
+
+        # 1. 检查代码是否存在
+        if not code_entries:
+            return 'code_not_found'
+
+        # 2. 检查该国家是否有该产品
+        country_entries = [e for e in code_entries if e['country_id'] == country_id]
+        if not country_entries:
+            return 'country_mismatch'
+
+        # 3. 检查港口是否匹配
+        if port_id:
+            port_entries = [
+                e for e in country_entries
+                if e['port_id'] == port_id or e['port_id'] is None
+            ]
+            if not port_entries:
+                return 'port_mismatch'
+        else:
+            port_entries = country_entries
+
+        # 4. 检查有效期
+        if loading_date and port_entries:
+            for e in port_entries:
+                in_range = True
+                if e['effective_from'] and e['effective_from'] > loading_date:
+                    in_range = False
+                if e['effective_to'] and e['effective_to'] < loading_date:
+                    in_range = False
+                if in_range:
+                    return 'unknown'  # 应该匹配但没匹配，检查逻辑
+            return 'date_out_of_range'
+
+        return 'unknown'
+
+    def _analyze_match_failure(
+        self,
+        normalized_code: str,
+        country_id: int,
+        port_id: int,
+        loading_date
+    ) -> str:
+        """
+        分析匹配失败的原因 (向后兼容的旧方法，已废弃)
+
+        建议使用 _analyze_match_failure_cached 以获得更好的性能
+
+        Returns:
+            失败原因: 'code_not_found', 'country_mismatch', 'port_mismatch', 'date_out_of_range'
+        """
+        from app.models.models import Product
+
+        # 使用优化查询: 只查询需要的字段
+        all_products = self.db.query(
+            Product.code, Product.country_id, Product.port_id,
+            Product.effective_from, Product.effective_to
+        ).all()
+
+        # 1. 检查代码是否存在（任何国家）
+        code_exists = any(
+            self._normalize_product_code(p.code) == normalized_code
+            for p in all_products
+        )
+
+        if not code_exists:
+            return 'code_not_found'
+
+        # 2. 检查该国家是否有该产品
+        country_products = [
+            p for p in all_products
+            if self._normalize_product_code(p.code) == normalized_code
+            and p.country_id == country_id
+        ]
+
+        if not country_products:
+            return 'country_mismatch'
+
+        # 3. 检查港口是否匹配
+        if port_id:
+            port_products = [
+                p for p in country_products
+                if p.port_id == port_id or p.port_id is None
+            ]
+            if not port_products:
+                return 'port_mismatch'
+        else:
+            port_products = country_products
+
+        # 4. 检查有效期
+        if loading_date and port_products:
+            for p in port_products:
+                in_range = True
+                if p.effective_from and p.effective_from > loading_date:
+                    in_range = False
+                if p.effective_to and p.effective_to < loading_date:
+                    in_range = False
+                if in_range:
+                    return 'unknown'  # 应该匹配但没匹配，检查逻辑
+            return 'date_out_of_range'
+
+        return 'unknown'

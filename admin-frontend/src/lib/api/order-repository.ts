@@ -229,9 +229,14 @@ export interface ProductMatchResult {
   product_name: string | null;
   order_price: number | null;
   is_matched: boolean;
+  match_failure_reason: 'no_product_code' | 'code_not_found' | 'country_mismatch' | 'port_mismatch' | 'date_out_of_range' | 'unknown' | null;
   db_product_id: number | null;
   db_product_name: string | null;
   db_price: number | null;
+  // 供应商信息
+  supplier_id: number | null;
+  supplier_name: string | null;
+  // 价格对比
   price_diff: number | null;
   price_diff_percent: number | null;
   price_status: 'higher' | 'lower' | 'equal' | 'unknown';
@@ -240,6 +245,8 @@ export interface ProductMatchResult {
 export interface OrderMatchResponse {
   order_id: number;
   country_id: number | null;
+  port_id: number | null;
+  loading_date: string | null;
   total_items: number;
   matched_count: number;
   unmatched_count: number;
@@ -375,9 +382,13 @@ export async function deleteOrder(orderId: number): Promise<void> {
 
 /**
  * 匹配订单产品
+ * @param orderId 订单ID
+ * @param refresh 是否强制刷新（忽略缓存重新匹配）
  */
-export async function matchOrderProducts(orderId: number): Promise<OrderMatchResponse> {
-  const response = await axiosInstance.get(`/order-repository/orders/${orderId}/match-products`);
+export async function matchOrderProducts(orderId: number, refresh: boolean = false): Promise<OrderMatchResponse> {
+  const response = await axiosInstance.get(`/order-repository/orders/${orderId}/match-products`, {
+    params: { refresh }
+  });
   return response.data;
 }
 

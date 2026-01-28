@@ -286,6 +286,10 @@ class CruiseOrder(Base):
     has_validation_issues = Column(Boolean, default=False, index=True)
     validation_issues_count = Column(Integer, default=0)
 
+    # 产品匹配结果缓存
+    match_result_cache = Column(JSON, nullable=True)  # 缓存匹配结果
+    match_result_updated_at = Column(DateTime(timezone=True), nullable=True)  # 缓存更新时间
+
     # 性能指标
     gemini_processing_time = Column(Numeric(10, 2), nullable=True)  # 秒
     ocr_processing_time = Column(Numeric(10, 2), nullable=True)

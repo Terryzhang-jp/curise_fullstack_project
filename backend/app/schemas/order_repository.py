@@ -517,9 +517,14 @@ class ProductMatchResult(BaseModel):
 
     # 匹配结果
     is_matched: bool
+    match_failure_reason: Optional[str] = None  # 匹配失败原因
     db_product_id: Optional[int] = None
     db_product_name: Optional[str] = None
     db_price: Optional[float] = None
+
+    # 供应商信息
+    supplier_id: Optional[int] = None
+    supplier_name: Optional[str] = None
 
     # 价格对比
     price_diff: Optional[float] = None  # 订单价格 - 数据库价格

@@ -16,12 +16,13 @@
 import { useRef, useMemo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from '@/lib/i18n/hooks';
-import { OrderItemDetail } from '@/lib/api/order-repository';
+import { OrderItemDetail, ProductMatchResult } from '@/lib/api/order-repository';
 
 interface VirtualProductListProps {
   items: OrderItemDetail[];
   orderAvgConfidence?: number | null;
   height?: number;
+  matchResults?: ProductMatchResult[];
 }
 
 // 置信度等级配置
@@ -125,85 +126,163 @@ function ConfidenceIndicator({
   );
 }
 
+// 匹配状态指示器
+function MatchStatusIndicator({
+  matchResult,
+  t,
+}: {
+  matchResult?: ProductMatchResult;
+  t: (key: string, fallback: string) => string;
+}) {
+  if (!matchResult) {
+    return (
+      <span className="text-xs text-gray-400">—</span>
+    );
+  }
+
+  if (matchResult.is_matched) {
+    // 匹配成功，显示价格状态
+    const priceColors: Record<string, string> = {
+      'equal': 'bg-green-100 text-green-700',
+      'higher': 'bg-red-100 text-red-700',
+      'lower': 'bg-blue-100 text-blue-700',
+      'unknown': 'bg-gray-100 text-gray-600',
+    };
+    const priceLabels: Record<string, string> = {
+      'equal': '=',
+      'higher': '↑',
+      'lower': '↓',
+      'unknown': '?',
+    };
+
+    return (
+      <div className="flex items-center gap-1">
+        <span className="w-2 h-2 bg-green-500 rounded-full" title={t('order-repository.matching.matched', '已匹配')} />
+        {matchResult.price_status !== 'unknown' && (
+          <span
+            className={`text-xs px-1.5 py-0.5 rounded ${priceColors[matchResult.price_status]}`}
+            title={`${matchResult.price_diff !== null ? (matchResult.price_diff > 0 ? '+' : '') + matchResult.price_diff.toFixed(2) : ''}`}
+          >
+            {priceLabels[matchResult.price_status]}
+          </span>
+        )}
+      </div>
+    );
+  } else {
+    // 未匹配，显示原因
+    const reasonLabels: Record<string, string> = {
+      'no_product_code': t('order-repository.matching.reasonNoCode', '无代码'),
+      'code_not_found': t('order-repository.matching.reasonCodeNotFound', '不存在'),
+      'country_mismatch': t('order-repository.matching.reasonCountry', '国家'),
+      'port_mismatch': t('order-repository.matching.reasonPort', '港口'),
+      'date_out_of_range': t('order-repository.matching.reasonDate', '有效期'),
+      'unknown': '?',
+    };
+
+    return (
+      <div className="flex items-center gap-1" title={reasonLabels[matchResult.match_failure_reason || 'unknown']}>
+        <span className="w-2 h-2 bg-red-500 rounded-full" />
+        <span className="text-xs text-red-500">
+          {reasonLabels[matchResult.match_failure_reason || 'unknown']}
+        </span>
+      </div>
+    );
+  }
+}
+
 // 单个产品行组件
 function ProductRow({
   item,
   index,
   avgConfidence,
   isLowConfidence,
+  matchResult,
   t,
 }: {
   item: OrderItemDetail;
   index: number;
   avgConfidence: number;
   isLowConfidence: boolean;
+  matchResult?: ProductMatchResult;
   t: (key: string, fallback: string) => string;
 }) {
   const confidence = item.gemini_confidence ?? item.ocr_confidence;
+  const isUnmatched = matchResult && !matchResult.is_matched;
 
   return (
     <div
       className={`px-5 py-3 grid grid-cols-12 gap-3 items-center border-b transition-colors ${
-        isLowConfidence
-          ? 'bg-red-50/50 border-red-100 hover:bg-red-50'
-          : 'border-gray-50 hover:bg-gray-50'
+        isUnmatched
+          ? 'bg-red-50/30 border-red-100 hover:bg-red-50/50'
+          : isLowConfidence
+            ? 'bg-amber-50/50 border-amber-100 hover:bg-amber-50'
+            : 'border-gray-50 hover:bg-gray-50'
       }`}
     >
       {/* 序号 */}
       <div className="col-span-1 text-center">
         <span
-          className={`text-xs ${isLowConfidence ? 'text-red-400' : 'text-gray-400'}`}
+          className={`text-xs ${isUnmatched ? 'text-red-400' : isLowConfidence ? 'text-amber-500' : 'text-gray-400'}`}
         >
           {String(item.line_number || index + 1).padStart(2, '0')}
         </span>
       </div>
 
-      {/* 产品代码 */}
+      {/* 产品代码 - 优先显示确认值 */}
       <div className="col-span-2">
         <span
           className={`text-xs font-mono px-2 py-1 rounded ${
-            isLowConfidence
-              ? 'bg-red-100 text-red-700'
-              : 'bg-gray-100 text-gray-600'
+            item.confirmed_product_code
+              ? 'bg-green-100 text-green-700'
+              : isUnmatched
+                ? 'bg-red-100 text-red-700'
+                : isLowConfidence
+                  ? 'bg-amber-100 text-amber-700'
+                  : 'bg-gray-100 text-gray-600'
           }`}
         >
-          {item.product_code || item.gemini_product_code || '—'}
+          {item.confirmed_product_code || item.product_code || item.gemini_product_code || '—'}
         </span>
       </div>
 
-      {/* 产品名称 */}
-      <div className="col-span-4">
+      {/* 产品名称 - 优先显示确认值 */}
+      <div className="col-span-3">
         <p
-          className={`text-sm truncate ${isLowConfidence ? 'text-red-900' : 'text-gray-900'}`}
-          title={item.product_name || item.gemini_product_name || ''}
+          className={`text-sm truncate ${item.confirmed_product_name ? 'text-green-900' : isUnmatched ? 'text-red-900' : isLowConfidence ? 'text-amber-900' : 'text-gray-900'}`}
+          title={item.confirmed_product_name || item.product_name || item.gemini_product_name || ''}
         >
-          {item.product_name || item.gemini_product_name || t('order-repository.validation.unnamed', '未命名产品')}
+          {item.confirmed_product_name || item.product_name || item.gemini_product_name || t('order-repository.validation.unnamed', '未命名产品')}
         </p>
       </div>
 
-      {/* 数量 */}
+      {/* 数量 - 优先显示确认值 */}
       <div className="col-span-2 text-right">
         <span
-          className={`text-sm ${isLowConfidence ? 'text-red-900' : 'text-gray-900'}`}
+          className={`text-sm ${item.confirmed_quantity !== null ? 'text-green-900' : isUnmatched ? 'text-red-900' : isLowConfidence ? 'text-amber-900' : 'text-gray-900'}`}
         >
-          {item.quantity || item.gemini_quantity || 0}
+          {item.confirmed_quantity ?? item.quantity ?? item.gemini_quantity ?? 0}
         </span>
         <span
-          className={`text-xs ml-1 ${isLowConfidence ? 'text-red-400' : 'text-gray-400'}`}
+          className={`text-xs ml-1 ${isUnmatched ? 'text-red-400' : isLowConfidence ? 'text-amber-400' : 'text-gray-400'}`}
         >
           {item.unit || item.gemini_unit || ''}
         </span>
       </div>
 
-      {/* 单价 */}
+      {/* 单价 - 优先显示确认值 */}
       <div className="col-span-2 text-right">
         <span
-          className={`text-sm font-medium ${isLowConfidence ? 'text-red-900' : 'text-gray-900'}`}
+          className={`text-sm font-medium ${item.confirmed_unit_price !== null ? 'text-green-900' : isUnmatched ? 'text-red-900' : isLowConfidence ? 'text-amber-900' : 'text-gray-900'}`}
         >
-          {item.unit_price || item.gemini_unit_price
-            ? `$${Number(item.unit_price || item.gemini_unit_price).toFixed(2)}`
+          {(item.confirmed_unit_price ?? item.unit_price ?? item.gemini_unit_price) !== null
+            ? `$${Number(item.confirmed_unit_price ?? item.unit_price ?? item.gemini_unit_price).toFixed(2)}`
             : '—'}
         </span>
+      </div>
+
+      {/* 匹配状态 */}
+      <div className="col-span-1 flex justify-center">
+        <MatchStatusIndicator matchResult={matchResult} t={t} />
       </div>
 
       {/* 置信度 */}
@@ -222,6 +301,7 @@ export default function VirtualProductList({
   items,
   orderAvgConfidence,
   height = 600,
+  matchResults,
 }: VirtualProductListProps) {
   const { t } = useTranslation();
   const parentRef = useRef<HTMLDivElement>(null);
@@ -241,6 +321,17 @@ export default function VirtualProductList({
     return confidences.reduce((a, b) => a + b, 0) / confidences.length;
   }, [items, orderAvgConfidence]);
 
+  // 创建匹配结果映射 (item_id -> matchResult)
+  const matchResultMap = useMemo(() => {
+    const map = new Map<number, ProductMatchResult>();
+    if (matchResults) {
+      matchResults.forEach((result) => {
+        map.set(result.item_id, result);
+      });
+    }
+    return map;
+  }, [matchResults]);
+
   // 标记低置信度项
   const lowConfidenceThreshold = avgConfidence - avgConfidence * 0.1; // 低于均值 10%
 
@@ -250,14 +341,19 @@ export default function VirtualProductList({
       return {
         item,
         isLowConfidence: confidence !== null && confidence < lowConfidenceThreshold,
+        matchResult: matchResultMap.get(item.id),
       };
     });
-  }, [items, lowConfidenceThreshold]);
+  }, [items, lowConfidenceThreshold, matchResultMap]);
 
   // 统计低置信度数量
   const lowConfidenceCount = itemsWithLowConfidence.filter(
     (i) => i.isLowConfidence
   ).length;
+
+  // 统计匹配数量
+  const matchedCount = matchResults?.filter((r) => r.is_matched).length ?? 0;
+  const unmatchedCount = matchResults?.filter((r) => !r.is_matched).length ?? 0;
 
   // 虚拟化配置
   const rowVirtualizer = useVirtualizer({
@@ -318,9 +414,10 @@ export default function VirtualProductList({
       <div className="px-5 py-2.5 bg-white border-b border-gray-200 grid grid-cols-12 gap-3 text-xs font-medium text-gray-500 uppercase tracking-wide sticky top-0 z-10">
         <div className="col-span-1 text-center">#</div>
         <div className="col-span-2">{t('order-repository.validation.productCode', '代码')}</div>
-        <div className="col-span-4">{t('order-repository.validation.productName', '产品名称')}</div>
+        <div className="col-span-3">{t('order-repository.validation.productName', '产品名称')}</div>
         <div className="col-span-2 text-right">{t('order-repository.validation.quantity', '数量')}</div>
         <div className="col-span-2 text-right">{t('order-repository.validation.unitPrice', '单价')}</div>
+        <div className="col-span-1 text-center">{t('order-repository.matching.title', '匹配')}</div>
         <div className="col-span-1 text-right">{t('order-repository.detail.confidence', '置信度')}</div>
       </div>
 
@@ -338,7 +435,7 @@ export default function VirtualProductList({
           }}
         >
           {virtualItems.map((virtualRow) => {
-            const { item, isLowConfidence } =
+            const { item, isLowConfidence, matchResult } =
               itemsWithLowConfidence[virtualRow.index];
             return (
               <div
@@ -357,6 +454,7 @@ export default function VirtualProductList({
                   index={virtualRow.index}
                   avgConfidence={avgConfidence}
                   isLowConfidence={isLowConfidence}
+                  matchResult={matchResult}
                   t={t}
                 />
               </div>
