@@ -316,7 +316,8 @@ HEADER FIELDS:
 - fax: vendor fax
 
 PRODUCTS: Extract ALL items (99PRD codes)
-- product_code, product_name, quantity (number), unit, unit_price (number)
+- product_code: IMPORTANT - preserve EXACT format including leading zeros (e.g., "99PRD010588" not "99PRD10588")
+- product_name, quantity (number), unit, unit_price (number)
 - confidence: 85-100 based on OCR clarity. If text is blurry/unclear, use 85-90. If clear, use 95-100.
 
 JSON format:
