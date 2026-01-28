@@ -86,7 +86,16 @@
     "business_rule_conflicts": "发现 {count} 个业务规则违反",
     "validation_network_error": "验证失败，请检查网络连接",
     "unknown_step": "未知的验证步骤",
-    "auto_increment_note": "自增主键字段(如id)无需在Excel中提供"
+    "auto_increment_note": "自增主键字段(如id)无需在Excel中提供",
+    "conflicts_found_step": "发现 {count} 个冲突",
+    "validation_failed_message": "验证失败: {message}",
+    "excel_or_table_not_loaded": "Excel数据或表结构信息未加载"
+  },
+  "progress": {
+    "preparing": "准备中...",
+    "row_count": "{current} / {total} 行",
+    "estimated_time": "预计剩余时间: {minutes} 分 {seconds} 秒",
+    "cancel_validation": "取消验证"
   },
   "alerts": {
     "excel_not_loaded": "Excel文件未加载，请返回重新上传文件",

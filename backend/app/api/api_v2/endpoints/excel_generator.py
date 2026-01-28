@@ -123,7 +123,7 @@ def create_purchase_order_excel_new(request: PurchaseOrderRequest, supplier: Sup
         order_info = {
             'date': request.delivery_date or datetime.now().strftime('%Y-%m-%d'),
             'invoice': request.invoice_number or f"{datetime.now().strftime('%Y%m%d')}-01 ML",
-            'voyage': request.voyage_number or 'ML-1017'
+            'voyage': request.voyage_number or ''  # 不再使用硬编码默认值
         }
 
         # 准备交货信息
@@ -200,8 +200,8 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
         # 1. 填充日期信息
         safe_write_cell(worksheet, 'K4', current_date.strftime('%Y-%m-%d'))  # DATE
         safe_write_cell(worksheet, 'K5', request.invoice_number or f"{current_date.strftime('%Y%m%d')}-02 ML")  # Invoice
-        safe_write_cell(worksheet, 'K6', request.voyage_number or "ML-1017")  # Voyage
-        logger.info(f"🚢 Excel生成 - VOYAGE: {request.voyage_number or 'ML-1017'}")
+        safe_write_cell(worksheet, 'K6', request.voyage_number or "")  # Voyage（不再硬编码）
+        logger.info(f"🚢 Excel生成 - VOYAGE: {request.voyage_number or '(未指定)'}")
 
         # 🆕 添加Delivered Date字段（在DATE下方）
         safe_write_cell(worksheet, 'J7', 'Delivered Date：')  # 添加标签
@@ -235,11 +235,11 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
         else:
             safe_write_cell(worksheet, 'H10', "")  # 向后兼容：留空
 
-        # H11: 担当者信息
+        # H11: 担当者信息（不再使用硬编码默认值）
         if request.contact_person:
             safe_write_cell(worksheet, 'H11', request.contact_person)
         else:
-            safe_write_cell(worksheet, 'H11', "担当：Ms.トウ 080-6259-5888")  # 默认担当者
+            safe_write_cell(worksheet, 'H11', "")  # 留空，由用户提供
 
         logger.info(f"📅 填充日期信息: {current_date.strftime('%Y-%m-%d')}")
         logger.info(f"📆 K7 Delivered Date (今天): {current_date.strftime('%Y-%m-%d')}")
@@ -368,9 +368,15 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
             safe_write_cell(worksheet, f'I{row}', product.unit)  # Unit
             # 🆕 单价双列显示：J列货币，K列数字（二级表头结构）
             safe_write_cell(worksheet, f'J{row}', product.currency)      # J列: 货币（JPY）
-            safe_write_cell(worksheet, f'K{row}', product.unit_price)   # K列: 数字（280）
+            # K列: 单价 - 保留2位小数
+            unit_price_formatted = round(float(product.unit_price), 2) if product.unit_price else 0.00
+            safe_write_cell(worksheet, f'K{row}', unit_price_formatted)   # K列: 数字（280.00）
+            # 设置K列数字格式为2位小数
+            worksheet[f'K{row}'].number_format = '#,##0.00'
             # 🔧 L列：Amount公式 = Quantity * Unit Price
             safe_write_cell(worksheet, f'L{row}', f"=H{row}*K{row}")  # Amount公式
+            # 设置L列数字格式为2位小数
+            worksheet[f'L{row}'].number_format = '#,##0.00'
 
             # 确保Amount列具有完整边框
             worksheet[f'L{row}'].border = amount_border
@@ -516,14 +522,18 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
         # 更新Sub Total公式
         subtotal_formula = f"=SUM(L{first_product_row}:L{last_product_row})"
         safe_write_cell(worksheet, f'L{subtotal_row}', subtotal_formula)
+        worksheet[f'L{subtotal_row}'].number_format = '#,##0.00'  # 2位小数格式
 
-        # Tax计算（假设8%税率）
-        tax_formula = f"=L{subtotal_row}*0.08"
+        # Tax计算（使用request中的税率，默认8%）
+        tax_rate = getattr(request, 'tax_rate', 0.08) or 0.08
+        tax_formula = f"=L{subtotal_row}*{tax_rate}"
         safe_write_cell(worksheet, f'L{tax_row}', tax_formula)
+        worksheet[f'L{tax_row}'].number_format = '#,##0.00'  # 2位小数格式
 
         # Grand Total公式
         grand_total_formula = f"=L{subtotal_row}+L{tax_row}"
         safe_write_cell(worksheet, f'L{grand_total_row}', grand_total_formula)
+        worksheet[f'L{grand_total_row}'].number_format = '#,##0.00'  # 2位小数格式
 
         logger.info(f"📊 更新总计公式范围: L{first_product_row}:L{last_product_row}")
         logger.info(f"🎯 总计区域位置: Sub Total={subtotal_row}, Tax={tax_row}, Grand Total={grand_total_row}")

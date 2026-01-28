@@ -172,16 +172,20 @@ export class DataImportService {
    *
    * @param tableName 表名
    * @param excelData Excel数据
+   * @param importMode 导入模式 (insert_only, skip_duplicates, upsert, update_only, replace)
    * @param handlers 事件处理器
    * @returns 取消函数
    */
   static streamImport(
     tableName: string,
     excelData: Record<string, any>[],
+    importMode: string = 'insert_only',
     handlers: ImportEventHandlers
   ): () => void {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
     const apiVersion = process.env.NEXT_PUBLIC_API_VERSION || '/api/v1';
+
+    console.log(`📤 发起流式导入请求: table=${tableName}, mode=${importMode}, rows=${excelData.length}`);
 
     // 使用 AbortController 支持取消
     const abortController = new AbortController();
@@ -196,7 +200,8 @@ export class DataImportService {
       },
       body: JSON.stringify({
         table_name: tableName,
-        excel_data: excelData
+        excel_data: excelData,
+        import_mode: importMode
       }),
       signal: abortController.signal
     })

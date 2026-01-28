@@ -101,7 +101,10 @@
     "detail": {
       "backToList": "注文リストに戻る",
       "createdAt": "作成日時",
+      "lastUpdated": "最終更新",
+      "refresh": "更新",
       "startReview": "レビューを開始",
+      "editOrder": "注文を編集",
       "loadFailed": "注文詳細の読み込みに失敗しました",
       "reviewFailed": "レビューに失敗しました",
       "geminiTime": "Gemini処理時間",
@@ -116,6 +119,16 @@
       "foundIssues": "検出",
       "issues": "件の問題",
       "errorOccurred": "処理エラー",
+      "fallbackUsed": "フォールバック行数",
+      "fallbackHint": "OCRアライメントが信頼できない場合、Gemini値をフォールバックとして使用します。フォールバック行の精度に注意してください。",
+      "quickConfirmPrompt": "注文データに問題がないことを確認し、手動検証を完了しますか？",
+      "quickConfirmFailed": "クイック確認に失敗しました",
+      "quickConfirm": "クイック確認",
+      "confirming": "確認中...",
+      "cancelVerificationPrompt": "手動検証をキャンセルしますか？注文は検証待ち状態に戻ります。",
+      "cancelVerificationFailed": "検証キャンセルに失敗しました",
+      "cancelVerification": "検証をキャンセル",
+      "cancelling": "キャンセル中...",
 
       "tabs": {
         "overview": "概要",
@@ -128,7 +141,8 @@
         "geminiComplete": "Gemini解析完了",
         "ocrComplete": "OCR検証完了",
         "validationComplete": "クロス検証完了",
-        "reviewed": "レビュー完了"
+        "reviewed": "レビュー完了",
+        "manuallyVerified": "手動検証完了"
       },
 
       "geminiRawResult": "Gemini生データ",
@@ -174,6 +188,69 @@
       "submit": "レビューを送信",
       "submitting": "送信中...",
       "items": "件"
+    },
+
+    "edit": {
+      "saveSuccess": "変更を保存しました",
+      "saveFailed": "保存に失敗しました"
+    },
+
+    "convert": {
+      "confirm": "この注文をクルーズ注文処理フローに転送しますか？",
+      "success": "注文が変換されました。注文処理ページに移動中...",
+      "failed": "変換に失敗しました。再試行してください",
+      "converting": "変換中...",
+      "processOrder": "注文を処理"
+    },
+
+    "deadline": {
+      "overdue": "期限超過",
+      "overdueDetail": "積載日 {date}、{days} 日超過",
+      "urgent": "期限間近",
+      "urgentDetail": "積載日 {date}、残り {days} 日"
+    },
+
+    "orderInfo": {
+      "title": "注文情報",
+      "buyer": "購入者",
+      "poNumber": "PO番号:",
+      "orderDate": "注文日:",
+      "reference": "Reference:",
+      "account": "Account:",
+      "deliveryLocation": "納品場所:",
+      "deliveryDate": "納品日:",
+      "expectedDelivery": "予定納品日:",
+      "supplier": "サプライヤー",
+      "name": "名称:",
+      "address": "住所:",
+      "phone": "電話:",
+      "fax": "FAX:",
+      "currency": "通貨:",
+      "shipAndDestination": "船舶 & 目的地",
+      "shipName": "船名:",
+      "destinationPort": "目的港:",
+      "portCode": "港コード:",
+      "loadingDate": "積載日:",
+      "comments": "備考"
+    },
+
+    "matching": {
+      "loading": "商品をマッチング中...",
+      "title": "商品マッチング結果",
+      "refresh": "更新",
+      "matchedSuccess": "マッチング成功",
+      "priceHigher": "価格が高い",
+      "priceLower": "価格が低い",
+      "priceEqual": "価格一致",
+      "row": "行",
+      "productCode": "商品コード",
+      "productName": "商品名",
+      "matched": "マッチング",
+      "orderPrice": "注文価格",
+      "dbPrice": "DB価格",
+      "diff": "差異",
+      "loadFailed": "商品マッチング結果を読み込めません",
+      "noCountry": "注文が国に関連付けられていないため、商品マッチングができません"
     }
   }
 }

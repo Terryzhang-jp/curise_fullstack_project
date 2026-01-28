@@ -25,6 +25,7 @@ class ImportRequest(BaseModel):
     """导入请求"""
     table_name: str
     excel_data: List[Dict[str, Any]]
+    import_mode: str = "insert_only"  # insert_only, skip_duplicates, upsert
 
 
 class ImportResultResponse(BaseModel):
@@ -153,10 +154,10 @@ async def stream_import_progress(
         event_queue = asyncio.Queue()
 
         try:
-            logger.info(f"开始流式导入: 表={request.table_name}, 行数={len(request.excel_data)}")
+            logger.info(f"开始流式导入: 表={request.table_name}, 行数={len(request.excel_data)}, 模式={request.import_mode}")
 
             # 创建导入服务实例
-            import_service = DataImportService(db, request.table_name)
+            import_service = DataImportService(db, request.table_name, request.import_mode)
 
             # 获取当前事件循环，用于线程安全通信
             loop = asyncio.get_event_loop()

@@ -73,12 +73,18 @@ class ImportValidationResult:
 class DataImportService:
     """数据导入服务"""
 
-    def __init__(self, db: Session, table_name: str):
+    # 支持的导入模式
+    IMPORT_MODES = ['insert_only', 'skip_duplicates', 'upsert', 'update_only']
+
+    def __init__(self, db: Session, table_name: str, import_mode: str = "insert_only"):
         self.db = db
         self.table_name = table_name
+        self.import_mode = import_mode if import_mode in self.IMPORT_MODES else "insert_only"
         self._setup_crud_mapping()
         # 进度回调函数
         self.progress_callback = None
+
+        logger.info(f"DataImportService初始化: table={table_name}, mode={self.import_mode}")
         
     def _setup_crud_mapping(self):
         """设置CRUD映射"""
@@ -129,13 +135,67 @@ class DataImportService:
                 try:
                     # 清理数据
                     cleaned_data = self._clean_row_data(row_data)
-                    
-                    # 创建记录
-                    created_obj = self.crud.create(self.db, obj_in=cleaned_data)
-                    
+
+                    # 根据导入模式处理记录
+                    existing = self._find_existing_record(cleaned_data)
+
+                    if self.import_mode == "insert_only":
+                        # 只插入新记录，如果存在则报错
+                        if existing:
+                            raise IntegrityError(
+                                "Duplicate record found",
+                                params=None,
+                                orig=Exception(f"记录已存在，无法插入")
+                            )
+                        self.crud.create(self.db, obj_in=cleaned_data)
+
+                    elif self.import_mode == "skip_duplicates":
+                        # 跳过重复记录，只插入新的
+                        if existing:
+                            logger.info(f"跳过重复记录 (第{index + 1}行)")
+                            # 跳过但不计入错误，直接标记为成功
+                            result.add_success()
+                            callback = self.progress_callback or progress_callback
+                            if callback:
+                                callback(ImportProgress(
+                                    row_index=index + 1,
+                                    total_rows=result.total_rows,
+                                    current_data=row_data,
+                                    status='success'
+                                ))
+                            continue  # 跳过后续处理
+                        self.crud.create(self.db, obj_in=cleaned_data)
+
+                    elif self.import_mode == "upsert":
+                        # 插入或更新
+                        if existing:
+                            # 更新现有记录
+                            for key, value in cleaned_data.items():
+                                if hasattr(existing, key) and key not in ['id', 'created_at']:
+                                    setattr(existing, key, value)
+                            if hasattr(existing, 'updated_at'):
+                                existing.updated_at = datetime.now()
+                        else:
+                            # 插入新记录
+                            self.crud.create(self.db, obj_in=cleaned_data)
+
+                    elif self.import_mode == "update_only":
+                        # 只更新现有记录，不插入新的
+                        if not existing:
+                            raise IntegrityError(
+                                "Record not found",
+                                params=None,
+                                orig=Exception(f"记录不存在，无法更新")
+                            )
+                        for key, value in cleaned_data.items():
+                            if hasattr(existing, key) and key not in ['id', 'created_at']:
+                                setattr(existing, key, value)
+                        if hasattr(existing, 'updated_at'):
+                            existing.updated_at = datetime.now()
+
                     # 立即提交每一行（确保数据真实写入）
                     self.db.commit()
-                    
+
                     result.add_success()
 
                     # 发送成功状态
@@ -338,6 +398,63 @@ class DataImportService:
             
         return value
     
+    def _find_existing_record(self, cleaned_data: Dict[str, Any]):
+        """查找现有记录，用于导入模式判断"""
+        try:
+            if self.table_name == 'products':
+                # 产品表：根据product_name_en, country_id, port_id查找
+                if 'product_name_en' in cleaned_data:
+                    query = self.db.query(self.crud.model).filter(
+                        self.crud.model.product_name_en == cleaned_data['product_name_en']
+                    )
+                    if 'country_id' in cleaned_data:
+                        query = query.filter(self.crud.model.country_id == cleaned_data['country_id'])
+                    if 'port_id' in cleaned_data:
+                        query = query.filter(self.crud.model.port_id == cleaned_data['port_id'])
+                    return query.first()
+
+            elif self.table_name == 'categories':
+                if 'name' in cleaned_data:
+                    return self.db.query(self.crud.model).filter(
+                        self.crud.model.name == cleaned_data['name']
+                    ).first()
+
+            elif self.table_name == 'suppliers':
+                if 'name' in cleaned_data:
+                    query = self.db.query(self.crud.model).filter(
+                        self.crud.model.name == cleaned_data['name']
+                    )
+                    if 'country_id' in cleaned_data:
+                        query = query.filter(self.crud.model.country_id == cleaned_data['country_id'])
+                    return query.first()
+
+            elif self.table_name == 'countries':
+                if 'name' in cleaned_data:
+                    return self.db.query(self.crud.model).filter(
+                        self.crud.model.name == cleaned_data['name']
+                    ).first()
+
+            elif self.table_name == 'ports':
+                if 'name' in cleaned_data:
+                    query = self.db.query(self.crud.model).filter(
+                        self.crud.model.name == cleaned_data['name']
+                    )
+                    if 'country_id' in cleaned_data:
+                        query = query.filter(self.crud.model.country_id == cleaned_data['country_id'])
+                    return query.first()
+
+            # 默认处理：通用name字段查找
+            if 'name' in cleaned_data:
+                return self.db.query(self.crud.model).filter(
+                    self.crud.model.name == cleaned_data['name']
+                ).first()
+
+            return None
+
+        except Exception as e:
+            logger.error(f"查找现有记录时发生错误: {str(e)}")
+            return None
+
     def _check_record_exists(self, cleaned_data: Dict[str, Any]) -> bool:
         """检查记录是否存在于数据库中"""
         try:

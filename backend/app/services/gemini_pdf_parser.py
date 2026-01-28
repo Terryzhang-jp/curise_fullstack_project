@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 # 项目内部依赖
 from app.schemas.cruise_order import CruiseOrderHeader, CruiseOrderProduct
+from app.core.currency_utils import normalize_currency
 
 logger = logging.getLogger(__name__)
 
@@ -510,7 +511,7 @@ Required JSON structure:
                         unit=p.get('unit'),  # 单位
                         unit_price=unit_price,
                         total_price=total_price,
-                        currency=gemini_data.get('vendor_currency', 'USD'),
+                        currency=normalize_currency(gemini_data.get('vendor_currency', 'USD')),
                         item_code=p.get('product_code'),  # 产品代码
                         product_code=p.get('product_code')  # 产品代码
                     )
@@ -527,7 +528,7 @@ Required JSON structure:
                 supplier_name=gemini_data.get('vendor_name', ''),
                 destination_port=gemini_data.get('destination_port', ''),
                 delivery_date=delivery_date,
-                currency=gemini_data.get('vendor_currency', 'USD'),
+                currency=normalize_currency(gemini_data.get('vendor_currency', 'USD')),
                 total_amount=sum(p.total_price for p in products),
                 products=products
             )

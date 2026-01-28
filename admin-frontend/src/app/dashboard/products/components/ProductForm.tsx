@@ -14,6 +14,7 @@ import { getSuppliers } from "@/lib/api/suppliers";
 import { getPorts } from "@/lib/api/ports";
 import { Product, ProductCreate, ProductUpdate, Category, Country, Supplier, Port } from "@/lib/api/types";
 import { toast } from "sonner";
+import { usePageTranslation } from "@/lib/i18n/hooks";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ interface ProductFormProps {
 }
 
 export default function ProductForm({ isOpen, onClose, product, onSuccess }: ProductFormProps) {
+  const { tp } = usePageTranslation('products');
   const [formData, setFormData] = useState<ProductCreate | ProductUpdate>({
     product_name_en: product?.product_name_en || "",
     product_name_jp: product?.product_name_jp || "",
@@ -99,24 +101,24 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
   const createMutation = useMutation({
     mutationFn: createProduct,
     onSuccess: () => {
-      toast.success("产品创建成功");
+      toast.success(tp('form.create_success'));
       onSuccess();
       handleClose();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail || "创建失败");
+      toast.error(error.response?.data?.detail || tp('form.create_error'));
     },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: ProductUpdate }) => updateProduct(id, data),
     onSuccess: () => {
-      toast.success("产品更新成功");
+      toast.success(tp('form.update_success'));
       onSuccess();
       handleClose();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail || "更新失败");
+      toast.error(error.response?.data?.detail || tp('form.update_error'));
     },
   });
 
@@ -187,19 +189,19 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
     const newErrors: Record<string, string> = {};
 
     if (!formData.product_name_en) {
-      newErrors.product_name_en = "产品英文名称不能为空";
+      newErrors.product_name_en = tp('form.fields.product_name_en_error');
     }
 
     if (!formData.category_id) {
-      newErrors.category_id = "请选择产品类别";
+      newErrors.category_id = tp('form.fields.category_error');
     }
 
     if (!formData.country_id) {
-      newErrors.country_id = "请选择产品所属国家";
+      newErrors.country_id = tp('form.fields.country_error');
     }
 
     if (!formData.effective_from) {
-      newErrors.effective_from = "起始日期不能为空";
+      newErrors.effective_from = tp('form.fields.effective_from_error');
     }
 
     // 验证日期逻辑：如果有结束日期，确保结束日期不早于起始日期
@@ -207,7 +209,7 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
       const startDate = new Date(formData.effective_from);
       const endDate = new Date(formData.effective_to);
       if (endDate < startDate) {
-        newErrors.effective_to = "结束日期不能早于起始日期";
+        newErrors.effective_to = tp('form.fields.effective_to_error');
       }
     }
 
@@ -284,8 +286,8 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={product ? "编辑产品" : "添加产品"}
-      description={product ? `编辑产品：${product.product_name_en}` : "添加新产品到系统"}
+      title={product ? tp('form.edit_title') : tp('form.add_title')}
+      description={product ? tp('form.edit_description', { name: product.product_name_en }) : tp('form.add_description')}
       size="xl"
       footer={
         <div className="flex space-x-2">
@@ -295,7 +297,7 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
             onClick={handleClose}
             disabled={createMutation.isPending || updateMutation.isPending}
           >
-            取消
+            {tp('form.cancel')}
           </Button>
           <Button
             type="submit"
@@ -303,10 +305,10 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
             disabled={createMutation.isPending || updateMutation.isPending}
           >
             {createMutation.isPending || updateMutation.isPending
-              ? "提交中..."
+              ? tp('form.submitting')
               : product
-              ? "更新"
-              : "确认"}
+              ? tp('form.update')
+              : tp('form.confirm')}
           </Button>
         </div>
       }
@@ -315,51 +317,51 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
         <div className="space-y-4">
           <FormField>
             <FormLabel htmlFor="product_name_en">
-              产品英文名称 <span className="text-red-500">*</span>
+              {tp('form.fields.product_name_en')} <span className="text-red-500">*</span>
             </FormLabel>
             <Input
               id="product_name_en"
               name="product_name_en"
               value={formData.product_name_en as string}
               onChange={handleChange}
-              placeholder="请输入产品英文名称"
+              placeholder={tp('form.fields.product_name_en_placeholder')}
               error={errors.product_name_en}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="product_name_jp">产品日语名称</FormLabel>
+            <FormLabel htmlFor="product_name_jp">{tp('form.fields.product_name_jp')}</FormLabel>
             <Input
               id="product_name_jp"
               name="product_name_jp"
               value={formData.product_name_jp as string}
               onChange={handleChange}
-              placeholder="请输入产品日语名称"
+              placeholder={tp('form.fields.product_name_jp_placeholder')}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="code">产品代码</FormLabel>
+            <FormLabel htmlFor="code">{tp('form.fields.code')}</FormLabel>
             <Input
               id="code"
               name="code"
               value={formData.code as string}
               onChange={handleChange}
-              placeholder="请输入产品代码"
+              placeholder={tp('form.fields.code_placeholder')}
               disabled={!!product && !!product.code}
             />
           </FormField>
 
           <FormField>
             <FormLabel htmlFor="category_id">
-              产品类别 <span className="text-red-500">*</span>
+              {tp('form.fields.category')} <span className="text-red-500">*</span>
             </FormLabel>
             <Select
               value={formData.category_id?.toString() || ""}
               onValueChange={(value) => handleSelectChange("category_id", value)}
             >
               <SelectTrigger className={errors.category_id ? "border-destructive" : ""}>
-                <SelectValue placeholder="选择类别" />
+                <SelectValue placeholder={tp('form.fields.category_placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {categories.map((category: Category) => (
@@ -376,14 +378,14 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
 
           <FormField>
             <FormLabel htmlFor="country_id">
-              所属国家 <span className="text-red-500">*</span>
+              {tp('form.fields.country')} <span className="text-red-500">*</span>
             </FormLabel>
             <Select
               value={formData.country_id?.toString() || ""}
               onValueChange={(value) => handleSelectChange("country_id", value)}
             >
               <SelectTrigger className={errors.country_id ? "border-destructive" : ""}>
-                <SelectValue placeholder="选择国家" />
+                <SelectValue placeholder={tp('form.fields.country_placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {countries.map((country: Country) => (
@@ -399,13 +401,13 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
           </FormField>
 
           <FormField className="mb-4">
-            <FormLabel>供应商</FormLabel>
+            <FormLabel>{tp('form.fields.supplier')}</FormLabel>
             <Select
               value={formData.supplier_id?.toString() || ""}
               onValueChange={(value) => handleSelectChange("supplier_id", value)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="请选择供应商" />
+                <SelectValue placeholder={tp('form.fields.supplier_placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {suppliers.map((supplier: Supplier) => (
@@ -418,13 +420,13 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
           </FormField>
 
           <FormField className="mb-4">
-            <FormLabel>港口</FormLabel>
+            <FormLabel>{tp('form.fields.port')}</FormLabel>
             <Select
               value={formData.port_id?.toString() || ""}
               onValueChange={(value) => handleSelectChange("port_id", value)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="请选择港口" />
+                <SelectValue placeholder={tp('form.fields.port_placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {ports.map((port: Port) => (
@@ -437,47 +439,47 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="unit">单位</FormLabel>
+            <FormLabel htmlFor="unit">{tp('form.fields.unit')}</FormLabel>
             <Input
               id="unit"
               name="unit"
               value={formData.unit as string}
               onChange={handleChange}
-              placeholder="请输入单位"
+              placeholder={tp('form.fields.unit_placeholder')}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="unit_size">单位大小</FormLabel>
+            <FormLabel htmlFor="unit_size">{tp('form.fields.unit_size')}</FormLabel>
             <Input
               id="unit_size"
               name="unit_size"
               value={formData.unit_size as string}
               onChange={handleChange}
-              placeholder="如: 450g"
+              placeholder={tp('form.fields.unit_size_placeholder')}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="pack_size">包装数量</FormLabel>
+            <FormLabel htmlFor="pack_size">{tp('form.fields.pack_size')}</FormLabel>
             <Input
               id="pack_size"
               name="pack_size"
               type="text"
               value={formData.pack_size as string}
               onChange={handleChange}
-              placeholder="如: 30个, 1箱, 500g装"
+              placeholder={tp('form.fields.pack_size_placeholder')}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="country_of_origin">原产国</FormLabel>
+            <FormLabel htmlFor="country_of_origin">{tp('form.fields.country_of_origin')}</FormLabel>
             <Select
               value={formData.country_of_origin?.toString() || ""}
               onValueChange={(value) => handleSelectChange("country_of_origin", value)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="选择原产国" />
+                <SelectValue placeholder={tp('form.fields.country_of_origin_placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {countries.map((country: Country) => (
@@ -490,29 +492,29 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="brand">品牌</FormLabel>
+            <FormLabel htmlFor="brand">{tp('form.fields.brand')}</FormLabel>
             <Input
               id="brand"
               name="brand"
               value={formData.brand as string}
               onChange={handleChange}
-              placeholder="请输入品牌"
+              placeholder={tp('form.fields.brand_placeholder')}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="currency">货币</FormLabel>
+            <FormLabel htmlFor="currency">{tp('form.fields.currency')}</FormLabel>
             <Input
               id="currency"
               name="currency"
               value={formData.currency as string}
               onChange={handleChange}
-              placeholder="如: JPY, USD"
+              placeholder={tp('form.fields.currency_placeholder')}
             />
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="price">价格</FormLabel>
+            <FormLabel htmlFor="price">{tp('form.fields.price')}</FormLabel>
             <Input
               id="price"
               name="price"
@@ -520,13 +522,13 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
               step="0.01"
               value={formData.price}
               onChange={handleChange}
-              placeholder="请输入价格"
+              placeholder={tp('form.fields.price_placeholder')}
             />
           </FormField>
 
           <FormField>
             <FormLabel htmlFor="effective_from">
-              起始日期 <span className="text-red-500">*</span>
+              {tp('form.fields.effective_from')} <span className="text-red-500">*</span>
             </FormLabel>
             <Input
               id="effective_from"
@@ -542,7 +544,7 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
           </FormField>
 
           <FormField>
-            <FormLabel htmlFor="effective_to">结束日期</FormLabel>
+            <FormLabel htmlFor="effective_to">{tp('form.fields.effective_to')}</FormLabel>
             <Input
               id="effective_to"
               name="effective_to"
@@ -555,7 +557,7 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
               <div className="text-sm text-destructive mt-1">{errors.effective_to}</div>
             )}
             <div className="text-sm text-muted-foreground mt-1">
-              如果为空，系统将自动设置为起始日期+3个月
+              {tp('form.fields.effective_to_hint')}
             </div>
           </FormField>
 
@@ -569,7 +571,7 @@ export default function ProductForm({ isOpen, onClose, product, onSuccess }: Pro
               className="rounded border-slate-300"
             />
             <label htmlFor="status" className="text-sm font-medium">
-              启用产品
+              {tp('form.fields.status')}
             </label>
           </div>
         </div>

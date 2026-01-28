@@ -86,7 +86,16 @@
     "business_rule_conflicts": "{count}個の業務ルール違反を発見",
     "validation_network_error": "検証失敗、ネットワーク接続をご確認ください",
     "unknown_step": "不明な検証ステップ",
-    "auto_increment_note": "自動増分主キーフィールド(id等)はExcelに含める必要がありません"
+    "auto_increment_note": "自動増分主キーフィールド(id等)はExcelに含める必要がありません",
+    "conflicts_found_step": "{count}個の競合を発見",
+    "validation_failed_message": "検証失敗：{message}",
+    "excel_or_table_not_loaded": "Excelデータまたはテーブル構造情報が読み込まれていません"
+  },
+  "progress": {
+    "preparing": "準備中...",
+    "row_count": "{current} / {total} 行",
+    "estimated_time": "予想残り時間：{minutes}分{seconds}秒",
+    "cancel_validation": "検証をキャンセル"
   },
   "alerts": {
     "excel_not_loaded": "Excelファイルが読み込まれていません。戻ってファイルを再アップロードしてください",

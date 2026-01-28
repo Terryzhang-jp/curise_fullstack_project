@@ -263,21 +263,21 @@ export const convertToPurchaseOrderRequest = (
   // 🔧 修改：使用原始PO编号，如果没有提供则生成一个
   const finalPoNumber = poNumber || `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}ML`;
 
-  // 如果没有提供航次号，使用默认值
-  const finalVoyageNumber = voyageNumber || 'ML-1017';
+  // 航次号：不再使用硬编码默认值，留空由用户填写
+  const finalVoyageNumber = voyageNumber || '';
 
   // 生成Invoice编号
   const currentDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const invoiceNumber = `${currentDate}-02 ML`;
 
-  // 如果没有提供交货地址，使用默认的横浜地址
-  const finalDeliveryAddress = deliveryAddress || '神奈川県横浜市中区海岸通り1-1-4';
+  // 交货地址：不再使用硬编码默认值
+  const finalDeliveryAddress = deliveryAddress || '';
 
-  // 如果没有提供接收方，使用默认接收方
-  const finalDeliveryRecipient = deliveryRecipient || '株式会社松武';
+  // 接收方：不再使用硬编码默认值
+  const finalDeliveryRecipient = deliveryRecipient || '';
 
-  // 如果没有提供担当者，使用默认担当者
-  const finalContactPerson = contactPerson || '担当：Ms.トウ 080-6259-5888';
+  // 担当者：不再使用硬编码默认值
+  const finalContactPerson = contactPerson || '';
 
   return {
     supplier_id: emailInfo.supplierId,

@@ -78,9 +78,19 @@
     "data_not_ready": "データの準備ができていません",
     "import_failed": "インポート失敗：{count}行でエラー",
     "import_error": "インポート失敗",
+    "import_failed_message": "インポート失敗：{message}",
     "count_mismatch": "数量不一致：期待値{expected}、実際{actual}",
     "missing_records": "{count}件のレコードが不足",
-    "validation_failed": "検証に失敗しました。ネットワーク接続をご確認いただくか、技術サポートにお問い合わせください"
+    "validation_failed": "検証に失敗しました。ネットワーク接続をご確認いただくか、技術サポートにお問い合わせください",
+    "user_cancelled": "ユーザーがインポートをキャンセルしました",
+    "import_cancelled": "インポートがキャンセルされました"
+  },
+  "progress": {
+    "importing_data": "データをインポート中...",
+    "row_count": "{current} / {total} 行",
+    "writing_database": "データベースに行毎に書き込み中...",
+    "please_wait": "しばらくお待ちください。ページを閉じないでください",
+    "cancel_import": "インポートをキャンセル"
   },
   "overall_progress": {
     "title": "全体進捗状況"

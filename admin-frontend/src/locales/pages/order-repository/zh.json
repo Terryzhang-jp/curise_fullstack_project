@@ -101,7 +101,10 @@
     "detail": {
       "backToList": "返回订单列表",
       "createdAt": "创建时间",
+      "lastUpdated": "最后刷新",
+      "refresh": "刷新",
       "startReview": "开始审核",
+      "editOrder": "编辑订单",
       "loadFailed": "加载订单详情失败",
       "reviewFailed": "审核失败",
       "geminiTime": "Gemini处理时间",
@@ -116,6 +119,16 @@
       "foundIssues": "发现",
       "issues": "个问题",
       "errorOccurred": "处理错误",
+      "fallbackUsed": "兜底行数",
+      "fallbackHint": "当OCR对齐不可靠时，会使用Gemini值兜底。请关注兜底行的准确性。",
+      "quickConfirmPrompt": "确认订单数据无误，完成人工核验？",
+      "quickConfirmFailed": "快速确认失败",
+      "quickConfirm": "快速确认",
+      "confirming": "确认中...",
+      "cancelVerificationPrompt": "确定要取消人工核验吗？订单将恢复为待核验状态。",
+      "cancelVerificationFailed": "取消核验失败",
+      "cancelVerification": "取消核验",
+      "cancelling": "取消中...",
 
       "tabs": {
         "overview": "概览",
@@ -128,7 +141,8 @@
         "geminiComplete": "Gemini解析完成",
         "ocrComplete": "OCR验证完成",
         "validationComplete": "交叉验证完成",
-        "reviewed": "审核完成"
+        "reviewed": "审核完成",
+        "manuallyVerified": "人工核验完成"
       },
 
       "geminiRawResult": "Gemini原始结果",
@@ -174,6 +188,69 @@
       "submit": "提交审核",
       "submitting": "提交中...",
       "items": "项"
+    },
+
+    "edit": {
+      "saveSuccess": "修改已保存",
+      "saveFailed": "保存失败"
+    },
+
+    "convert": {
+      "confirm": "确定要将此订单转入邮轮订单处理流程吗？",
+      "success": "订单已转换，正在跳转到订单处理页面...",
+      "failed": "转换失败，请重试",
+      "converting": "转换中...",
+      "processOrder": "处理订单"
+    },
+
+    "deadline": {
+      "overdue": "已过截止日期",
+      "overdueDetail": "装货日期 {date}，已超过 {days} 天",
+      "urgent": "即将到期",
+      "urgentDetail": "装货日期 {date}，还剩 {days} 天"
+    },
+
+    "orderInfo": {
+      "title": "订单信息",
+      "buyer": "采购方",
+      "poNumber": "PO号:",
+      "orderDate": "订单日期:",
+      "reference": "Reference:",
+      "account": "Account:",
+      "deliveryLocation": "交货地点:",
+      "deliveryDate": "交货日期:",
+      "expectedDelivery": "预计交货:",
+      "supplier": "供应商",
+      "name": "名称:",
+      "address": "地址:",
+      "phone": "电话:",
+      "fax": "传真:",
+      "currency": "货币:",
+      "shipAndDestination": "船舶 & 目的地",
+      "shipName": "船名:",
+      "destinationPort": "目的港:",
+      "portCode": "港口代码:",
+      "loadingDate": "装货日期:",
+      "comments": "备注"
+    },
+
+    "matching": {
+      "loading": "正在匹配产品...",
+      "title": "产品匹配结果",
+      "refresh": "刷新",
+      "matchedSuccess": "匹配成功",
+      "priceHigher": "价格偏高",
+      "priceLower": "价格偏低",
+      "priceEqual": "价格一致",
+      "row": "行",
+      "productCode": "产品代码",
+      "productName": "产品名称",
+      "matched": "匹配",
+      "orderPrice": "订单价格",
+      "dbPrice": "数据库价格",
+      "diff": "差异",
+      "loadFailed": "无法加载产品匹配结果",
+      "noCountry": "订单未关联国家，无法进行产品匹配"
     }
   }
 }

@@ -25,6 +25,7 @@ export default function DataImportPage() {
   const searchParams = useSearchParams();
   const selectedTable = searchParams.get('table');
   const fileName = searchParams.get('fileName');
+  const conflictMode = searchParams.get('conflictMode') || 'insert_only'; // 默认为insert_only
 
   // 状态管理
   const [excelData, setExcelData] = useState<any>(null);
@@ -199,9 +200,11 @@ export default function DataImportPage() {
       );
 
       // 执行流式导入
+      console.log(`🔄 使用导入模式: ${conflictMode}`);
       const cancel = DataImportService.streamImport(
         selectedTable,
         excelData.data,
+        conflictMode, // 传递冲突处理模式
         {
           onProgress: (event) => {
             console.log('📊 导入进度:', event);
@@ -248,7 +251,7 @@ export default function DataImportPage() {
           },
           onError: (event) => {
             console.error('❌ 导入错误:', event);
-            alert(`导入失败: ${event.message}`);
+            alert(tp('alerts.import_failed_message', { message: event.message }));
             setImportSteps(steps =>
               steps.map(step =>
                 step.status === 'running'
@@ -287,11 +290,11 @@ export default function DataImportPage() {
       setImportSteps(steps =>
         steps.map(step =>
           step.status === 'running'
-            ? { ...step, status: 'error', error: '用户取消导入' }
+            ? { ...step, status: 'error', error: tp('alerts.user_cancelled') }
             : step
         )
       );
-      alert('导入已取消');
+      alert(tp('alerts.import_cancelled'));
     }
   }, [cancelImport]);
 
@@ -487,10 +490,10 @@ export default function DataImportPage() {
                     <div className="mb-4">
                       <div className="flex justify-between items-center mb-2">
                         <span className="text-sm font-medium text-blue-900">
-                          {progressMessage || '正在导入数据...'}
+                          {progressMessage || tp('progress.importing_data')}
                         </span>
                         <span className="text-sm text-blue-700 font-semibold">
-                          {currentRow} / {totalRows} 行
+                          {tp('progress.row_count', { current: currentRow, total: totalRows })}
                         </span>
                       </div>
                       <div className="w-full bg-blue-200 rounded-full h-4 overflow-hidden">
@@ -506,8 +509,8 @@ export default function DataImportPage() {
                     </div>
 
                     <div className="text-xs text-blue-700 space-y-1">
-                      <p>• 正在逐行写入数据库...</p>
-                      <p>• 请耐心等待，不要关闭页面</p>
+                      <p>• {tp('progress.writing_database')}</p>
+                      <p>• {tp('progress.please_wait')}</p>
                     </div>
 
                     {/* 取消按钮 */}
@@ -518,7 +521,7 @@ export default function DataImportPage() {
                         onClick={handleCancelImport}
                         className="w-full border-blue-300 text-blue-700 hover:bg-blue-100"
                       >
-                        取消导入
+                        {tp('progress.cancel_import')}
                       </Button>
                     </div>
                   </div>

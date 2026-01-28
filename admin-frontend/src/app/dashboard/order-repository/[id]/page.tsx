@@ -22,6 +22,7 @@ import OrderStatusBadge from '../components/OrderStatusBadge';
 import ValidationDiffView from '../components/ValidationDiffView';
 import OrderReviewForm from '../components/OrderReviewForm';
 import EditableOrderItems from '../components/EditableOrderItems';
+// import AutoProcessPanel from '../components/AutoProcessPanel'; // TODO: Enable when API is ready
 
 export default function OrderRepositoryDetailPage() {
   const router = useRouter();
@@ -32,7 +33,6 @@ export default function OrderRepositoryDetailPage() {
   // 状态
   const [order, setOrder] = useState<OrderDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'overview' | 'items'>('overview');
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [quickConfirming, setQuickConfirming] = useState(false);
@@ -43,6 +43,7 @@ export default function OrderRepositoryDetailPage() {
   const [matchResults, setMatchResults] = useState<OrderMatchResponse | null>(null);
   const [matchLoading, setMatchLoading] = useState(false);
   const [converting, setConverting] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const isProcessing = (status?: string | null) =>
     status &&
@@ -165,14 +166,14 @@ export default function OrderRepositoryDetailPage() {
 
   // 处理订单（转换为cruise-order格式）
   const handleConvertToCruiseOrder = async () => {
-    if (!window.confirm('确定要将此订单转入邮轮订单处理流程吗？')) {
+    if (!window.confirm(t('orderRepository.convert.confirm', '确定要将此订单转入邮轮订单处理流程吗？'))) {
       return;
     }
 
     try {
       setConverting(true);
       const response = await orderRepositoryApi.convertToCruiseOrder(orderId);
-      toast.success('订单已转换，正在跳转到订单处理页面...');
+      toast.success(t('orderRepository.convert.success', '订单已转换，正在跳转到订单处理页面...'));
 
       // 将数据存入sessionStorage供cruise-orders页面使用
       sessionStorage.setItem('cruiseOrderData', JSON.stringify(response));
@@ -182,7 +183,7 @@ export default function OrderRepositoryDetailPage() {
     } catch (error: any) {
       console.error('Convert failed:', error);
       toast.error(
-        error.response?.data?.detail || '转换失败，请重试'
+        error.response?.data?.detail || t('orderRepository.convert.failed', '转换失败，请重试')
       );
     } finally {
       setConverting(false);
@@ -334,9 +335,9 @@ export default function OrderRepositoryDetailPage() {
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                 </svg>
                 <div>
-                  <span className="font-medium text-red-800">已过截止日期</span>
+                  <span className="font-medium text-red-800">{t('orderRepository.deadline.overdue', '已过截止日期')}</span>
                   <span className="text-red-600 ml-2">
-                    装货日期 {deadlineInfo.date}，已超过 {Math.abs(deadlineInfo.diffDays)} 天
+                    {t('orderRepository.deadline.overdueDetail', '装货日期 {date}，已超过 {days} 天', { date: deadlineInfo.date, days: Math.abs(deadlineInfo.diffDays) })}
                   </span>
                 </div>
               </div>
@@ -350,9 +351,9 @@ export default function OrderRepositoryDetailPage() {
                   <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                 </svg>
                 <div>
-                  <span className="font-medium text-orange-800">即将到期</span>
+                  <span className="font-medium text-orange-800">{t('orderRepository.deadline.urgent', '即将到期')}</span>
                   <span className="text-orange-600 ml-2">
-                    装货日期 {deadlineInfo.date}，还剩 {deadlineInfo.diffDays} 天
+                    {t('orderRepository.deadline.urgentDetail', '装货日期 {date}，还剩 {days} 天', { date: deadlineInfo.date, days: deadlineInfo.diffDays })}
                   </span>
                 </div>
               </div>
@@ -385,21 +386,6 @@ export default function OrderRepositoryDetailPage() {
               {t('orderRepository.detail.refresh', '刷新')}
             </button>
             <OrderStatusBadge status={order.processing_status} size="lg" />
-            {/* 编辑订单按钮 */}
-            {(order.processing_status === 'validation_complete' || order.processing_status === 'manually_verified') && !isEditMode && (
-              <button
-                onClick={() => {
-                  setIsEditMode(true);
-                  setActiveTab('items');
-                }}
-                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                {t('orderRepository.detail.editOrder', '编辑订单')}
-              </button>
-            )}
             {order.processing_status === 'validation_complete' && !order.reviewed_at && !isEditMode && (
               <>
                 {order.has_validation_issues ? (
@@ -492,7 +478,7 @@ export default function OrderRepositoryDetailPage() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>
-                      转换中...
+                      {t('orderRepository.convert.converting', '转换中...')}
                     </>
                   ) : (
                     <>
@@ -504,7 +490,7 @@ export default function OrderRepositoryDetailPage() {
                           d="M13 7l5 5m0 0l-5 5m5-5H6"
                         />
                       </svg>
-                      处理订单
+                      {t('orderRepository.convert.processOrder', '处理订单')}
                     </>
                   )}
                 </button>
@@ -514,491 +500,346 @@ export default function OrderRepositoryDetailPage() {
         </div>
       </div>
 
-      {/* 性能指标卡片 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="text-sm text-gray-600">
-            {t('orderRepository.detail.geminiTime', 'Gemini处理时间')}
-          </div>
-          <div className="text-2xl font-bold text-blue-600">
-            {formatTime(order.gemini_processing_time)}
-          </div>
-          <div className="text-xs text-gray-500 mt-1">
-            {t('orderRepository.detail.confidence', '置信度')}: {order.gemini_avg_confidence?.toFixed(1)}%
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="text-sm text-gray-600">
-            {t('orderRepository.detail.ocrTime', 'OCR处理时间')}
-          </div>
-          <div className="text-2xl font-bold text-purple-600">
-            {formatTime(order.ocr_processing_time)}
-          </div>
-          <div className="text-xs text-gray-500 mt-1">
-            {t('orderRepository.detail.confidence', '置信度')}: {order.ocr_avg_confidence?.toFixed(1)}%
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="text-sm text-gray-600">
-            {t('orderRepository.detail.totalItems', '产品明细数')}
-          </div>
-          <div className="text-2xl font-bold text-gray-900">{order.items.length}</div>
-          <div className="text-xs text-gray-500 mt-1">
-            {t('orderRepository.detail.totalLines', '总行数')}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="text-sm text-gray-600">
-            {t('orderRepository.detail.validationIssues', '验证问题')}
-          </div>
-          <div
-            className={`text-2xl font-bold ${
-              order.validation_issues_count > 0 ? 'text-red-600' : 'text-green-600'
-            }`}
-          >
-            {order.validation_issues_count}
-          </div>
-          <div className="text-xs text-gray-500 mt-1">
-            {order.has_validation_issues
-              ? t('orderRepository.detail.needReview', '需要审核')
-              : t('orderRepository.detail.allGood', '全部一致')}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4 md:col-span-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm text-gray-600">
-                {t('orderRepository.detail.fallbackUsed', '兜底行数')}
-              </div>
-              <div className="text-2xl font-bold text-amber-600">{fallbackCount}</div>
-            </div>
-            {hasIssues && (
-              <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded">
-                {t('orderRepository.detail.foundIssues', '发现问题')}
-              </span>
-            )}
-          </div>
-          <div className="text-xs text-gray-500 mt-2">
-            {t(
-              'orderRepository.detail.fallbackHint',
-              '当OCR对齐不可靠时，会使用Gemini值兜底。请关注兜底行的准确性。'
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Tab导航 */}
+      {/* 订单详情 - 紧凑横向布局 */}
       <div className="bg-white rounded-lg shadow mb-6">
-        <div className="border-b border-gray-200">
-          <nav className="flex -mb-px">
-            <button
-              onClick={() => setActiveTab('overview')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 ${
-                activeTab === 'overview'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              {t('orderRepository.detail.tabs.overview', '概览')}
-            </button>
-            <button
-              onClick={() => setActiveTab('items')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 ${
-                activeTab === 'items'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              {t('orderRepository.detail.tabs.items', '产品明细')}
-              {order.validation_issues_count > 0 && (
-                <span className="ml-2 px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-full">
-                  {order.validation_issues_count}
-                </span>
-              )}
-              {fallbackCount > 0 && (
-                <span className="ml-2 px-2 py-0.5 text-xs bg-amber-100 text-amber-800 rounded-full">
-                  {fallbackCount}
-                </span>
-              )}
-            </button>
-          </nav>
-        </div>
-
-        {/* Tab内容 */}
-        <div className="p-6">
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              {/* 订单信息 */}
-              {order.gemini_raw_result && (
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                    订单信息
-                  </h3>
-                  {(() => {
-                    const rawData = (order.gemini_raw_result as any)?.raw_gemini_data || {};
-                    return (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* 左侧 - 买方信息 */}
-                        <div className="space-y-3">
-                          <h4 className="text-sm font-medium text-gray-700 border-b pb-2">采购方</h4>
-                          <div className="grid grid-cols-2 gap-2 text-sm">
-                            <span className="text-gray-500">PO号:</span>
-                            <span className="font-medium">{rawData.po_number || order.order_number}</span>
-
-                            <span className="text-gray-500">订单日期:</span>
-                            <span>{rawData.order_date || '-'}</span>
-
-                            <span className="text-gray-500">Reference:</span>
-                            <span>{rawData.reference_number || '-'}</span>
-
-                            <span className="text-gray-500">Account:</span>
-                            <span>{rawData.account_number || '-'}</span>
-
-                            <span className="text-gray-500">交货地点:</span>
-                            <span>{rawData.delivery_location || '-'}</span>
-
-                            <span className="text-gray-500">交货日期:</span>
-                            <span>{rawData.delivery_date || '-'}</span>
-
-                            <span className="text-gray-500">预计交货:</span>
-                            <span>{rawData.expected_delivery_date || '-'}</span>
-                          </div>
-                        </div>
-
-                        {/* 右侧 - 供应商信息 */}
-                        <div className="space-y-3">
-                          <h4 className="text-sm font-medium text-gray-700 border-b pb-2">供应商</h4>
-                          <div className="grid grid-cols-2 gap-2 text-sm">
-                            <span className="text-gray-500">名称:</span>
-                            <span className="font-medium">{rawData.vendor_name || '-'}</span>
-
-                            <span className="text-gray-500">地址:</span>
-                            <span className="col-span-1">{rawData.vendor_address || '-'}</span>
-
-                            <span className="text-gray-500">电话:</span>
-                            <span>{rawData.phone || '-'}</span>
-
-                            <span className="text-gray-500">传真:</span>
-                            <span>{rawData.fax || '-'}</span>
-
-                            <span className="text-gray-500">货币:</span>
-                            <span>{rawData.vendor_currency || '-'}</span>
-                          </div>
-                        </div>
-
-                        {/* 船舶和目的地信息 */}
-                        <div className="space-y-3 md:col-span-2">
-                          <h4 className="text-sm font-medium text-gray-700 border-b pb-2">船舶 & 目的地</h4>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                            <span className="text-gray-500">船名:</span>
-                            <span className="font-medium">{rawData.ship_name || '-'}</span>
-
-                            <span className="text-gray-500">目的港:</span>
-                            <span>{rawData.destination_port || '-'}</span>
-
-                            <span className="text-gray-500">港口代码:</span>
-                            <span>{rawData.port_code || '-'}</span>
-
-                            <span className="text-gray-500">装货日期:</span>
-                            <span className="text-blue-600 font-medium">{rawData.loading_date || '-'}</span>
-                          </div>
-                        </div>
-
-                        {/* 备注 */}
-                        {rawData.comments && (
-                          <div className="md:col-span-2">
-                            <h4 className="text-sm font-medium text-gray-700 border-b pb-2 mb-2">备注</h4>
-                            <pre className="text-xs text-gray-600 whitespace-pre-wrap bg-gray-50 p-3 rounded max-h-40 overflow-y-auto">
-                              {rawData.comments}
-                            </pre>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
+        <div className="p-4">
+          {/* 紧凑信息行 */}
+          {(() => {
+            const rawData = (order.gemini_raw_result as any)?.raw_gemini_data || {};
+            return (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-500">{t('orderRepository.compact.shipName', '船名')}:</span>
+                  <span className="font-medium text-gray-900">{rawData.ship_name || '-'}</span>
                 </div>
-              )}
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-500">{t('orderRepository.compact.destination', '目的港')}:</span>
+                  <span className="font-medium text-gray-900">{rawData.destination_port || '-'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-500">{t('orderRepository.compact.loadingDate', '積載日')}:</span>
+                  <span className="font-medium text-blue-600">{rawData.loading_date || '-'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-500">{t('orderRepository.compact.supplier', 'サプライヤー')}:</span>
+                  <span className="font-medium text-gray-900">{rawData.vendor_name || '-'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-500">{t('orderRepository.compact.currency', '通貨')}:</span>
+                  <span className="font-medium text-gray-900">{rawData.vendor_currency || '-'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-500">{t('orderRepository.compact.createdAt', '作成日時')}:</span>
+                  <span className="font-medium text-gray-900">{formatDate(order.created_at)}</span>
+                </div>
+                {/* 展开/收起按钮 */}
+                <button
+                  onClick={() => setShowDetails(!showDetails)}
+                  className="ml-auto flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs"
+                >
+                  <span>{showDetails ? t('orderRepository.compact.collapse', '詳細を隠す') : t('orderRepository.compact.expand', '詳細を展開')}</span>
+                  <svg
+                    className={`w-4 h-4 transition-transform ${showDetails ? 'rotate-180' : ''}`}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              </div>
+            );
+          })()}
 
-              {/* 处理时间线 */}
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                  {t('orderRepository.detail.timeline', '处理时间线')}
-                </h3>
-                <div className="relative">
-                  <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-gray-200" />
-                  <div className="space-y-4">
-                    {/* 上传 */}
-                    <div className="relative flex items-start gap-4 pl-10">
-                      <div className="absolute left-0 w-8 h-8 bg-gray-100 border-2 border-gray-300 rounded-full flex items-center justify-center">
-                        <span className="text-xs">1</span>
-                      </div>
-                      <div className="flex-1">
-                        <div className="text-sm font-medium text-gray-900">
-                          {t('orderRepository.detail.timeline.uploaded', '订单上传')}
+          {/* 展开的详细信息 */}
+          {showDetails && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              {(() => {
+                const rawData = (order.gemini_raw_result as any)?.raw_gemini_data || {};
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* 采购方信息 */}
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-medium text-gray-700">{t('orderRepository.orderInfo.buyer', '采购方')}</h4>
+                      <div className="text-sm space-y-1">
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">PO号:</span>
+                          <span className="font-medium">{rawData.po_number || order.order_number}</span>
                         </div>
-                        <div className="text-xs text-gray-500">{formatDate(order.created_at)}</div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">订单日期:</span>
+                          <span>{rawData.order_date || '-'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">交货地点:</span>
+                          <span>{rawData.delivery_location || '-'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">交货日期:</span>
+                          <span>{rawData.delivery_date || '-'}</span>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Gemini解析 */}
-                    {order.gemini_completed_at && (
-                      <div className="relative flex items-start gap-4 pl-10">
-                        <div className="absolute left-0 w-8 h-8 bg-blue-100 border-2 border-blue-500 rounded-full flex items-center justify-center">
-                          <span className="text-xs">2</span>
+                    {/* 供应商信息 */}
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-medium text-gray-700">{t('orderRepository.orderInfo.supplier', '供应商')}</h4>
+                      <div className="text-sm space-y-1">
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">名称:</span>
+                          <span className="font-medium">{rawData.vendor_name || '-'}</span>
                         </div>
-                        <div className="flex-1">
-                          <div className="text-sm font-medium text-gray-900">
-                            {t('orderRepository.detail.timeline.geminiComplete', 'Gemini解析完成')}
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            {formatDate(order.gemini_completed_at)}
-                          </div>
-                          <div className="text-xs text-blue-600 mt-1">
-                            {t('orderRepository.detail.processingTime', '耗时')}: {formatTime(order.gemini_processing_time)}
-                          </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">电话:</span>
+                          <span>{rawData.phone || '-'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">传真:</span>
+                          <span>{rawData.fax || '-'}</span>
                         </div>
                       </div>
-                    )}
+                    </div>
 
-                    {/* OCR验证 */}
-                    {order.ocr_completed_at && (
-                      <div className="relative flex items-start gap-4 pl-10">
-                        <div className="absolute left-0 w-8 h-8 bg-purple-100 border-2 border-purple-500 rounded-full flex items-center justify-center">
-                          <span className="text-xs">3</span>
+                    {/* 处理状态 */}
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-medium text-gray-700">{t('orderRepository.detail.processingStatus', '处理状态')}</h4>
+                      <div className="text-sm space-y-1">
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">Gemini耗时:</span>
+                          <span className="text-blue-600">{formatTime(order.gemini_processing_time)}</span>
                         </div>
-                        <div className="flex-1">
-                          <div className="text-sm font-medium text-gray-900">
-                            {t('orderRepository.detail.timeline.ocrComplete', 'OCR验证完成')}
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            {formatDate(order.ocr_completed_at)}
-                          </div>
-                          <div className="text-xs text-purple-600 mt-1">
-                            {t('orderRepository.detail.processingTime', '耗时')}: {formatTime(order.ocr_processing_time)}
-                          </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">OCR耗时:</span>
+                          <span className="text-purple-600">{formatTime(order.ocr_processing_time)}</span>
                         </div>
-                      </div>
-                    )}
-
-                    {/* 验证完成 */}
-                    {order.validation_completed_at && (
-                      <div className="relative flex items-start gap-4 pl-10">
-                        <div className="absolute left-0 w-8 h-8 bg-teal-100 border-2 border-teal-500 rounded-full flex items-center justify-center">
-                          <span className="text-xs">4</span>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">验证问题:</span>
+                          <span className={order.validation_issues_count > 0 ? 'text-red-600 font-medium' : 'text-green-600'}>
+                            {order.validation_issues_count}
+                          </span>
                         </div>
-                        <div className="flex-1">
-                          <div className="text-sm font-medium text-gray-900">
-                            {t('orderRepository.detail.timeline.validationComplete', '交叉验证完成')}
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            {formatDate(order.validation_completed_at)}
-                          </div>
-                          {order.has_validation_issues && (
-                            <div className="text-xs text-red-600 mt-1">
-                              {t('orderRepository.detail.foundIssues', '发现')} {order.validation_issues_count} {t('orderRepository.detail.issues', '个问题')}
-                            </div>
-                          )}
+                        <div className="flex justify-between">
+                          <span className="text-gray-500">兜底行数:</span>
+                          <span className={fallbackCount > 0 ? 'text-amber-600 font-medium' : 'text-gray-600'}>
+                            {fallbackCount}
+                          </span>
                         </div>
                       </div>
-                    )}
-
-                    {/* 人工核验完成 */}
-                    {order.reviewed_at && (
-                      <div className="relative flex items-start gap-4 pl-10">
-                        <div className="absolute left-0 w-8 h-8 bg-green-100 border-2 border-green-500 rounded-full flex items-center justify-center">
-                          <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                              fillRule="evenodd"
-                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <div className="text-sm font-medium text-gray-900">
-                            {t('orderRepository.detail.timeline.manuallyVerified', '人工核验完成')}
-                          </div>
-                          <div className="text-xs text-gray-500">{formatDate(order.reviewed_at)}</div>
-                        </div>
-                      </div>
-                    )}
+                    </div>
                   </div>
-                </div>
-              </div>
+                );
+              })()}
 
               {/* 错误信息 */}
               {(order.gemini_error_message || order.ocr_error_message) && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
-                    <svg className="w-5 h-5 text-red-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                      <path
-                        fillRule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                        clipRule="evenodd"
-                      />
+                <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-3">
+                  <div className="flex items-start gap-2">
+                    <svg className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                     </svg>
-                    <div className="flex-1">
-                      <div className="text-sm font-medium text-red-800">
-                        {t('orderRepository.detail.errorOccurred', '处理错误')}
-                      </div>
-                      {order.gemini_error_message && (
-                        <div className="text-xs text-red-700 mt-1">
-                          Gemini: {order.gemini_error_message}
-                        </div>
-                      )}
-                      {order.ocr_error_message && (
-                        <div className="text-xs text-red-700 mt-1">
-                          OCR: {order.ocr_error_message}
-                        </div>
-                      )}
+                    <div className="text-xs">
+                      {order.gemini_error_message && <div className="text-red-700">Gemini: {order.gemini_error_message}</div>}
+                      {order.ocr_error_message && <div className="text-red-700">OCR: {order.ocr_error_message}</div>}
                     </div>
                   </div>
                 </div>
               )}
             </div>
           )}
+        </div>
+      </div>
 
-          {activeTab === 'items' && (
-            <div className="space-y-4">
-              {isEditMode ? (
-                /* 编辑模式 */
-                <EditableOrderItems
-                  items={order.items}
-                  onSave={handleEditSave}
-                  onCancel={() => setIsEditMode(false)}
-                  saving={editSaving}
-                />
-              ) : (
-                /* 只读模式 */
+      {/* 见积依赖书の自动生成 - 占位区域 */}
+      {order.processing_status === 'manually_verified' && (
+        <div className="bg-white rounded-lg shadow mb-6 p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900">
+                {t('orderRepository.autoProcess.title', '見積依頼書の自動生成')}
+              </h3>
+              <p className="text-sm text-gray-500 mt-1">
+                {t('orderRepository.autoProcess.description', 'サプライヤー数: {supplierCount} / 製品数: {productCount}', {
+                  supplierCount: 1,
+                  productCount: order.items.length
+                })}
+              </p>
+            </div>
+            <button
+              onClick={handleConvertToCruiseOrder}
+              disabled={converting}
+              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {converting ? (
                 <>
-                  <div className="flex flex-wrap gap-3 text-sm text-gray-700">
-                    <span>
-                      {t('orderRepository.detail.totalItems', '产品明细数')}: {order.items.length}
-                    </span>
-                    <span>
-                      {t('orderRepository.detail.validationIssues', '验证问题')}: {order.validation_issues_count}
-                    </span>
-                    <span>
-                      {t('orderRepository.detail.fallbackUsed', '兜底行数')}: {fallbackCount}
-                    </span>
-                  </div>
-
-                  {/* 产品匹配结果 */}
-                  {matchLoading ? (
-                    <div className="bg-gray-50 rounded-lg p-4 flex items-center gap-3">
-                      <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                      <span className="text-sm text-gray-600">正在匹配产品...</span>
-                    </div>
-                  ) : matchResults ? (
-                    <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-medium text-gray-900">产品匹配结果</h4>
-                        <button
-                          onClick={loadMatchResults}
-                          className="text-xs text-blue-600 hover:text-blue-800"
-                        >
-                          刷新
-                        </button>
-                      </div>
-
-                      {/* 匹配统计 */}
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                        <div className="bg-gray-50 rounded p-2">
-                          <div className="text-gray-500">匹配成功</div>
-                          <div className="font-bold text-green-600">
-                            {matchResults.matched_count}/{matchResults.total_items}
-                          </div>
-                        </div>
-                        <div className="bg-gray-50 rounded p-2">
-                          <div className="text-gray-500">价格偏高</div>
-                          <div className="font-bold text-red-600">{matchResults.price_higher_count}</div>
-                        </div>
-                        <div className="bg-gray-50 rounded p-2">
-                          <div className="text-gray-500">价格偏低</div>
-                          <div className="font-bold text-green-600">{matchResults.price_lower_count}</div>
-                        </div>
-                        <div className="bg-gray-50 rounded p-2">
-                          <div className="text-gray-500">价格一致</div>
-                          <div className="font-bold text-gray-600">{matchResults.price_equal_count}</div>
-                        </div>
-                      </div>
-
-                      {/* 匹配详情表格 */}
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="border-b border-gray-200">
-                              <th className="text-left py-2 px-2 font-medium text-gray-600">行</th>
-                              <th className="text-left py-2 px-2 font-medium text-gray-600">产品代码</th>
-                              <th className="text-left py-2 px-2 font-medium text-gray-600">产品名称</th>
-                              <th className="text-left py-2 px-2 font-medium text-gray-600">匹配</th>
-                              <th className="text-right py-2 px-2 font-medium text-gray-600">订单价格</th>
-                              <th className="text-right py-2 px-2 font-medium text-gray-600">数据库价格</th>
-                              <th className="text-right py-2 px-2 font-medium text-gray-600">差异</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {matchResults.results.map((result) => (
-                              <tr key={result.item_id} className="border-b border-gray-100 hover:bg-gray-50">
-                                <td className="py-2 px-2 text-gray-500">{result.line_number}</td>
-                                <td className="py-2 px-2 font-mono text-xs">{result.product_code || '-'}</td>
-                                <td className="py-2 px-2 max-w-[200px] truncate" title={result.product_name || ''}>
-                                  {result.product_name || '-'}
-                                </td>
-                                <td className="py-2 px-2">
-                                  {result.is_matched ? (
-                                    <span className="text-green-600">✓</span>
-                                  ) : (
-                                    <span className="text-red-500">✗</span>
-                                  )}
-                                </td>
-                                <td className="py-2 px-2 text-right font-mono">
-                                  {result.order_price?.toFixed(2) || '-'}
-                                </td>
-                                <td className="py-2 px-2 text-right font-mono">
-                                  {result.db_price?.toFixed(2) || '-'}
-                                </td>
-                                <td className="py-2 px-2 text-right">
-                                  {result.price_status === 'higher' && (
-                                    <span className="text-red-600 font-medium">
-                                      +{result.price_diff?.toFixed(2)} ({result.price_diff_percent?.toFixed(1)}%)
-                                    </span>
-                                  )}
-                                  {result.price_status === 'lower' && (
-                                    <span className="text-green-600 font-medium">
-                                      {result.price_diff?.toFixed(2)} ({result.price_diff_percent?.toFixed(1)}%)
-                                    </span>
-                                  )}
-                                  {result.price_status === 'equal' && (
-                                    <span className="text-gray-500">-</span>
-                                  )}
-                                  {result.price_status === 'unknown' && (
-                                    <span className="text-gray-400">-</span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  ) : order.country_id ? (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm text-yellow-700">
-                      无法加载产品匹配结果
-                    </div>
-                  ) : (
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-500">
-                      订单未关联国家，无法进行产品匹配
-                    </div>
-                  )}
-
-                  <ValidationDiffView items={order.items} />
+                  <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  {t('orderRepository.autoProcess.generating', '生成中...')}
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  {t('orderRepository.autoProcess.generate', '生成してダウンロード')}
                 </>
               )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 製品明細 */}
+      <div className="bg-white rounded-lg shadow">
+        <div className="p-4 border-b border-gray-200">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold text-gray-900">
+              {t('orderRepository.detail.productDetails', '製品明細')}
+              <span className="ml-2 text-sm font-normal text-gray-500">
+                ({order.items.length} {t('orderRepository.detail.items', '件')})
+              </span>
+              {order.validation_issues_count > 0 && (
+                <span className="ml-2 px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-full">
+                  {order.validation_issues_count} {t('orderRepository.detail.issues', '个问题')}
+                </span>
+              )}
+              {fallbackCount > 0 && (
+                <span className="ml-2 px-2 py-0.5 text-xs bg-amber-100 text-amber-800 rounded-full">
+                  {fallbackCount} {t('orderRepository.detail.fallback', '兜底')}
+                </span>
+              )}
+            </h3>
+            {/* 编辑按钮 */}
+            {(order.processing_status === 'validation_complete' || order.processing_status === 'manually_verified') && !isEditMode && (
+              <button
+                onClick={() => setIsEditMode(true)}
+                className="px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-1"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                {t('orderRepository.detail.edit', '編集')}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="p-4">
+          {isEditMode ? (
+            /* 编辑模式 */
+            <EditableOrderItems
+              items={order.items}
+              onSave={handleEditSave}
+              onCancel={() => setIsEditMode(false)}
+              saving={editSaving}
+            />
+          ) : (
+            /* 只读模式 */
+            <div className="space-y-4">
+              {/* 产品匹配结果 */}
+              {matchLoading ? (
+                <div className="bg-gray-50 rounded-lg p-4 flex items-center gap-3">
+                  <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-sm text-gray-600">{t('orderRepository.matching.loading', '正在匹配产品...')}</span>
+                </div>
+              ) : matchResults ? (
+                <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium text-gray-900">{t('orderRepository.matching.title', '产品匹配结果')}</h4>
+                    <button
+                      onClick={loadMatchResults}
+                      className="text-xs text-blue-600 hover:text-blue-800"
+                    >
+                      {t('orderRepository.matching.refresh', '刷新')}
+                    </button>
+                  </div>
+
+                  {/* 匹配统计 */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <div className="bg-gray-50 rounded p-2">
+                      <div className="text-gray-500">{t('orderRepository.matching.matchedSuccess', '匹配成功')}</div>
+                      <div className="font-bold text-green-600">
+                        {matchResults.matched_count}/{matchResults.total_items}
+                      </div>
+                    </div>
+                    <div className="bg-gray-50 rounded p-2">
+                      <div className="text-gray-500">{t('orderRepository.matching.priceHigher', '价格偏高')}</div>
+                      <div className="font-bold text-red-600">{matchResults.price_higher_count}</div>
+                    </div>
+                    <div className="bg-gray-50 rounded p-2">
+                      <div className="text-gray-500">{t('orderRepository.matching.priceLower', '价格偏低')}</div>
+                      <div className="font-bold text-green-600">{matchResults.price_lower_count}</div>
+                    </div>
+                    <div className="bg-gray-50 rounded p-2">
+                      <div className="text-gray-500">{t('orderRepository.matching.priceEqual', '价格一致')}</div>
+                      <div className="font-bold text-gray-600">{matchResults.price_equal_count}</div>
+                    </div>
+                  </div>
+
+                  {/* 匹配详情表格 */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-gray-200">
+                          <th className="text-left py-2 px-2 font-medium text-gray-600">{t('orderRepository.matching.row', '行')}</th>
+                          <th className="text-left py-2 px-2 font-medium text-gray-600">{t('orderRepository.matching.productCode', '产品代码')}</th>
+                          <th className="text-left py-2 px-2 font-medium text-gray-600">{t('orderRepository.matching.productName', '产品名称')}</th>
+                          <th className="text-left py-2 px-2 font-medium text-gray-600">{t('orderRepository.matching.matched', '匹配')}</th>
+                          <th className="text-right py-2 px-2 font-medium text-gray-600">{t('orderRepository.matching.orderPrice', '订单价格')}</th>
+                          <th className="text-right py-2 px-2 font-medium text-gray-600">{t('orderRepository.matching.dbPrice', '数据库价格')}</th>
+                          <th className="text-right py-2 px-2 font-medium text-gray-600">{t('orderRepository.matching.diff', '差异')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {matchResults.results.map((result) => (
+                          <tr key={result.item_id} className="border-b border-gray-100 hover:bg-gray-50">
+                            <td className="py-2 px-2 text-gray-500">{result.line_number}</td>
+                            <td className="py-2 px-2 font-mono text-xs">{result.product_code || '-'}</td>
+                            <td className="py-2 px-2 max-w-[200px] truncate" title={result.product_name || ''}>
+                              {result.product_name || '-'}
+                            </td>
+                            <td className="py-2 px-2">
+                              {result.is_matched ? (
+                                <span className="text-green-600">✓</span>
+                              ) : (
+                                <span className="text-red-500">✗</span>
+                              )}
+                            </td>
+                            <td className="py-2 px-2 text-right font-mono">
+                              {result.order_price?.toFixed(2) || '-'}
+                            </td>
+                            <td className="py-2 px-2 text-right font-mono">
+                              {result.db_price?.toFixed(2) || '-'}
+                            </td>
+                            <td className="py-2 px-2 text-right">
+                              {result.price_status === 'higher' && (
+                                <span className="text-red-600 font-medium">
+                                  +{result.price_diff?.toFixed(2)} ({result.price_diff_percent?.toFixed(1)}%)
+                                </span>
+                              )}
+                              {result.price_status === 'lower' && (
+                                <span className="text-green-600 font-medium">
+                                  {result.price_diff?.toFixed(2)} ({result.price_diff_percent?.toFixed(1)}%)
+                                </span>
+                              )}
+                              {result.price_status === 'equal' && (
+                                <span className="text-gray-500">-</span>
+                              )}
+                              {result.price_status === 'unknown' && (
+                                <span className="text-gray-400">-</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* ValidationDiffView - Gemini/OCR/比较 视图 */}
+              <ValidationDiffView items={order.items} />
             </div>
           )}
         </div>

@@ -78,9 +78,19 @@
     "data_not_ready": "数据未准备就绪",
     "import_failed": "导入失败: {count}行出错",
     "import_error": "导入失败",
+    "import_failed_message": "导入失败: {message}",
     "count_mismatch": "数量不匹配: 期望{expected}, 实际{actual}",
     "missing_records": "有{count}条记录缺失",
-    "validation_failed": "验证失败，请检查网络连接或联系技术支持"
+    "validation_failed": "验证失败，请检查网络连接或联系技术支持",
+    "user_cancelled": "用户取消导入",
+    "import_cancelled": "导入已取消"
+  },
+  "progress": {
+    "importing_data": "正在导入数据...",
+    "row_count": "{current} / {total} 行",
+    "writing_database": "正在逐行写入数据库...",
+    "please_wait": "请耐心等待，不要关闭页面",
+    "cancel_import": "取消导入"
   },
   "overall_progress": {
     "title": "总体进度"

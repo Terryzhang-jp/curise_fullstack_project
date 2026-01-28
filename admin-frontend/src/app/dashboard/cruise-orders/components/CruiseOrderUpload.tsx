@@ -91,7 +91,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
 
   const handleFileSelect = (selectedFile: File) => {
     if (!selectedFile.name.endsWith('.xlsx') && !selectedFile.name.endsWith('.xls') && !selectedFile.name.endsWith('.pdf')) {
-      toast.error('请选择Excel文件 (.xlsx/.xls) 或 PDF文件 (.pdf)');
+      toast.error(tp('errors.file_format_invalid'));
       return;
     }
 
@@ -99,7 +99,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
     if (selectedFile.name.endsWith('.pdf')) {
       if (quotaCheck && !quotaCheck.quota_available) {
         toast.error(
-          `PDF解析功能已达到月度限额（${quotaCheck.quota_limit}次/月），请下月再试或使用Excel文件`,
+          tp('errors.pdf_quota_exceeded', { limit: quotaCheck.quota_limit }),
           { duration: 5000 }
         );
         return;
@@ -107,7 +107,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
 
       if (quotaCheck && quotaCheck.remaining <= 10) {
         toast.warning(
-          `提示：本月PDF解析配额仅剩 ${quotaCheck.remaining} 次`,
+          tp('errors.pdf_quota_warning', { remaining: quotaCheck.remaining }),
           { duration: 4000 }
         );
       }
@@ -184,21 +184,21 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
       if (status === 429) {
         // 1. 配额超限错误
         const match = detail.match(/已使用\s*(\d+)\s*次/);
-        const usageCount = match ? match[1] : '配额';
+        const usageCount = match ? match[1] : 'N/A';
         toast.error(
-          `PDF解析配额已用尽（本月已使用${usageCount}次），请使用Excel文件上传或下月再试`,
+          tp('errors.pdf_quota_exhausted', { count: usageCount }),
           { duration: 6000 }
         );
       } else if (status === 500 && detailLower.includes('google_api_key')) {
         // 2. 服务器配置错误
         toast.error(
-          '服务器配置异常，PDF解析功能暂不可用。请使用Excel文件上传或联系管理员',
+          tp('errors.server_config_error'),
           { duration: 5000 }
         );
       } else if (status === 500 && (detailLower.includes('ai解析失败') || detailLower.includes('gemini'))) {
         // 3. AI解析失败
         toast.error(
-          'PDF文件无法识别，可能是格式不正确或内容过于复杂。建议：1) 使用Excel文件 2) 检查PDF是否清晰',
+          tp('errors.pdf_parse_failed'),
           { duration: 6000 }
         );
       } else if (
@@ -208,7 +208,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
       ) {
         // 4. 网络错误
         toast.error(
-          '网络连接已断开，请检查网络连接后重试',
+          tp('errors.network_error'),
           { duration: 5000 }
         );
       } else if (status === 400 && (detailLower.includes('国家') || detailLower.includes('港口'))) {
@@ -220,12 +220,12 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
       } else if (status === 400 && detailLower.includes('格式')) {
         // 6. 文件格式错误
         toast.error(
-          '文件格式不支持，请上传 Excel (.xlsx/.xls) 或 PDF (.pdf) 格式',
+          tp('errors.file_format_unsupported'),
           { duration: 4000 }
         );
       } else {
         // 7. 其他未知错误
-        const errorMessage = detail || error.message || '上传失败，请稍后重试或联系管理员';
+        const errorMessage = detail || error.message || tp('errors.upload_failed_retry');
         toast.error(errorMessage, { duration: 4000 });
       }
     } finally {
@@ -255,11 +255,14 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
           <AlertDescription className="text-red-700">
             <div className="flex items-center justify-between">
               <div>
-                <span className="font-medium">PDF解析功能已暂停</span>
+                <span className="font-medium">{tp('upload_quota.pdf_paused_title')}</span>
                 <br />
                 <span className="text-xs">
-                  本月已使用 {quotaCheck.current_usage}/{quotaCheck.quota_limit} 次，
-                  将在{quotaCheck.month_year}月底自动恢复。请使用Excel文件上传。
+                  {tp('upload_quota.pdf_paused_detail', {
+                    current: quotaCheck.current_usage,
+                    limit: quotaCheck.quota_limit,
+                    month: quotaCheck.month_year
+                  })}
                 </span>
               </div>
             </div>
@@ -272,10 +275,14 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
         <Alert className="border-yellow-200 bg-yellow-50">
           <AlertCircle className="h-4 w-4 text-yellow-600" />
           <AlertDescription className="text-yellow-700">
-            <span className="font-medium">PDF解析配额即将用尽</span>
+            <span className="font-medium">{tp('upload_quota.pdf_low_quota_title')}</span>
             <br />
             <span className="text-xs">
-              本月剩余 {quotaCheck.remaining} 次PDF解析配额（已使用 {quotaCheck.current_usage}/{quotaCheck.quota_limit}）
+              {tp('upload_quota.pdf_low_quota_detail', {
+                remaining: quotaCheck.remaining,
+                current: quotaCheck.current_usage,
+                limit: quotaCheck.quota_limit
+              })}
             </span>
           </AlertDescription>
         </Alert>
@@ -404,13 +411,13 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
         <div className="flex items-start space-x-3">
           <AlertCircle className="w-5 h-5 text-blue-500 mt-0.5" />
           <div className="space-y-2">
-            <h3 className="font-medium text-blue-900">支持的文件格式</h3>
+            <h3 className="font-medium text-blue-900">{tp('file_format_info.title')}</h3>
             <ul className="text-sm text-blue-700 space-y-1">
-              <li>• <strong>Excel格式</strong> (.xlsx/.xls) - 推荐，处理速度快 (5秒内)</li>
-              <li>• <strong>PDF格式</strong> (.pdf) - 自动识别，处理约需30秒</li>
+              <li>• <strong>{tp('file_format_info.excel_format')}</strong> {tp('file_format_info.excel_desc')}</li>
+              <li>• <strong>{tp('file_format_info.pdf_format')}</strong> {tp('file_format_info.pdf_desc')}</li>
             </ul>
             <div className="mt-3 pt-3 border-t border-blue-200">
-              <p className="font-medium text-blue-900 mb-1">Excel格式要求：</p>
+              <p className="font-medium text-blue-900 mb-1">{tp('file_format_info.excel_requirements_title')}</p>
               <ul className="text-sm text-blue-700 space-y-1">
                 <li>• {tp('upload.file_format_requirements.header_detail')}</li>
                 <li>• {tp('upload.file_format_requirements.header_fields')}</li>
@@ -432,7 +439,7 @@ export function CruiseOrderUpload({ onUploadComplete }: CruiseOrderUploadProps) 
           {isUploading ? (
             <>
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-              {file?.name.endsWith('.pdf') ? '正在解析PDF (约30秒)...' : tp('upload.parsing')}
+              {file?.name.endsWith('.pdf') ? tp('file_format_info.pdf_parsing') : tp('upload.parsing')}
             </>
           ) : (
             tp('upload.start_parsing')

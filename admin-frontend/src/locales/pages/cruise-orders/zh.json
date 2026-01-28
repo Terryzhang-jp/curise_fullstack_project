@@ -33,12 +33,36 @@
   },
   "errors": {
     "excel_file_required": "请选择Excel文件 (.xlsx 或 .xls)",
+    "file_format_invalid": "请选择Excel文件 (.xlsx/.xls) 或 PDF文件 (.pdf)",
     "file_required": "请先选择文件",
     "country_required": "请选择目的地国家",
     "port_required": "请选择目的地港口",
     "load_countries_failed": "加载国家列表失败",
     "load_ports_failed": "加载港口列表失败",
-    "upload_failed": "上传失败"
+    "upload_failed": "上传失败",
+    "upload_failed_retry": "上传失败，请稍后重试或联系管理员",
+    "pdf_quota_exceeded": "PDF解析功能已达到月度限额（{limit}次/月），请下月再试或使用Excel文件",
+    "pdf_quota_warning": "提示：本月PDF解析配额仅剩 {remaining} 次",
+    "pdf_quota_exhausted": "PDF解析配额已用尽（本月已使用{count}次），请使用Excel文件上传或下月再试",
+    "server_config_error": "服务器配置异常，PDF解析功能暂不可用。请使用Excel文件上传或联系管理员",
+    "pdf_parse_failed": "PDF文件无法识别，可能是格式不正确或内容过于复杂。建议：1) 使用Excel文件 2) 检查PDF是否清晰",
+    "network_error": "网络连接已断开，请检查网络连接后重试",
+    "file_format_unsupported": "文件格式不支持，请上传 Excel (.xlsx/.xls) 或 PDF (.pdf) 格式"
+  },
+  "upload_quota": {
+    "pdf_paused_title": "PDF解析功能已暂停",
+    "pdf_paused_detail": "本月已使用 {current}/{limit} 次，将在{month}月底自动恢复。请使用Excel文件上传。",
+    "pdf_low_quota_title": "PDF解析配额即将用尽",
+    "pdf_low_quota_detail": "本月剩余 {remaining} 次PDF解析配额（已使用 {current}/{limit}）"
+  },
+  "file_format_info": {
+    "title": "支持的文件格式",
+    "excel_format": "Excel格式",
+    "excel_desc": "(.xlsx/.xls) - 推荐，处理速度快 (5秒内)",
+    "pdf_format": "PDF格式",
+    "pdf_desc": "(.pdf) - 自动识别，处理约需30秒",
+    "excel_requirements_title": "Excel格式要求：",
+    "pdf_parsing": "正在解析PDF (约30秒)..."
   },
   "success": {
     "upload_complete": "成功解析 {orders} 个订单，{products} 个产品"

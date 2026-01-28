@@ -33,12 +33,36 @@
   },
   "errors": {
     "excel_file_required": "Excelファイルを選択してください（.xlsx または .xls）",
+    "file_format_invalid": "Excelファイル (.xlsx/.xls) または PDFファイル (.pdf) を選択してください",
     "file_required": "まずファイルを選択してください",
     "country_required": "目的地の国を選択してください",
     "port_required": "目的地の港を選択してください",
     "load_countries_failed": "国リストの読み込みに失敗しました",
     "load_ports_failed": "港リストの読み込みに失敗しました",
-    "upload_failed": "アップロードに失敗しました"
+    "upload_failed": "アップロードに失敗しました",
+    "upload_failed_retry": "アップロードに失敗しました。後で再試行するか、管理者にお問い合わせください",
+    "pdf_quota_exceeded": "PDF解析機能が月間制限（{limit}回/月）に達しました。来月にお試しいただくか、Excelファイルをご使用ください",
+    "pdf_quota_warning": "お知らせ：今月のPDF解析クォータは残り {remaining} 回です",
+    "pdf_quota_exhausted": "PDF解析クォータを使い切りました（今月{count}回使用済み）。Excelファイルをアップロードするか、来月にお試しください",
+    "server_config_error": "サーバー設定エラーにより、PDF解析機能が一時的に利用できません。Excelファイルをアップロードするか、管理者にお問い合わせください",
+    "pdf_parse_failed": "PDFファイルを認識できません。形式が正しくないか、内容が複雑すぎる可能性があります。推奨：1) Excelファイルを使用 2) PDFが鮮明か確認",
+    "network_error": "ネットワーク接続が切断されました。接続を確認してから再試行してください",
+    "file_format_unsupported": "ファイル形式がサポートされていません。Excel (.xlsx/.xls) または PDF (.pdf) 形式でアップロードしてください"
+  },
+  "upload_quota": {
+    "pdf_paused_title": "PDF解析機能が一時停止中",
+    "pdf_paused_detail": "今月 {current}/{limit} 回使用済み、{month}月末に自動的に復旧します。Excelファイルをアップロードしてください。",
+    "pdf_low_quota_title": "PDF解析クォータが残りわずか",
+    "pdf_low_quota_detail": "今月のPDF解析クォータは残り {remaining} 回です（{current}/{limit} 使用済み）"
+  },
+  "file_format_info": {
+    "title": "サポートされるファイル形式",
+    "excel_format": "Excel形式",
+    "excel_desc": "(.xlsx/.xls) - 推奨、処理速度が速い（5秒以内）",
+    "pdf_format": "PDF形式",
+    "pdf_desc": "(.pdf) - 自動認識、処理に約30秒かかります",
+    "excel_requirements_title": "Excel形式要件：",
+    "pdf_parsing": "PDF解析中（約30秒）..."
   },
   "success": {
     "upload_complete": "{orders}個の注文、{products}個の製品を正常に解析しました"
