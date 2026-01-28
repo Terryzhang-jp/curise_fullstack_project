@@ -9,7 +9,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/lib/i18n/hooks';
 import type { OrderDetailResponse, ItemCorrectionRequest } from '@/lib/api/order-repository';
 
 interface OrderReviewFormProps {
@@ -130,10 +130,10 @@ export default function OrderReviewForm({
         <div className="flex items-center justify-between p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
           <div>
             <h2 className="text-2xl font-bold text-gray-900">
-              {t('orderRepository.review.title', '订单审核')}
+              {t('order-repository.review.title', '订单审核')}
             </h2>
             <p className="mt-1 text-sm text-gray-600">
-              {t('orderRepository.review.subtitle', '请确认或修正有差异的字段')}
+              {t('order-repository.review.subtitle', '请确认或修正有差异的字段')}
             </p>
           </div>
           <button
@@ -163,8 +163,8 @@ export default function OrderReviewForm({
               />
             </svg>
             <span className="text-sm text-blue-800">
-              {t('orderRepository.review.foundIssues', '发现')} <strong>{itemsWithIssues.length}</strong>{' '}
-              {t('orderRepository.review.itemsWithIssues', '项有差异，需要确认')}
+              {t('order-repository.review.foundIssues', '发现')} <strong>{itemsWithIssues.length}</strong>{' '}
+              {t('order-repository.review.itemsWithIssues', '项有差异，需要确认')}
             </span>
           </div>
         </div>
@@ -189,13 +189,13 @@ export default function OrderReviewForm({
                       onClick={() => applyGeminiValue(item.id)}
                       className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors"
                     >
-                      {t('orderRepository.review.useGemini', '使用Gemini值')}
+                      {t('order-repository.review.useGemini', '使用Gemini值')}
                     </button>
                     <button
                       onClick={() => applyOCRValue(item.id)}
                       className="px-3 py-1 text-xs bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition-colors"
                     >
-                      {t('orderRepository.review.useOCR', '使用OCR值')}
+                      {t('order-repository.review.useOCR', '使用OCR值')}
                     </button>
                   </div>
                 </div>
@@ -206,7 +206,7 @@ export default function OrderReviewForm({
                   {item.has_code_mismatch && (
                     <div className="bg-white rounded p-3">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t('orderRepository.review.productCode', '产品代码')}
+                        {t('order-repository.review.productCode', '产品代码')}
                       </label>
                       <div className="grid grid-cols-3 gap-3 mb-2">
                         <div className="text-xs">
@@ -223,7 +223,7 @@ export default function OrderReviewForm({
                         </div>
                         <div className="text-xs">
                           <div className="text-gray-500 mb-1">
-                            {t('orderRepository.review.confirmed', '确认值')}:
+                            {t('order-repository.review.confirmed', '确认值')}:
                           </div>
                           <input
                             type="text"
@@ -242,7 +242,7 @@ export default function OrderReviewForm({
                   {item.has_name_mismatch && (
                     <div className="bg-white rounded p-3">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t('orderRepository.review.productName', '产品名称')}
+                        {t('order-repository.review.productName', '产品名称')}
                       </label>
                       <div className="space-y-2 mb-2">
                         <div className="text-xs">
@@ -259,7 +259,7 @@ export default function OrderReviewForm({
                         </div>
                         <div className="text-xs">
                           <div className="text-gray-500 mb-1">
-                            {t('orderRepository.review.confirmed', '确认值')}:
+                            {t('order-repository.review.confirmed', '确认值')}:
                           </div>
                           <textarea
                             value={correction?.confirmed_product_name || ''}
@@ -278,7 +278,7 @@ export default function OrderReviewForm({
                   {item.has_quantity_mismatch && (
                     <div className="bg-white rounded p-3">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t('orderRepository.review.quantity', '数量')}
+                        {t('order-repository.review.quantity', '数量')}
                       </label>
                       <div className="grid grid-cols-3 gap-3 mb-2">
                         <div className="text-xs">
@@ -295,7 +295,7 @@ export default function OrderReviewForm({
                         </div>
                         <div className="text-xs">
                           <div className="text-gray-500 mb-1">
-                            {t('orderRepository.review.confirmed', '确认值')}:
+                            {t('order-repository.review.confirmed', '确认值')}:
                           </div>
                           <input
                             type="number"
@@ -319,7 +319,7 @@ export default function OrderReviewForm({
                   {item.has_price_mismatch && (
                     <div className="bg-white rounded p-3">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t('orderRepository.review.unitPrice', '单价')}
+                        {t('order-repository.review.unitPrice', '单价')}
                       </label>
                       <div className="grid grid-cols-3 gap-3 mb-2">
                         <div className="text-xs">
@@ -336,7 +336,7 @@ export default function OrderReviewForm({
                         </div>
                         <div className="text-xs">
                           <div className="text-gray-500 mb-1">
-                            {t('orderRepository.review.confirmed', '确认值')}:
+                            {t('order-repository.review.confirmed', '确认值')}:
                           </div>
                           <input
                             type="number"
@@ -359,9 +359,9 @@ export default function OrderReviewForm({
                   {/* 备注 */}
                   <div className="bg-white rounded p-3">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      {t('orderRepository.review.note', '备注')}
+                      {t('order-repository.review.note', '备注')}
                       <span className="ml-1 text-gray-400 font-normal">
-                        ({t('orderRepository.review.optional', '可选')})
+                        ({t('order-repository.review.optional', '可选')})
                       </span>
                     </label>
                     <textarea
@@ -370,7 +370,7 @@ export default function OrderReviewForm({
                         updateCorrection(item.id, 'correction_note', e.target.value)
                       }
                       placeholder={t(
-                        'orderRepository.review.notePlaceholder',
+                        'order-repository.review.notePlaceholder',
                         '说明修正原因...'
                       )}
                       className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
@@ -390,7 +390,7 @@ export default function OrderReviewForm({
             disabled={submitting}
             className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {t('orderRepository.review.cancel', '取消')}
+            {t('order-repository.review.cancel', '取消')}
           </button>
           <div className="flex items-center gap-3">
             <button
@@ -419,7 +419,7 @@ export default function OrderReviewForm({
                       d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                     />
                   </svg>
-                  {t('orderRepository.review.submitting', '提交中...')}
+                  {t('order-repository.review.submitting', '提交中...')}
                 </>
               ) : (
                 <>
@@ -431,8 +431,8 @@ export default function OrderReviewForm({
                       d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                     />
                   </svg>
-                  {t('orderRepository.review.submit', '提交修正')} ({corrections.size}{' '}
-                  {t('orderRepository.review.items', '项')})
+                  {t('order-repository.review.submit', '提交修正')} ({corrections.size}{' '}
+                  {t('order-repository.review.items', '项')})
                 </>
               )}
             </button>
@@ -449,7 +449,7 @@ export default function OrderReviewForm({
                   d="M5 13l4 4L19 7"
                 />
               </svg>
-              {t('orderRepository.review.confirmAll', '确认全部并完成核验')}
+              {t('order-repository.review.confirmAll', '确认全部并完成核验')}
             </button>
           </div>
         </div>

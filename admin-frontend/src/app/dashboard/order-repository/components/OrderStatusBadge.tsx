@@ -1,14 +1,16 @@
 /**
  * OrderStatusBadge Component
- * 订单状态徽章组件
+ * 订单状态徽章组件 - 新版流程
+ *
+ * 状态流程: uploading → ocr_processing → gemini_parsing → parsed → manually_verified
  *
  * @author Claude Code AI Assistant
- * @date 2025-11-05
+ * @date 2025-01-28
  */
 
 'use client';
 
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/lib/i18n/hooks';
 
 interface OrderStatusBadgeProps {
   status: string | null;
@@ -18,7 +20,7 @@ interface OrderStatusBadgeProps {
 export default function OrderStatusBadge({ status, size = 'md' }: OrderStatusBadgeProps) {
   const { t } = useTranslation();
 
-  // 状态配置
+  // 新版状态配置: uploading → ocr_processing → gemini_parsing → parsed → manually_verified
   const statusConfig: Record<
     string,
     {
@@ -30,67 +32,61 @@ export default function OrderStatusBadge({ status, size = 'md' }: OrderStatusBad
     }
   > = {
     uploading: {
-      label: t('orderRepository.status.uploading', '上传中'),
+      label: t('order-repository.status.uploading', '上传中'),
       color: 'text-gray-700',
       bgColor: 'bg-gray-100',
       borderColor: 'border-gray-300',
       icon: '📤',
     },
-    gemini_parsing: {
-      label: t('orderRepository.status.geminiParsing', 'AI解析中'),
-      color: 'text-blue-700',
-      bgColor: 'bg-blue-100',
-      borderColor: 'border-blue-300',
-      icon: '🤖',
-    },
-    gemini_parsed: {
-      label: t('orderRepository.status.geminiParsed', '解析完成'),
-      color: 'text-green-700',
-      bgColor: 'bg-green-100',
-      borderColor: 'border-green-300',
-      icon: '✅',
-    },
-    ocr_validating: {
-      label: t('orderRepository.status.ocrValidating', 'OCR验证中'),
+    ocr_processing: {
+      label: t('order-repository.status.ocrProcessing', 'OCR识别中'),
       color: 'text-purple-700',
       bgColor: 'bg-purple-100',
       borderColor: 'border-purple-300',
       icon: '🔍',
     },
-    ocr_validated: {
-      label: t('orderRepository.status.ocrValidated', 'OCR完成'),
-      color: 'text-indigo-700',
-      bgColor: 'bg-indigo-100',
-      borderColor: 'border-indigo-300',
-      icon: '🎯',
+    gemini_parsing: {
+      label: t('order-repository.status.geminiParsing', 'AI解析中'),
+      color: 'text-blue-700',
+      bgColor: 'bg-blue-100',
+      borderColor: 'border-blue-300',
+      icon: '🤖',
     },
-    validation_complete: {
-      label: t('orderRepository.status.validationComplete', '验证完成'),
+    parsed: {
+      label: t('order-repository.status.parsed', '解析完成'),
       color: 'text-teal-700',
       bgColor: 'bg-teal-100',
       borderColor: 'border-teal-300',
       icon: '✓',
     },
     manually_verified: {
-      label: t('orderRepository.status.manuallyVerified', '人工核验完成'),
+      label: t('order-repository.status.manuallyVerified', '已核验'),
       color: 'text-emerald-700',
       bgColor: 'bg-emerald-100',
       borderColor: 'border-emerald-300',
       icon: '✓✓',
     },
     gemini_error: {
-      label: t('orderRepository.status.geminiError', 'Gemini错误'),
+      label: t('order-repository.status.geminiError', '解析错误'),
       color: 'text-red-700',
       bgColor: 'bg-red-100',
       borderColor: 'border-red-300',
       icon: '❌',
     },
     ocr_error: {
-      label: t('orderRepository.status.ocrError', 'OCR错误'),
+      label: t('order-repository.status.ocrError', 'OCR错误'),
       color: 'text-red-700',
       bgColor: 'bg-red-100',
       borderColor: 'border-red-300',
       icon: '❌',
+    },
+    // 兼容旧状态（向后兼容）
+    validation_complete: {
+      label: t('order-repository.status.parsed', '解析完成'),
+      color: 'text-teal-700',
+      bgColor: 'bg-teal-100',
+      borderColor: 'border-teal-300',
+      icon: '✓',
     },
   };
 
@@ -99,7 +95,7 @@ export default function OrderStatusBadge({ status, size = 'md' }: OrderStatusBad
   if (!config) {
     return (
       <span className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded">
-        {t('orderRepository.status.unknown', '未知状态')}
+        {t('order-repository.status.unknown', '未知状态')}
       </span>
     );
   }

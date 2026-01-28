@@ -42,7 +42,9 @@ from app.schemas.order_repository import (
     OrderRepositoryStats,
     ErrorResponse,
     OrderMatchResponse,
-    ProductMatchResult
+    ProductMatchResult,
+    OrderHeaderUpdateRequest,
+    OrderHeaderUpdateResponse
 )
 from app.services.order_repository_service import OrderRepositoryService
 from app.core.config import settings
@@ -126,7 +128,6 @@ def background_ocr_validation(order_id: int, pdf_path: str):
 
 @router.post("/upload", response_model=OrderUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_order(
-    background_tasks: BackgroundTasks,
     file: UploadFile = File(..., description="PDF订单文件"),
     country_id: int = Form(..., description="国家ID"),
     port_id: int = Form(..., description="港口ID"),
@@ -134,21 +135,22 @@ async def upload_order(
     current_user: User = Depends(deps.get_current_user)
 ):
     """
-    上传订单文件并创建记录
+    上传订单文件并处理 (新流程)
 
     **流程**:
     1. 保存上传文件
-    2. 创建FileUpload和CruiseOrder记录
-    3. 自动触发Gemini解析
-    4. Gemini完成后自动触发后台OCR验证
+    2. 创建 FileUpload 和 CruiseOrder 记录
+    3. Document AI OCR 提取文本 (同步)
+    4. Gemini 结构化解析 (同步)
+    5. 返回解析结果
 
-    **状态流转**: uploading → gemini_parsing → gemini_parsed → ocr_validating
+    **状态流转**: uploading → ocr_processing → gemini_parsing → parsed
     """
     # 验证文件类型
     if not file.filename.lower().endswith('.pdf'):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="只支持PDF文件格式"
+            detail="只支持PDF文件格式 / Only PDF files are supported"
         )
 
     # 生成文件路径
@@ -162,7 +164,7 @@ async def upload_order(
         # 保存文件
         save_uploaded_file(file, file_path)
 
-        # 创建FileUpload记录
+        # 创建 FileUpload 记录
         file_upload = FileUpload(
             filename=filename,
             original_filename=file.filename,
@@ -186,27 +188,18 @@ async def upload_order(
             user_id=current_user.id
         )
 
-        # 立即执行Gemini解析
-        parse_result = service.parse_with_gemini(
+        # 新流程: Document AI OCR + Gemini 结构化 (同步)
+        result = service.process_order(
             order_id=order.id,
-            pdf_path=file_path,
-            country_id=country_id,
-            port_id=port_id,
-            user_id=current_user.id
-        )
-
-        # 添加后台OCR验证任务
-        background_tasks.add_task(
-            background_ocr_validation,
-            order.id,
-            file_path
+            pdf_path=file_path
         )
 
         return OrderUploadResponse(
             order_id=order.id,
             status="success",
-            message="订单已上传，Gemini解析完成，OCR验证正在后台进行...",
-            processing_status=order.processing_status
+            message=f"订单处理完成，识别到 {result['total_products']} 个产品 / "
+                    f"Order processed, {result['total_products']} products found",
+            processing_status=result['status']
         )
 
     except Exception as e:
@@ -220,7 +213,7 @@ async def upload_order(
             os.remove(file_path)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"订单上传失败: {str(e)}"
+            detail=f"订单处理失败 / Order processing failed: {str(e)}"
         )
 
 
@@ -600,6 +593,82 @@ async def get_order_detail(
         ocr_error_message=order.ocr_error_message,
         # 明细
         items=item_details
+    )
+
+
+@router.patch("/orders/{order_id}/header", response_model=OrderHeaderUpdateResponse)
+async def update_order_header(
+    order_id: int,
+    request: OrderHeaderUpdateRequest,
+    db: Session = Depends(deps.get_db),
+    current_user: User = Depends(deps.get_current_user)
+):
+    """
+    更新订单头部信息
+
+    **功能**:
+    - 更新订单的 gemini_raw_result 中的头部信息
+    - 支持部分更新，只更新提供的字段
+
+    **可更新字段**:
+    - ship_name: 船名
+    - destination_port: 目的港
+    - loading_date: 装货日期
+    - port_code: 港口代码
+    - vendor_name: 供应商名称
+    - vendor_currency: 货币
+    - phone: 电话
+    - fax: 传真
+    - po_number: PO号
+    - order_date: 订单日期
+    - delivery_location: 交货地点
+    - delivery_date: 交货日期
+
+    **权限**: 需要登录
+    """
+    # 查询订单
+    order = db.query(CruiseOrder).filter(CruiseOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"订单 {order_id} 不存在"
+        )
+
+    # 获取当前的 gemini_raw_result
+    current_raw = order.gemini_raw_result or {}
+    raw_gemini_data = current_raw.get('raw_gemini_data', {})
+
+    # 更新字段
+    updated_fields = []
+    update_data = request.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        if value is not None:
+            raw_gemini_data[field] = value
+            updated_fields.append(field)
+
+    # 同时更新 order_number 如果 po_number 被更新
+    if 'po_number' in updated_fields and request.po_number:
+        order.order_number = request.po_number
+
+    # 保存更新后的数据
+    current_raw['raw_gemini_data'] = raw_gemini_data
+    order.gemini_raw_result = current_raw
+
+    # 标记为已手动修改
+    from sqlalchemy.orm.attributes import flag_modified
+    flag_modified(order, 'gemini_raw_result')
+
+    db.commit()
+    db.refresh(order)
+
+    logger.info(f"订单 {order_id} 头部信息已更新: {updated_fields}")
+
+    return OrderHeaderUpdateResponse(
+        order_id=order_id,
+        status="success",
+        message=f"已更新 {len(updated_fields)} 个字段",
+        updated_fields=updated_fields
     )
 
 

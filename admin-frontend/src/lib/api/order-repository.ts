@@ -188,6 +188,28 @@ export interface CancelVerificationResponse {
   message: string;
 }
 
+export interface OrderHeaderUpdateRequest {
+  ship_name?: string;
+  destination_port?: string;
+  loading_date?: string;
+  port_code?: string;
+  vendor_name?: string;
+  vendor_currency?: string;
+  phone?: string;
+  fax?: string;
+  po_number?: string;
+  order_date?: string;
+  delivery_location?: string;
+  delivery_date?: string;
+}
+
+export interface OrderHeaderUpdateResponse {
+  order_id: number;
+  status: string;
+  message: string;
+  updated_fields: string[];
+}
+
 export interface OrderRepositoryStats {
   total_orders: number;
   pending_orders: number;
@@ -299,6 +321,17 @@ export async function getOrderDetail(orderId: number): Promise<OrderDetailRespon
 }
 
 /**
+ * 更新订单头部信息
+ */
+export async function updateOrderHeader(
+  orderId: number,
+  data: OrderHeaderUpdateRequest
+): Promise<OrderHeaderUpdateResponse> {
+  const response = await axiosInstance.patch(`/order-repository/orders/${orderId}/header`, data);
+  return response.data;
+}
+
+/**
  * 审核订单
  */
 export async function reviewOrder(
@@ -377,6 +410,7 @@ const orderRepositoryApi = {
   crossValidateOrder,
   getOrders,
   getOrderDetail,
+  updateOrderHeader,
   reviewOrder,
   quickConfirmOrder,
   cancelVerification,

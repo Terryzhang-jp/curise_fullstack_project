@@ -1,256 +1,275 @@
 {
-  "orderRepository": {
-    "title": "订单仓库",
-    "subtitle": "双重解析验证系统 - Gemini + PaddleOCR",
-    "loading": "加载中...",
-    "loadFailed": "加载订单失败",
-    "uploadSuccess": "订单上传成功",
-    "uploadNew": "上传新订单",
-    "searchPlaceholder": "搜索订单号...",
-    "allStatuses": "所有状态",
-    "allOrders": "所有订单",
-    "withIssues": "有验证问题",
+  "title": "订单仓库",
+  "subtitle": "智能订单解析系统 - Document AI + Gemini",
+  "loading": "加载中...",
+  "loadFailed": "加载订单失败",
+  "uploadSuccess": "订单上传成功",
+  "uploadNew": "上传新订单",
+  "searchPlaceholder": "搜索订单号...",
+  "allStatuses": "所有状态",
+  "allOrders": "所有订单",
+  "withIssues": "有验证问题",
+  "noIssues": "无问题",
+  "noOrders": "暂无订单",
+  "uploadFirst": "点击上方按钮上传第一个订单",
+  "deleteConfirm": "确定要删除订单 {orderNumber} 吗？此操作不可撤销，将删除所有相关数据和上传的文件。",
+  "deleteSuccess": "订单删除成功",
+  "deleteFailed": "删除订单失败: ",
+
+  "stats": {
+    "total": "总订单数",
+    "pending": "待处理",
+    "completed": "已完成",
+    "withIssues": "有问题"
+  },
+
+  "status": {
+    "uploading": "上传中",
+    "ocrProcessing": "OCR识别中",
+    "geminiParsing": "AI解析中",
+    "parsed": "解析完成",
+    "manuallyVerified": "已核验",
+    "geminiError": "解析错误",
+    "ocrError": "OCR错误",
+    "unknown": "未知状态"
+  },
+
+  "time": {
+    "seconds": "秒",
+    "minutes": "分"
+  },
+
+  "table": {
+    "orderNumber": "订单号",
+    "status": "状态",
+    "validation": "验证结果",
+    "timeline": "时间线",
+    "performance": "性能",
+    "actions": "操作",
+    "loadingDate": "装货",
+    "items": "件",
+    "issues": "个问题",
     "noIssues": "无问题",
-    "noOrders": "暂无订单",
-    "uploadFirst": "点击上方按钮上传第一个订单",
-    "deleteConfirm": "确定要删除订单 {{orderNumber}} 吗？此操作不可撤销，将删除所有相关数据和上传的文件。",
-    "deleteSuccess": "订单删除成功",
-    "deleteFailed": "删除订单失败: ",
+    "pending": "待验证",
+    "reviewed": "已审核",
+    "viewDetail": "查看详情",
+    "refresh": "刷新",
+    "delete": "删除"
+  },
 
-    "stats": {
-      "total": "总订单数",
-      "pending": "待处理",
-      "completed": "已完成",
-      "withIssues": "有问题"
-    },
+  "pagination": {
+    "showing": "显示",
+    "items": "条",
+    "prev": "上一页",
+    "next": "下一页"
+  },
 
+  "upload": {
+    "title": "上传订单",
+    "selectFile": "选择PDF文件",
+    "clickToSelect": "点击选择PDF文件",
+    "maxSize": "最大50MB",
+    "country": "国家",
+    "port": "港口",
+    "selectCountry": "请选择国家",
+    "selectPort": "请选择港口",
+    "loading": "加载中...",
+    "uploading": "上传中...",
+    "cancel": "取消",
+    "submit": "上传",
+    "pdfOnly": "只支持PDF文件",
+    "fileTooLarge": "文件大小超过50MB",
+    "fillAllFields": "请填写所有字段",
+    "failed": "上传失败",
+    "loadCountriesFailed": "加载国家失败",
+    "loadPortsFailed": "加载港口失败",
     "status": {
-      "uploading": "上传中",
-      "geminiParsing": "AI解析中",
-      "geminiParsed": "解析完成",
-      "ocrValidating": "OCR验证中",
-      "ocrValidated": "OCR完成",
-      "validationComplete": "验证完成",
-      "reviewed": "已审核",
-      "geminiError": "Gemini错误",
-      "ocrError": "OCR错误",
-      "unknown": "未知状态"
+      "uploading": "正在上传文件...",
+      "ocr": "Document AI OCR 识别中...",
+      "structuring": "Gemini 结构化解析中...",
+      "complete": "处理完成！",
+      "error": "处理失败"
     },
-
-    "time": {
-      "seconds": "秒",
-      "minutes": "分"
+    "stage": {
+      "upload": "上传",
+      "ocr": "OCR识别",
+      "structuring": "解析",
+      "complete": "完成"
     },
-
-    "table": {
-      "orderNumber": "订单号",
-      "status": "状态",
-      "validation": "验证结果",
-      "timeline": "时间线",
-      "performance": "性能",
-      "actions": "操作",
-      "issues": "个问题",
-      "noIssues": "无问题",
-      "pending": "待验证",
-      "reviewed": "已审核",
-      "viewDetail": "查看详情",
-      "refresh": "刷新",
-      "delete": "删除"
-    },
-
-    "pagination": {
-      "showing": "显示",
-      "items": "条",
-      "prev": "上一页",
-      "next": "下一页"
-    },
-
-    "upload": {
-      "title": "上传订单",
-      "selectFile": "选择PDF文件",
-      "clickToSelect": "点击选择PDF文件",
-      "maxSize": "最大50MB",
-      "country": "国家",
-      "port": "港口",
-      "selectCountry": "请选择国家",
-      "selectPort": "请选择港口",
-      "loading": "加载中...",
-      "uploading": "上传中...",
-      "cancel": "取消",
-      "submit": "上传",
-      "pdfOnly": "只支持PDF文件",
-      "fileTooLarge": "文件大小超过50MB",
-      "fillAllFields": "请填写所有字段",
-      "failed": "上传失败",
-      "loadCountriesFailed": "加载国家失败",
-      "loadPortsFailed": "加载港口失败",
-      "status": {
-        "uploading": "正在上传文件...",
-        "parsing": "Gemini解析中...",
-        "validating": "OCR验证中（后台）...",
-        "complete": "完成！"
-      },
-      "info": {
-        "title": "处理流程说明",
-        "step1": "Gemini解析约需30秒，完成后可查看订单",
-        "step2": "PaddleOCR验证在后台运行，约需5分钟",
-        "step3": "验证完成后可查看对比结果并审核"
-      }
-    },
-
-    "detail": {
-      "backToList": "返回订单列表",
-      "createdAt": "创建时间",
-      "lastUpdated": "最后刷新",
-      "refresh": "刷新",
-      "startReview": "开始审核",
-      "editOrder": "编辑订单",
-      "loadFailed": "加载订单详情失败",
-      "reviewFailed": "审核失败",
-      "geminiTime": "Gemini处理时间",
-      "ocrTime": "OCR处理时间",
-      "confidence": "置信度",
-      "totalItems": "产品明细数",
-      "totalLines": "总行数",
-      "validationIssues": "验证问题",
-      "needReview": "需要审核",
-      "allGood": "全部一致",
-      "processingTime": "耗时",
-      "foundIssues": "发现",
-      "issues": "个问题",
-      "errorOccurred": "处理错误",
-      "fallbackUsed": "兜底行数",
-      "fallbackHint": "当OCR对齐不可靠时，会使用Gemini值兜底。请关注兜底行的准确性。",
-      "quickConfirmPrompt": "确认订单数据无误，完成人工核验？",
-      "quickConfirmFailed": "快速确认失败",
-      "quickConfirm": "快速确认",
-      "confirming": "确认中...",
-      "cancelVerificationPrompt": "确定要取消人工核验吗？订单将恢复为待核验状态。",
-      "cancelVerificationFailed": "取消核验失败",
-      "cancelVerification": "取消核验",
-      "cancelling": "取消中...",
-
-      "tabs": {
-        "overview": "概览",
-        "items": "产品明细",
-        "raw": "原始数据"
-      },
-
-      "timeline": {
-        "uploaded": "订单上传",
-        "geminiComplete": "Gemini解析完成",
-        "ocrComplete": "OCR验证完成",
-        "validationComplete": "交叉验证完成",
-        "reviewed": "审核完成",
-        "manuallyVerified": "人工核验完成"
-      },
-
-      "geminiRawResult": "Gemini原始结果",
-      "ocrRawResult": "OCR原始结果",
-      "validationSummary": "验证摘要"
-    },
-
-    "validation": {
-      "noItems": "暂无产品明细",
-      "totalItems": "总计",
-      "items": "项",
-      "showingIssues": "显示问题",
-      "showOnlyIssues": "只显示有问题的项",
-      "unnamed": "未命名产品",
-      "hasMismatch": "有差异",
-      "field": "字段",
-      "status": "状态",
-      "productCode": "产品代码",
-      "productName": "产品名称",
-      "quantity": "数量",
-      "unitPrice": "单价",
-      "confirmedValues": "已确认值",
-      "note": "备注",
-      "allMatched": "所有字段都匹配，无问题！"
-    },
-
-    "review": {
-      "title": "订单审核",
-      "subtitle": "请确认或修正有差异的字段",
-      "foundIssues": "发现",
-      "itemsWithIssues": "项有差异，需要确认",
-      "useGemini": "使用Gemini值",
-      "useOCR": "使用OCR值",
-      "productCode": "产品代码",
-      "productName": "产品名称",
-      "quantity": "数量",
-      "unitPrice": "单价",
-      "confirmed": "确认值",
-      "note": "备注",
-      "optional": "可选",
-      "notePlaceholder": "说明修正原因...",
-      "cancel": "取消",
-      "submit": "提交审核",
-      "submitting": "提交中...",
-      "items": "项"
-    },
-
-    "edit": {
-      "saveSuccess": "修改已保存",
-      "saveFailed": "保存失败"
-    },
-
-    "convert": {
-      "confirm": "确定要将此订单转入邮轮订单处理流程吗？",
-      "success": "订单已转换，正在跳转到订单处理页面...",
-      "failed": "转换失败，请重试",
-      "converting": "转换中...",
-      "processOrder": "处理订单"
-    },
-
-    "deadline": {
-      "overdue": "已过截止日期",
-      "overdueDetail": "装货日期 {date}，已超过 {days} 天",
-      "urgent": "即将到期",
-      "urgentDetail": "装货日期 {date}，还剩 {days} 天"
-    },
-
-    "orderInfo": {
-      "title": "订单信息",
-      "buyer": "采购方",
-      "poNumber": "PO号:",
-      "orderDate": "订单日期:",
-      "reference": "Reference:",
-      "account": "Account:",
-      "deliveryLocation": "交货地点:",
-      "deliveryDate": "交货日期:",
-      "expectedDelivery": "预计交货:",
-      "supplier": "供应商",
-      "name": "名称:",
-      "address": "地址:",
-      "phone": "电话:",
-      "fax": "传真:",
-      "currency": "货币:",
-      "shipAndDestination": "船舶 & 目的地",
-      "shipName": "船名:",
-      "destinationPort": "目的港:",
-      "portCode": "港口代码:",
-      "loadingDate": "装货日期:",
-      "comments": "备注"
-    },
-
-    "matching": {
-      "loading": "正在匹配产品...",
-      "title": "产品匹配结果",
-      "refresh": "刷新",
-      "matchedSuccess": "匹配成功",
-      "priceHigher": "价格偏高",
-      "priceLower": "价格偏低",
-      "priceEqual": "价格一致",
-      "row": "行",
-      "productCode": "产品代码",
-      "productName": "产品名称",
-      "matched": "匹配",
-      "orderPrice": "订单价格",
-      "dbPrice": "数据库价格",
-      "diff": "差异",
-      "loadFailed": "无法加载产品匹配结果",
-      "noCountry": "订单未关联国家，无法进行产品匹配"
+    "info": {
+      "title": "处理流程说明",
+      "step1": "Document AI OCR 高精度文字识别",
+      "step2": "Gemini AI 智能结构化解析",
+      "step3": "人工确认后完成入库"
     }
+  },
+
+  "detail": {
+    "backToList": "返回订单列表",
+    "createdAt": "创建于",
+    "lastUpdated": "最后刷新",
+    "refresh": "刷新",
+    "startReview": "开始审核",
+    "editOrder": "编辑",
+    "loadFailed": "加载订单详情失败",
+    "reviewFailed": "审核失败",
+    "geminiTime": "Gemini处理时间",
+    "ocrTime": "OCR处理时间",
+    "confidence": "置信度",
+    "totalItems": "产品数量",
+    "totalLines": "总行数",
+    "pendingConfirm": "待确认",
+    "orderDetails": "订单详情",
+    "productItems": "产品明细",
+    "validationIssues": "验证问题",
+    "needReview": "需要审核",
+    "allGood": "全部一致",
+    "processingTime": "耗时",
+    "foundIssues": "发现",
+    "issues": "个问题",
+    "errorOccurred": "处理错误",
+    "fallbackUsed": "兜底行数",
+    "fallbackHint": "当OCR对齐不可靠时，会使用Gemini值兜底。请关注兜底行的准确性。",
+    "quickConfirmPrompt": "确认订单数据无误，完成人工核验？",
+    "quickConfirmFailed": "快速确认失败",
+    "quickConfirm": "快速确认",
+    "confirming": "确认中...",
+    "cancelVerificationPrompt": "确定要取消人工核验吗？订单将恢复为待核验状态。",
+    "cancelVerificationFailed": "取消核验失败",
+    "cancelVerification": "取消核验",
+    "cancelling": "取消中...",
+
+    "tabs": {
+      "overview": "概览",
+      "items": "产品明细",
+      "raw": "原始数据"
+    },
+
+    "timeline": {
+      "uploaded": "订单上传",
+      "geminiComplete": "Gemini解析完成",
+      "ocrComplete": "OCR验证完成",
+      "validationComplete": "交叉验证完成",
+      "reviewed": "审核完成",
+      "manuallyVerified": "人工核验完成"
+    },
+
+    "geminiRawResult": "Gemini原始结果",
+    "ocrRawResult": "OCR原始结果",
+    "validationSummary": "验证摘要"
+  },
+
+  "validation": {
+    "noItems": "暂无产品明细",
+    "totalItems": "总计",
+    "items": "项",
+    "showingIssues": "显示问题",
+    "showOnlyIssues": "只显示有问题的项",
+    "unnamed": "未命名产品",
+    "hasMismatch": "有差异",
+    "field": "字段",
+    "status": "状态",
+    "productCode": "产品代码",
+    "productName": "产品名称",
+    "quantity": "数量",
+    "unitPrice": "单价",
+    "confirmedValues": "已确认值",
+    "note": "备注",
+    "allMatched": "所有字段都匹配，无问题！"
+  },
+
+  "review": {
+    "title": "订单审核",
+    "subtitle": "请确认或修正有差异的字段",
+    "foundIssues": "发现",
+    "itemsWithIssues": "项有差异，需要确认",
+    "useGemini": "使用Gemini值",
+    "useOCR": "使用OCR值",
+    "productCode": "产品代码",
+    "productName": "产品名称",
+    "quantity": "数量",
+    "unitPrice": "单价",
+    "confirmed": "确认值",
+    "note": "备注",
+    "optional": "可选",
+    "notePlaceholder": "说明修正原因...",
+    "cancel": "取消",
+    "submit": "提交审核",
+    "submitting": "提交中...",
+    "items": "项"
+  },
+
+  "edit": {
+    "saveSuccess": "修改已保存",
+    "saveFailed": "保存失败"
+  },
+
+  "convert": {
+    "confirm": "确定要将此订单转入邮轮订单处理流程吗？",
+    "success": "订单已转换，正在跳转到订单处理页面...",
+    "failed": "转换失败，请重试",
+    "converting": "转换中...",
+    "processOrder": "处理订单"
+  },
+
+  "deadline": {
+    "overdue": "已过截止日期",
+    "overdueDetail": "装货日期 {date}，已超过 {days} 天",
+    "urgent": "即将到期",
+    "urgentDetail": "装货日期 {date}，还剩 {days} 天"
+  },
+
+  "orderInfo": {
+    "title": "订单信息",
+    "buyer": "采购方",
+    "poNumber": "PO号:",
+    "orderDate": "订单日期:",
+    "reference": "Reference:",
+    "account": "Account:",
+    "deliveryLocation": "交货地点:",
+    "deliveryDate": "交货日期:",
+    "expectedDelivery": "预计交货:",
+    "supplier": "供应商",
+    "name": "名称:",
+    "address": "地址:",
+    "phone": "电话:",
+    "fax": "传真:",
+    "currency": "货币:",
+    "shipAndDestination": "船舶 & 目的地",
+    "shipName": "船名:",
+    "destinationPort": "目的港:",
+    "portCode": "港口代码:",
+    "loadingDate": "装货日期:",
+    "comments": "备注"
+  },
+
+  "productList": {
+    "total": "共",
+    "avgConfidence": "平均置信度",
+    "lowConfidenceItems": "项低置信度",
+    "high": "高",
+    "normal": "正常",
+    "belowAvg": "偏低",
+    "low": "低",
+    "noData": "无数据"
+  },
+
+  "matching": {
+    "loading": "正在匹配产品...",
+    "title": "产品匹配结果",
+    "refresh": "刷新",
+    "matchedSuccess": "匹配成功",
+    "priceHigher": "价格偏高",
+    "priceLower": "价格偏低",
+    "priceEqual": "价格一致",
+    "row": "行",
+    "productCode": "产品代码",
+    "productName": "产品名称",
+    "matched": "匹配",
+    "orderPrice": "订单价格",
+    "dbPrice": "数据库价格",
+    "diff": "差异",
+    "loadFailed": "无法加载产品匹配结果",
+    "noCountry": "订单未关联国家，无法进行产品匹配"
   }
 }

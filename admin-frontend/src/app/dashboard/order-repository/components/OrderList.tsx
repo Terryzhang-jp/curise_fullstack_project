@@ -5,7 +5,7 @@
 
 'use client';
 
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/lib/i18n/hooks';
 import { format } from 'date-fns';
 import { zhCN, ja } from 'date-fns/locale';
 import OrderStatusBadge from './OrderStatusBadge';
@@ -20,11 +20,11 @@ interface OrderListProps {
 }
 
 export default function OrderList({ orders, loading, onViewDetail, onRefresh, onDelete }: OrderListProps) {
-  const { t, i18n } = useTranslation();
+  const { t, locale } = useTranslation();
 
   const getDateLocale = () => {
-    if (i18n.language === 'zh') return zhCN;
-    if (i18n.language === 'ja') return ja;
+    if (locale === 'zh') return zhCN;
+    if (locale === 'ja') return ja;
     return undefined;
   };
 
@@ -66,8 +66,8 @@ export default function OrderList({ orders, loading, onViewDetail, onRefresh, on
   if (orders.length === 0) {
     return (
       <div className="text-center py-16 text-gray-500">
-        <p className="text-lg">{t('orderRepository.noOrders', '暂无订单')}</p>
-        <p className="text-sm mt-1">{t('orderRepository.uploadFirst', '点击上方按钮上传第一个订单')}</p>
+        <p className="text-lg">{t('order-repository.noOrders', '暂无订单')}</p>
+        <p className="text-sm mt-1">{t('order-repository.uploadFirst', '点击上方按钮上传第一个订单')}</p>
       </div>
     );
   }
@@ -116,9 +116,9 @@ export default function OrderList({ orders, loading, onViewDetail, onRefresh, on
             )}
             <div className="flex items-center justify-between">
               <span>
-                装货: {order.loading_date ? formatDate(order.loading_date, 'MM-dd') : '-'}
+                {t('order-repository.table.loadingDate', '装货')}: {order.loading_date ? formatDate(order.loading_date, 'MM-dd') : '-'}
               </span>
-              <span>{order.total_items || 0} 件</span>
+              <span>{order.total_items || 0} {t('order-repository.table.items', '件')}</span>
             </div>
           </div>
 
@@ -127,10 +127,10 @@ export default function OrderList({ orders, loading, onViewDetail, onRefresh, on
             <div>
               {order.has_validation_issues ? (
                 <span className="text-amber-600">
-                  {order.validation_issues_count} 个问题
+                  {order.validation_issues_count} {t('order-repository.table.issues', '个问题')}
                 </span>
               ) : order.processing_status === 'manually_verified' ? (
-                <span className="text-green-600">已核验</span>
+                <span className="text-green-600">{t('order-repository.status.manuallyVerified', '已核验')}</span>
               ) : (
                 <span className="text-gray-400">{formatDate(order.created_at)}</span>
               )}

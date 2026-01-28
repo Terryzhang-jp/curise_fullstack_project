@@ -3,14 +3,13 @@ OrderRepositoryService - 订单仓库服务层
 
 功能：
 - 创建订单记录
-- Gemini PDF解析
-- Google Document AI OCR验证（异步）
-- Gemini智能交叉验证
+- Document AI OCR + Gemini 结构化解析 (新流程)
 - 用户审核处理
+- 产品匹配
 
 作者: Claude Code AI Assistant
 日期: 2025-11-05
-更新: 2025-11-21 - 将PaddleOCR替换为Google Document AI
+更新: 2025-01-28 - 重构为 Document AI OCR + Gemini 结构化流程
 """
 
 from typing import Dict, Any, List, Optional
@@ -19,27 +18,27 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import time
 import json
-import threading
+import logging
 import re
 
 from app.models.models import CruiseOrder, CruiseOrderItem, FileUpload
 from app.services.gemini_pdf_parser import GeminiPDFParser
-from app.services.validation_engine import ValidationEngine
-from app.services.ocr_matcher import OcrMatcher
+from app.services.document_ai_parser import DocumentAIParser, OCRResult, DocumentAIParserError
+from app.services.ocr_text_parser import OCRTextParser, ParsedOrder, OCRTextParserError
 from app.core.config import settings
-import os
 
-# Google Document AI
-from google.cloud import documentai
-from google.api_core.client_options import ClientOptions
-
-# Gemini Safety Settings
-from google.generativeai.types import HarmCategory, HarmBlockThreshold
+logger = logging.getLogger(__name__)
 
 
 class OrderRepositoryService:
     """
-    订单仓库服务 - 管理双重解析验证流程
+    订单仓库服务 - Document AI OCR + Gemini 结构化解析流程
+
+    新流程:
+    1. 上传 PDF 文件
+    2. Document AI OCR 提取文本 (98%+ 准确度)
+    3. Gemini 将 OCR 文本结构化为订单数据
+    4. 人工确认
     """
 
     def __init__(self, db: Session):
@@ -51,14 +50,30 @@ class OrderRepositoryService:
         """
         self.db = db
 
-        # 初始化Gemini解析器（需要API密钥）
+        # 初始化解析器
         if not settings.GOOGLE_API_KEY:
-            raise ValueError("GOOGLE_API_KEY未配置，无法使用订单仓库功能")
+            raise ValueError("GOOGLE_API_KEY 未配置，无法使用订单仓库功能")
+
+        # 新流程解析器
+        self._document_ai_parser: Optional[DocumentAIParser] = None
+        self._ocr_text_parser: Optional[OCRTextParser] = None
+
+        # 旧流程解析器 (保留兼容性)
         self.gemini_parser = GeminiPDFParser(api_key=settings.GOOGLE_API_KEY)
 
-        self.validation_engine = ValidationEngine()
-        # OCR使用全局单例，不再需要实例变量
-        self.ocr_matcher = OcrMatcher()
+    @property
+    def document_ai_parser(self) -> DocumentAIParser:
+        """懒加载 Document AI 解析器"""
+        if self._document_ai_parser is None:
+            self._document_ai_parser = DocumentAIParser()
+        return self._document_ai_parser
+
+    @property
+    def ocr_text_parser(self) -> OCRTextParser:
+        """懒加载 OCR 文本解析器"""
+        if self._ocr_text_parser is None:
+            self._ocr_text_parser = OCRTextParser()
+        return self._ocr_text_parser
 
     def create_order_from_upload(
         self,
@@ -94,6 +109,222 @@ class OrderRepositoryService:
         self.db.refresh(cruise_order)
 
         return cruise_order
+
+    def process_order(
+        self,
+        order_id: int,
+        pdf_path: str
+    ) -> Dict[str, Any]:
+        """
+        处理订单 - 新流程 (Document AI OCR + Gemini 结构化)
+
+        流程:
+        1. Document AI OCR 提取文本
+        2. Gemini 将文本结构化为订单数据
+        3. 保存到数据库
+
+        Args:
+            order_id: 订单ID
+            pdf_path: PDF文件路径
+
+        Returns:
+            处理结果，包含订单头部和产品明细
+
+        Raises:
+            ValueError: 订单不存在
+            DocumentAIParserError: OCR 处理失败
+            OCRTextParserError: 结构化解析失败
+        """
+        # 获取订单
+        order = self.db.query(CruiseOrder).filter(CruiseOrder.id == order_id).first()
+        if not order:
+            raise ValueError(f"Order {order_id} not found")
+
+        total_start_time = time.time()
+        logger.info(f"Starting order processing for order_id={order_id}")
+
+        try:
+            # === 阶段1: Document AI OCR ===
+            order.processing_status = 'ocr_processing'
+            order.ocr_started_at = datetime.now(timezone.utc)
+            self.db.commit()
+
+            logger.info(f"[1/2] Document AI OCR processing...")
+            ocr_result: OCRResult = self.document_ai_parser.parse_pdf(pdf_path)
+
+            # 保存 OCR 原始结果
+            order.ocr_raw_result = {
+                'pages': ocr_result.pages,
+                'total_texts': len(ocr_result.texts),
+                'processing_time': ocr_result.processing_time,
+                'full_text_length': len(ocr_result.full_text)
+            }
+            order.ocr_processing_time = Decimal(str(round(ocr_result.processing_time, 2)))
+            order.ocr_avg_confidence = Decimal(str(round(ocr_result.avg_confidence, 2)))
+            order.ocr_completed_at = datetime.now(timezone.utc)
+            self.db.commit()
+
+            logger.info(
+                f"OCR completed: {len(ocr_result.texts)} texts, "
+                f"{ocr_result.processing_time:.2f}s, {ocr_result.avg_confidence:.1f}% confidence"
+            )
+
+            # === 阶段2: Gemini 结构化 ===
+            order.processing_status = 'gemini_parsing'
+            order.gemini_started_at = datetime.now(timezone.utc)
+            self.db.commit()
+
+            logger.info(f"[2/2] Gemini structuring...")
+            parsed_order: ParsedOrder = self.ocr_text_parser.parse_to_order(
+                ocr_result.texts,
+                ocr_result.confidences
+            )
+
+            # 保存 Gemini 原始结果
+            order.gemini_raw_result = {
+                'raw_gemini_data': parsed_order.raw_response,
+                'gemini_insights': parsed_order.gemini_extra_insights,
+                'processing_time': parsed_order.processing_time
+            }
+            order.gemini_processing_time = Decimal(str(round(parsed_order.processing_time, 2)))
+            order.gemini_completed_at = datetime.now(timezone.utc)
+
+            # 计算平均置信度
+            if parsed_order.products:
+                avg_conf = sum(p.confidence for p in parsed_order.products) / len(parsed_order.products)
+                order.gemini_avg_confidence = Decimal(str(round(avg_conf, 2)))
+
+            logger.info(
+                f"Gemini completed: {len(parsed_order.products)} products, "
+                f"{parsed_order.processing_time:.2f}s"
+            )
+
+            # === 阶段3: 更新订单头部 ===
+            header = parsed_order.header
+            order.order_number = header.po_number or order.order_number
+            order.order_date = self._parse_date(header.order_date)
+            order.ship_name = header.ship_name
+            order.loading_date = self._parse_date(header.loading_date)
+            order.destination = header.destination_port
+            order.port_code = header.port_code
+            order.supplier_name = header.vendor_name
+            order.currency = header.vendor_currency
+            order.raw_header_data = {
+                'delivery_date': header.delivery_date,
+                'delivery_location': header.delivery_location,
+                'vendor_address': header.vendor_address,
+                'phone': header.phone,
+                'fax': header.fax,
+                'reference_number': header.reference_number,
+                'comments': header.comments,
+                'extra_fields': header.extra_fields
+            }
+
+            # === 阶段4: 创建产品明细 ===
+            # 先删除旧的明细
+            self.db.query(CruiseOrderItem).filter(
+                CruiseOrderItem.cruise_order_id == order_id
+            ).delete()
+
+            for product in parsed_order.products:
+                item = CruiseOrderItem(
+                    cruise_order_id=order_id,
+                    line_number=product.line_number,
+                    product_code=product.product_code,
+                    product_name=product.product_name,
+                    quantity=product.quantity,
+                    unit=product.unit,
+                    unit_price=product.unit_price,
+                    total_price=product.quantity * product.unit_price if product.unit_price else None,
+                    # Gemini 解析结果 (用于显示)
+                    gemini_product_code=product.product_code,
+                    gemini_product_name=product.product_name,
+                    gemini_quantity=product.quantity,
+                    gemini_unit=product.unit,
+                    gemini_unit_price=product.unit_price,
+                    gemini_confidence=Decimal(str(round(product.confidence, 2)))
+                )
+                self.db.add(item)
+
+            # === 完成 ===
+            order.processing_status = 'parsed'
+            order.validation_completed_at = datetime.now(timezone.utc)
+            self.db.commit()
+
+            total_time = time.time() - total_start_time
+            logger.info(
+                f"Order {order_id} processing completed in {total_time:.2f}s: "
+                f"PO={header.po_number}, {len(parsed_order.products)} products"
+            )
+
+            return {
+                'order_id': order.id,
+                'status': 'parsed',
+                'po_number': header.po_number,
+                'ship_name': header.ship_name,
+                'total_products': len(parsed_order.products),
+                'ocr_time': float(order.ocr_processing_time),
+                'gemini_time': float(order.gemini_processing_time),
+                'total_time': total_time,
+                'ocr_confidence': float(order.ocr_avg_confidence) if order.ocr_avg_confidence else None,
+                'gemini_insights': parsed_order.gemini_extra_insights
+            }
+
+        except DocumentAIParserError as e:
+            logger.error(f"Document AI OCR failed for order {order_id}: {e}")
+            order.processing_status = 'ocr_error'
+            order.ocr_error_message = str(e)
+            order.ocr_completed_at = datetime.now(timezone.utc)
+            self.db.commit()
+            raise
+
+        except OCRTextParserError as e:
+            logger.error(f"Gemini parsing failed for order {order_id}: {e}")
+            order.processing_status = 'gemini_error'
+            order.gemini_error_message = str(e)
+            order.gemini_completed_at = datetime.now(timezone.utc)
+            self.db.commit()
+            raise
+
+        except Exception as e:
+            logger.error(f"Unexpected error processing order {order_id}: {e}", exc_info=True)
+            order.processing_status = 'error'
+            order.gemini_error_message = f"Unexpected error: {str(e)}"
+            self.db.commit()
+            raise
+
+    def _parse_date(self, date_str: Optional[str]) -> Optional[datetime]:
+        """
+        解析日期字符串
+
+        支持多种日期格式
+
+        Args:
+            date_str: 日期字符串
+
+        Returns:
+            datetime 对象或 None
+        """
+        if not date_str:
+            return None
+
+        formats = [
+            '%Y-%m-%d',
+            '%Y/%m/%d',
+            '%m/%d/%Y',
+            '%d/%m/%Y',
+            '%Y-%m-%dT%H:%M:%S',
+            '%Y-%m-%d %H:%M:%S',
+        ]
+
+        for fmt in formats:
+            try:
+                return datetime.strptime(date_str.split('T')[0] if 'T' in date_str else date_str, fmt.split('T')[0])
+            except ValueError:
+                continue
+
+        logger.warning(f"Failed to parse date: {date_str}")
+        return None
 
     def parse_with_gemini(
         self,

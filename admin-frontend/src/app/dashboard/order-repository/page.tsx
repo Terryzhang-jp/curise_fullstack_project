@@ -92,7 +92,7 @@ export default function OrderRepositoryPage() {
   // 处理上传完成
   const handleUploadComplete = (orderId: number) => {
     setShowUploadDialog(false);
-    toast.success(t('orderRepository.uploadSuccess', 'Order uploaded successfully'));
+    toast.success(t('order-repository.uploadSuccess', 'Order uploaded successfully'));
     loadOrders();
     loadStats();
     // 跳转到订单详情页
@@ -130,7 +130,7 @@ export default function OrderRepositoryPage() {
     active: boolean;
   }> = [
     {
-      label: t('orderRepository.stats.total', '总订单数'),
+      label: t('order-repository.stats.total', '总订单数'),
       value: stats?.total_orders,
       onClick: () => {
         setStatusFilter('');
@@ -139,13 +139,13 @@ export default function OrderRepositoryPage() {
       active: statusFilter === '' && hasIssuesFilter === undefined,
     },
     {
-      label: t('orderRepository.stats.completed', '已完成'),
+      label: t('order-repository.stats.completed', '已完成'),
       value: stats?.completed_orders,
       onClick: () => handleStatusFilter('validation_complete'),
       active: statusFilter === 'validation_complete',
     },
     {
-      label: t('orderRepository.stats.pending', '待处理'),
+      label: t('order-repository.stats.pending', '待处理'),
       value: stats?.pending_orders,
       onClick: () => {
         // 待处理定义为非验证完成/审核，重置为“全部”再用hasIssues筛选为空
@@ -155,7 +155,7 @@ export default function OrderRepositoryPage() {
       active: statusFilter === 'ocr_validating',
     },
     {
-      label: t('orderRepository.stats.withIssues', '有问题'),
+      label: t('order-repository.stats.withIssues', '有问题'),
       value: stats?.orders_with_issues,
       onClick: () => {
         setHasIssuesFilter(true);
@@ -178,14 +178,14 @@ export default function OrderRepositoryPage() {
 
     // 显示确认对话框
     if (!window.confirm(
-      t('orderRepository.deleteConfirm', `确定要删除订单 ${orderNumber} 吗？此操作不可撤销，将删除所有相关数据和上传的文件。`, { orderNumber })
+      t('order-repository.deleteConfirm', `确定要删除订单 ${orderNumber} 吗？此操作不可撤销，将删除所有相关数据和上传的文件。`, { orderNumber })
     )) {
       return;
     }
 
     try {
       await orderRepositoryApi.deleteOrder(orderId);
-      toast.success(t('orderRepository.deleteSuccess', '订单删除成功'));
+      toast.success(t('order-repository.deleteSuccess', '订单删除成功'));
 
       // 重新加载订单列表和统计信息
       loadOrders();
@@ -193,7 +193,7 @@ export default function OrderRepositoryPage() {
     } catch (error: any) {
       console.error('Failed to delete order:', error);
       toast.error(
-        t('orderRepository.deleteFailed', '删除订单失败: ') +
+        t('order-repository.deleteFailed', '删除订单失败: ') +
         (error.response?.data?.detail || error.message || 'Unknown error')
       );
     }
@@ -204,11 +204,11 @@ export default function OrderRepositoryPage() {
       {/* 页面标题 */}
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900">
-          {t('orderRepository.title', '订单仓库')}
+          {t('order-repository.title', '订单仓库')}
         </h1>
         <p className="mt-2 text-sm text-gray-600">
           {t(
-            'orderRepository.subtitle',
+            'order-repository.subtitle',
             '双重解析验证系统 - Gemini + PaddleOCR'
           )}
         </p>
@@ -230,7 +230,7 @@ export default function OrderRepositoryPage() {
                 {card.value !== undefined ? card.value : '-'}
               </div>
               <div className="mt-2 text-xs text-gray-500">
-                {t('orderRepository.actions.filterByStatus', '点击筛选此状态')}
+                {t('order-repository.actions.filterByStatus', '点击筛选此状态')}
               </div>
             </button>
           ))}
@@ -258,7 +258,7 @@ export default function OrderRepositoryPage() {
                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
               />
             </svg>
-            {t('orderRepository.uploadNew', '上传新订单')}
+            {t('order-repository.uploadNew', '上传新订单')}
           </button>
 
           {/* 右侧：搜索和筛选 */}
@@ -267,7 +267,7 @@ export default function OrderRepositoryPage() {
             <div className="relative w-full sm:w-64">
               <input
                 type="text"
-                placeholder={t('orderRepository.searchPlaceholder', '搜索订单号...')}
+                placeholder={t('order-repository.searchPlaceholder', '搜索订单号...')}
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-800 focus:border-transparent pr-8"
@@ -290,15 +290,15 @@ export default function OrderRepositoryPage() {
               className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-800 focus:border-transparent bg-white"
             >
               <option value="">
-                {t('orderRepository.allStatuses', '所有状态')}
+                {t('order-repository.allStatuses', '所有状态')}
               </option>
-              <option value="uploading">{t('orderRepository.status.uploading', '上传中')}</option>
-              <option value="gemini_parsing">{t('orderRepository.status.geminiParsing', 'AI解析中')}</option>
-              <option value="gemini_parsed">{t('orderRepository.status.geminiParsed', '解析完成')}</option>
-              <option value="ocr_validating">{t('orderRepository.status.ocrValidating', 'OCR验证中')}</option>
-              <option value="ocr_validated">{t('orderRepository.status.ocrValidated', 'OCR完成')}</option>
-              <option value="validation_complete">{t('orderRepository.status.validationComplete', '验证完成')}</option>
-              <option value="manually_verified">{t('orderRepository.status.manuallyVerified', '人工核验完成')}</option>
+              <option value="uploading">{t('order-repository.status.uploading', '上传中')}</option>
+              <option value="gemini_parsing">{t('order-repository.status.geminiParsing', 'AI解析中')}</option>
+              <option value="gemini_parsed">{t('order-repository.status.geminiParsed', '解析完成')}</option>
+              <option value="ocr_validating">{t('order-repository.status.ocrValidating', 'OCR验证中')}</option>
+              <option value="ocr_validated">{t('order-repository.status.ocrValidated', 'OCR完成')}</option>
+              <option value="validation_complete">{t('order-repository.status.validationComplete', '验证完成')}</option>
+              <option value="manually_verified">{t('order-repository.status.manuallyVerified', '人工核验完成')}</option>
             </select>
 
             {/* 问题筛选 */}
@@ -312,13 +312,13 @@ export default function OrderRepositoryPage() {
               className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-800 focus:border-transparent bg-white"
             >
               <option value="">
-                {t('orderRepository.allOrders', '所有订单')}
+                {t('order-repository.allOrders', '所有订单')}
               </option>
               <option value="true">
-                {t('orderRepository.withIssues', '有验证问题')}
+                {t('order-repository.withIssues', '有验证问题')}
               </option>
               <option value="false">
-                {t('orderRepository.noIssues', '无问题')}
+                {t('order-repository.noIssues', '无问题')}
               </option>
             </select>
           </div>
@@ -338,9 +338,9 @@ export default function OrderRepositoryPage() {
       {total > pageSize && (
         <div className="mt-6 flex items-center justify-between bg-white rounded-lg shadow px-4 py-3">
           <div className="text-sm text-gray-600">
-            {t('orderRepository.pagination.showing', '显示')} {(page - 1) * pageSize + 1} -{' '}
+            {t('order-repository.pagination.showing', '显示')} {(page - 1) * pageSize + 1} -{' '}
             {Math.min(page * pageSize, total)} / {total}{' '}
-            {t('orderRepository.pagination.items', '条')}
+            {t('order-repository.pagination.items', '条')}
           </div>
           <div className="flex gap-2">
             <button
@@ -348,14 +348,14 @@ export default function OrderRepositoryPage() {
               disabled={page === 1}
               className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {t('orderRepository.pagination.prev', '上一页')}
+              {t('order-repository.pagination.prev', '上一页')}
             </button>
             <button
               onClick={() => setPage(page + 1)}
               disabled={page * pageSize >= total}
               className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {t('orderRepository.pagination.next', '下一页')}
+              {t('order-repository.pagination.next', '下一页')}
             </button>
           </div>
         </div>
