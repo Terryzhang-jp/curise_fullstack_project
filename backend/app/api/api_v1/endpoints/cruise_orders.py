@@ -174,7 +174,9 @@ async def upload_cruise_order_file(
                 total_orders=len(orders),
                 total_products=sum(len(order.products) for order in orders),
                 orders=orders,
-                created_at=datetime.now()
+                created_at=datetime.now(),
+                country_id=country_id,  # 返回上传时选择的国家ID
+                port_id=port_id         # 返回上传时选择的港口ID
             )
 
             logger.info(f"文件解析完成: {len(orders)} 个有效订单, {len(errors)} 个错误")

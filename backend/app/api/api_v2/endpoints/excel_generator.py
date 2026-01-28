@@ -3,7 +3,7 @@ Excel生成API v2 - 邮轮订单询价单生成
 严格按照PURCHASE ORDER格式生成Excel文件
 """
 
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
@@ -86,6 +86,9 @@ class PurchaseOrderRequest(BaseModel):
     currency: str = "JPY"
     invoice_number: str = ""
     voyage_number: str = ""
+    # 新增字段：用于地区判断和表头显示
+    country_id: Optional[int] = None  # 国家ID，用于判断是否为日本订单(id=2)
+    ship_name: Optional[str] = None   # 船名，用于表头显示
 
 class ExcelPreviewData(BaseModel):
     """Excel预览数据"""
@@ -207,6 +210,12 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
         safe_write_cell(worksheet, 'J7', 'Delivered Date：')  # 添加标签
         # K7: Delivered Date = 今天的日期（当前系统日期）
         safe_write_cell(worksheet, 'K7', current_date.strftime('%Y-%m-%d'))  # 填充今天的日期
+
+        # 🆕 添加船名字段（Ship Name）到表头区域
+        if request.ship_name:
+            safe_write_cell(worksheet, 'A12', 'Ship Name:')  # 船名标签
+            safe_write_cell(worksheet, 'B12', request.ship_name)  # 船名值
+            logger.info(f"🚢 填充船名: {request.ship_name}")
 
         # 2. 填充交货信息
         # 🔧 处理日期格式：统一转换为YYYY-MM-DD格式
@@ -352,6 +361,10 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
                 safe_write_cell(worksheet, f'{col}{row}', None)
 
         # 4. 填充产品数据
+        # 🆕 根据country_id判断是否为日本订单（日本country_id=2）
+        is_japan_order = request.country_id == 2
+        logger.info(f"🌍 订单地区判断: country_id={request.country_id}, 是否日本订单={is_japan_order}")
+
         logger.info(f"🔧 开始填充 {product_count} 个产品，从第{first_product_row}行开始")
         for i, product in enumerate(request.products):
             row = first_product_row + i  # 从第22行开始
@@ -362,7 +375,11 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
             safe_write_cell(worksheet, f'B{row}', product.po_number)  # PO No.
             safe_write_cell(worksheet, f'C{row}', product.product_code)  # 商品コード
             safe_write_cell(worksheet, f'D{row}', product.product_name_en)  # 英語表記
-            safe_write_cell(worksheet, f'E{row}', product.product_name_jp)  # 日本語表記
+            # 🆕 E列：日本订单显示日文名，非日本订单显示英文名
+            if is_japan_order:
+                safe_write_cell(worksheet, f'E{row}', product.product_name_jp)  # 日本語表記
+            else:
+                safe_write_cell(worksheet, f'E{row}', product.product_name_en)  # 非日本订单显示英文名
             safe_write_cell(worksheet, f'F{row}', product.pack_size)  # 包装规格（F列与G列合并）
             safe_write_cell(worksheet, f'H{row}', product.quantity)  # Quantity
             safe_write_cell(worksheet, f'I{row}', product.unit)  # Unit
@@ -524,10 +541,17 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
         safe_write_cell(worksheet, f'L{subtotal_row}', subtotal_formula)
         worksheet[f'L{subtotal_row}'].number_format = '#,##0.00'  # 2位小数格式
 
-        # Tax计算（使用request中的税率，默认8%）
-        tax_rate = getattr(request, 'tax_rate', 0.08) or 0.08
-        tax_formula = f"=L{subtotal_row}*{tax_rate}"
-        safe_write_cell(worksheet, f'L{tax_row}', tax_formula)
+        # 🆕 Tax计算：日本订单(country_id=2)计算8%税率，非日本订单不计算税率
+        if is_japan_order:
+            tax_rate = 0.08  # 日本消费税8%
+            tax_formula = f"=L{subtotal_row}*{tax_rate}"
+            safe_write_cell(worksheet, f'L{tax_row}', tax_formula)
+            logger.info(f"💴 日本订单: 计算8%消费税")
+        else:
+            # 非日本订单：税率为0，Total = Subtotal
+            tax_rate = 0
+            safe_write_cell(worksheet, f'L{tax_row}', 0)  # Tax = 0
+            logger.info(f"🌍 非日本订单: 不计算税率，Tax = 0")
         worksheet[f'L{tax_row}'].number_format = '#,##0.00'  # 2位小数格式
 
         # Grand Total公式
@@ -537,12 +561,14 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
 
         logger.info(f"📊 更新总计公式范围: L{first_product_row}:L{last_product_row}")
         logger.info(f"🎯 总计区域位置: Sub Total={subtotal_row}, Tax={tax_row}, Grand Total={grand_total_row}")
+        logger.info(f"💰 税率设置: {tax_rate*100}% (is_japan_order={is_japan_order})")
 
         # 🔧 更新H16单元格引用（TOTAL金额显示位置）
         # H16用于在Excel顶部显示最终总金额，需要动态引用Grand Total位置
         h16_formula = f"=L{grand_total_row}"
         safe_write_cell(worksheet, 'H16', h16_formula)
-        logger.info(f"💰 更新H16引用: {h16_formula} (TOTAL金额显示)")
+        worksheet['H16'].number_format = '#,##0.00'  # 🆕 T6: 添加2位小数格式
+        logger.info(f"💰 更新H16引用: {h16_formula} (TOTAL金额显示，格式化为2位小数)")
 
         # 🎯 确保"THANK YOU FOR YOUR BUSINESS!"文本居中显示
         # 原始模板中THANK YOU在第37行，距离Sub Total 4行

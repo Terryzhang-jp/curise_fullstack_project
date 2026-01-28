@@ -1077,7 +1077,9 @@ async def convert_to_cruise_order(
             total_products=len(products),
             orders=[cruise_order_header],
             status="converted",
-            created_at=datetime.now(timezone.utc)
+            created_at=datetime.now(timezone.utc),
+            country_id=order.country_id,  # 返回订单的国家ID
+            port_id=order.port_id         # 返回订单的港口ID
         )
 
     except HTTPException:
