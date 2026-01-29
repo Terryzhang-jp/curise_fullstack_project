@@ -37,7 +37,7 @@
     "i18next": "^23.16.8",
     "lucia": "^3.2.2",
     "lucide-react": "^0.511.0",
-    "next": "15.2.4",
+    "next": "^16.1.6",
     "postcss": "^8.5.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -60,7 +60,7 @@
     "@types/react": "^19.0.12",
     "@types/react-dom": "^19.0.4",
     "eslint": "^9",
-    "eslint-config-next": "15.2.4",
+    "eslint-config-next": "^16.1.6",
     "tailwindcss": "^4.0.17",
     "typescript": "^5.8.2"
   }
