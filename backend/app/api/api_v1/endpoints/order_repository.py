@@ -686,18 +686,49 @@ async def update_order_header(
     current_raw = order.gemini_raw_result or {}
     raw_gemini_data = current_raw.get('raw_gemini_data', {})
 
-    # 更新字段
+    # 确保 header 对象存在（前端从 raw_gemini_data.header 读取数据）
+    if 'header' not in raw_gemini_data:
+        raw_gemini_data['header'] = {}
+    header_data = raw_gemini_data['header']
+
+    # 更新字段（写入到 header 子对象）
     updated_fields = []
     update_data = request.model_dump(exclude_unset=True)
 
     for field, value in update_data.items():
         if value is not None:
-            raw_gemini_data[field] = value
+            header_data[field] = value
             updated_fields.append(field)
 
-    # 同时更新 order_number 如果 po_number 被更新
+    # 同步更新数据库字段（gemini_raw_result 和 order 表字段保持一致）
     if 'po_number' in updated_fields and request.po_number:
         order.order_number = request.po_number
+    if 'ship_name' in updated_fields:
+        order.ship_name = request.ship_name
+    if 'destination_port' in updated_fields:
+        order.destination = request.destination_port
+    if 'loading_date' in updated_fields:
+        # 解析日期字符串
+        if request.loading_date:
+            try:
+                from datetime import datetime
+                # 尝试多种日期格式
+                for fmt in ['%Y-%m-%d', '%Y/%m/%d', '%d/%m/%Y', '%m/%d/%Y']:
+                    try:
+                        order.loading_date = datetime.strptime(request.loading_date, fmt).date()
+                        break
+                    except ValueError:
+                        continue
+            except Exception as e:
+                logger.warning(f"解析 loading_date 失败: {request.loading_date}, 错误: {e}")
+        else:
+            order.loading_date = None
+    if 'vendor_name' in updated_fields:
+        order.supplier_name = request.vendor_name
+    if 'vendor_currency' in updated_fields:
+        order.currency = request.vendor_currency
+    if 'port_code' in updated_fields:
+        order.port_code = request.port_code
 
     # 保存更新后的数据
     current_raw['raw_gemini_data'] = raw_gemini_data

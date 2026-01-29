@@ -17,6 +17,7 @@ export const API_ENDPOINTS = {
   SYSTEM: "/system",
   ORDER_UTILS: "/order-utils",
   HEALTH: "/health",
+  INQUIRY_SETTINGS: "/inquiry-settings",  // 新增：询价单设置
   // API v2 endpoints
   EXCEL_V2: "/api/v2/excel",
 };

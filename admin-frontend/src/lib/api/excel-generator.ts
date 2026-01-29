@@ -36,6 +36,7 @@ export interface PurchaseOrderRequest {
   // 新增字段：用于地区判断和表头显示
   country_id?: number;  // 国家ID，用于判断是否为日本订单(id=2)
   ship_name?: string;   // 船名，用于表头显示
+  destination?: string; // 目的地/港口名（如SYDNEY），用于A2表头显示
 }
 
 // Excel生成API
@@ -201,9 +202,14 @@ export const excelGeneratorApi = {
       // 生成Excel文件
       const blob = await excelGeneratorApi.generatePurchaseOrder(request);
 
-      // 生成文件名
+      // 🔧 生成文件名：根据country_id判断语言
+      // 日本订单(country_id=2)使用日语，其他使用英语
       const currentDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const filename = customFilename || `询价单_${request.supplier_name}_${currentDate}.xlsx`;
+      const isJapanOrder = request.country_id === 9;  // Japan country_id = 9
+      const defaultFilename = isJapanOrder
+        ? `発注書_${request.supplier_name}_${currentDate}.xlsx`
+        : `PurchaseOrder_${request.supplier_name}_${currentDate}.xlsx`;
+      const filename = customFilename || defaultFilename;
 
       // 下载文件
       excelGeneratorApi.downloadExcelFile(blob, filename);
@@ -220,11 +226,13 @@ export const excelGeneratorApi = {
  * 将ProductSupplierAssignment转换为ProductItem
  * @param assignment 产品供应商分配数据
  * @param poNumber PO编号
+ * @param defaultCurrency 默认货币（不再硬编码JPY，由调用方传递）
  * @returns ProductItem
  */
 export const convertToProductItem = (
-  assignment: any, 
-  poNumber: string = ''
+  assignment: any,
+  poNumber: string = '',
+  defaultCurrency: string = 'USD'  // 🔧 修复：默认改为USD，实际值由调用方根据国家传递
 ): ProductItem => {
   return {
     po_number: poNumber,
@@ -239,7 +247,7 @@ export const convertToProductItem = (
     unit: assignment.unit || assignment.matchResult?.matched_product?.unit || 'CT', // 🔧 优先使用数据库单位
     unit_price: assignment.unitPrice || 0,
     amount: assignment.totalPrice || 0,
-    currency: assignment.currency || 'JPY'
+    currency: assignment.currency || defaultCurrency  // 🔧 修复：使用传入的默认货币
   };
 };
 
@@ -254,6 +262,8 @@ export const convertToProductItem = (
  * @param poNumber PO编号
  * @param countryId 国家ID（用于判断是否为日本订单）
  * @param shipName 船名（用于表头显示）
+ * @param currency 货币代码（根据国家设置，日本=JPY，其他根据设置）
+ * @param destination 目的地/港口名（如SYDNEY），用于A2表头显示
  * @returns PurchaseOrderRequest
  */
 export const convertToPurchaseOrderRequest = (
@@ -265,7 +275,9 @@ export const convertToPurchaseOrderRequest = (
   voyageNumber: string = '',
   poNumber: string = '',
   countryId?: number,
-  shipName?: string
+  shipName?: string,
+  currency?: string,
+  destination?: string  // 🆕 新增目的地参数
 ): PurchaseOrderRequest => {
   // 🔧 修改：使用原始PO编号，如果没有提供则生成一个
   const finalPoNumber = poNumber || `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}ML`;
@@ -286,6 +298,9 @@ export const convertToPurchaseOrderRequest = (
   // 担当者：不再使用硬编码默认值
   const finalContactPerson = contactPerson || '';
 
+  // 🆕 货币：根据国家设置，日本(id=9)=JPY，其他默认USD
+  const finalCurrency = currency || (countryId === 9 ? 'JPY' : 'USD');
+
   return {
     supplier_id: emailInfo.supplierId,
     supplier_name: emailInfo.supplierName,
@@ -294,18 +309,19 @@ export const convertToPurchaseOrderRequest = (
       const productPoNumber = product.originalPoNumber
         ? product.originalPoNumber.replace(/^PO/, '')
         : finalPoNumber;
-      return convertToProductItem(product, productPoNumber);
+      return convertToProductItem(product, productPoNumber, finalCurrency);  // 🆕 传递货币
     }),
     delivery_date: deliveryDate || new Date().toISOString().slice(0, 10).replace(/-/g, '/'),
     delivery_address: finalDeliveryAddress,
     delivery_recipient: finalDeliveryRecipient,
     contact_person: finalContactPerson,
     total_amount: emailInfo.totalValue,
-    currency: 'JPY',
+    currency: finalCurrency,  // 🆕 使用动态货币
     invoice_number: invoiceNumber,
     voyage_number: finalVoyageNumber,
     // 🆕 新增：用于地区判断和表头显示
     country_id: countryId,
-    ship_name: shipName
+    ship_name: shipName,
+    destination: destination  // 🆕 目的地（用于A2表头显示）
   };
 };

@@ -71,7 +71,7 @@ class ProductItem(BaseModel):
     unit: str
     unit_price: float
     amount: float
-    currency: str = "JPY"
+    currency: str  # 货币，由前端传递，不再硬编码默认值
 
 class PurchaseOrderRequest(BaseModel):
     """采购订单请求"""
@@ -83,12 +83,13 @@ class PurchaseOrderRequest(BaseModel):
     delivery_recipient: str = ""  # H10单元格：港口名称或接收方名称（向后兼容，可为空）
     contact_person: str = ""  # H11单元格：担当者信息（向后兼容，可为空）
     total_amount: float
-    currency: str = "JPY"
+    currency: str  # 货币，由前端传递，不再硬编码默认值
     invoice_number: str = ""
     voyage_number: str = ""
     # 新增字段：用于地区判断和表头显示
     country_id: Optional[int] = None  # 国家ID，用于判断是否为日本订单(id=2)
     ship_name: Optional[str] = None   # 船名，用于表头显示
+    destination: Optional[str] = None  # 目的地/港口名（如SYDNEY），用于A2表头显示
 
 class ExcelPreviewData(BaseModel):
     """Excel预览数据"""
@@ -113,13 +114,13 @@ def create_purchase_order_excel_new(request: PurchaseOrderRequest, supplier: Sup
     try:
         logger.info(f"📋 开始生成Excel文件，产品数量: {len(request.products)}")
 
-        # 准备供应商信息
+        # 准备供应商信息（不再使用日语硬编码默认值）
         supplier_info = {
-            'name': supplier.name or 'タカナシ販売株式会社　横浜営業所',
-            'postal_code': '〒224-0042',
-            'address': '横浜市都筑区大熊町１０５－２',
-            'tel': 'TEL:045-472-9171',
-            'fax': 'FAX: 0445-472-6365'
+            'name': supplier.name or '',
+            'postal_code': '',
+            'address': '',
+            'tel': f"TEL:{supplier.phone}" if supplier.phone else '',
+            'fax': ''
         }
 
         # 准备订单信息
@@ -129,10 +130,10 @@ def create_purchase_order_excel_new(request: PurchaseOrderRequest, supplier: Sup
             'voyage': request.voyage_number or ''  # 不再使用硬编码默认值
         }
 
-        # 准备交货信息
+        # 准备交货信息（不再使用日语硬编码默认值）
         delivery_info = {
             'date': request.delivery_date or datetime.now().strftime('%Y-%m-%d'),
-            'address': request.delivery_address or '神奈川県横浜市中区海岸通り1-1-4'
+            'address': request.delivery_address or ''
         }
 
         # 转换产品数据格式
@@ -165,8 +166,14 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
     基于模板创建采购订单Excel文件
     """
     try:
-        # 模板文件路径
-        template_path = "purchase_order_template.xlsx"
+        # 🔧 根据country_id选择模板：日本订单用日语模板，其他用英语模板
+        is_japan_order = request.country_id == 9  # Japan country_id = 9
+        if is_japan_order:
+            template_path = "purchase_order_template.xlsx"  # 日语模板
+        else:
+            template_path = "purchase_order_template_en.xlsx"  # 英语模板
+
+        logger.info(f"📋 选择模板: {template_path} (country_id={request.country_id}, is_japan={is_japan_order})")
 
         if not os.path.exists(template_path):
             raise FileNotFoundError(f"模板文件不存在: {template_path}")
@@ -177,11 +184,40 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
 
         logger.info(f"✅ 成功加载模板文件: {template_path}")
 
-        # 🔧 更新工作表名为当前日期格式：{MMDD}発注書 (ML)
+        # 🔧 更新工作表名为当前日期格式：根据country_id判断语言
+        # 日本订单(country_id=2)使用日语，其他使用英语
         current_date = datetime.now()
-        worksheet_name = f"{current_date.strftime('%m%d')}発注書 (ML)"
+        is_japan_order = request.country_id == 9  # Japan country_id = 9
+        if is_japan_order:
+            worksheet_name = f"{current_date.strftime('%m%d')}発注書 (ML)"
+        else:
+            worksheet_name = f"{current_date.strftime('%m%d')} Purchase Order (ML)"
         worksheet.title = worksheet_name
-        logger.info(f"📋 更新工作表名: {worksheet_name}")
+        logger.info(f"📋 更新工作表名: {worksheet_name} (is_japan_order={is_japan_order})")
+
+        # 🔧 动态设置A2表头：显示船名和目的地
+        if request.ship_name:
+            # 优先使用destination字段，否则尝试从delivery_address提取
+            destination = ""
+            if request.destination:
+                destination = request.destination
+            elif request.delivery_address:
+                # 尝试提取城市名（地址末尾的城市名，如 "..., Sydney" -> "Sydney"）
+                addr_parts = request.delivery_address.split(',')
+                if len(addr_parts) > 1:
+                    destination = addr_parts[-1].strip()  # 取最后一部分（通常是城市）
+                else:
+                    destination = request.delivery_address[:30]  # 无逗号时截取前30字符
+
+            if destination:
+                if is_japan_order:
+                    header_text = f"{request.ship_name}［{destination}］"
+                else:
+                    header_text = f"{request.ship_name} [{destination}]"
+            else:
+                header_text = request.ship_name
+            safe_write_cell(worksheet, 'A2', header_text)
+            logger.info(f"📋 设置A2表头: {header_text}")
 
         # 统一设置Amount列所需的边框样式（模板缺失左边界时补齐）
         thin_side = Side(style="thin", color="000000")
@@ -272,7 +308,10 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
 
             # 如果有联系人信息
             if supplier.contact:
-                safe_write_cell(worksheet, 'A5', f"担当者：{supplier.contact}")
+                if is_japan_order:
+                    safe_write_cell(worksheet, 'A5', f"担当者：{supplier.contact}")
+                else:
+                    safe_write_cell(worksheet, 'A5', f"Contact: {supplier.contact}")
 
             logger.info(f"🏢 填充供应商信息: {supplier.name}")
         else:
@@ -362,7 +401,7 @@ def create_purchase_order_excel(request: PurchaseOrderRequest, supplier: Supplie
 
         # 4. 填充产品数据
         # 🆕 根据country_id判断是否为日本订单（日本country_id=2）
-        is_japan_order = request.country_id == 2
+        is_japan_order = request.country_id == 9  # Japan country_id = 9
         logger.info(f"🌍 订单地区判断: country_id={request.country_id}, 是否日本订单={is_japan_order}")
 
         logger.info(f"🔧 开始填充 {product_count} 个产品，从第{first_product_row}行开始")
@@ -644,11 +683,16 @@ async def generate_purchase_order_excel(
         # 生成Excel文件 - 使用新的生成器
         excel_content = create_purchase_order_excel_new(request, supplier, db)
 
-        # 🔧 生成文件名：询价单_{supplier_name}_{date}.xlsx
+        # 🔧 生成文件名：根据country_id判断语言
+        # 日本订单(country_id=2)使用日语，其他使用英语
         current_date = datetime.now().strftime('%Y%m%d')
-        filename = f"询价单_{request.supplier_name}_{current_date}.xlsx"
+        is_japan_order = request.country_id == 9  # Japan country_id = 9
+        if is_japan_order:
+            filename = f"発注書_{request.supplier_name}_{current_date}.xlsx"
+        else:
+            filename = f"PurchaseOrder_{request.supplier_name}_{current_date}.xlsx"
 
-        logger.info(f"Excel文件生成成功: {filename}")
+        logger.info(f"Excel文件生成成功: {filename} (is_japan_order={is_japan_order})")
 
         # 🔧 修复文件名编码问题：使用URL编码处理日文字符
         encoded_filename = urllib.parse.quote(filename, safe='')
@@ -696,11 +740,11 @@ async def preview_purchase_order_excel(
             "email": supplier.email or ""
         }
 
-        # 订单信息
+        # 订单信息（不再使用硬编码默认值）
         order_info = {
             "date": current_date.strftime('%Y-%m-%d'),
             "invoice_number": request.invoice_number or f"{current_date.strftime('%Y%m%d')}-02 ML",
-            "voyage_number": request.voyage_number or "ML-1017"
+            "voyage_number": request.voyage_number or ""  # 不再硬编码，由用户填写
         }
 
         # 交货信息
@@ -719,17 +763,24 @@ async def preview_purchase_order_excel(
             "delivery_address": request.delivery_address or ""
         }
 
-        # 计算总计
+        # 🆕 根据country_id判断税率：日本订单(country_id=2)计算8%税率，非日本订单不计算税率
+        is_japan_order = request.country_id == 9  # Japan country_id = 9
         subtotal = sum(product.amount for product in request.products)
-        tax = subtotal * 0.08  # 8%税率
+        if is_japan_order:
+            tax_rate = 0.08  # 日本消费税8%
+            tax = subtotal * tax_rate
+        else:
+            tax_rate = 0  # 非日本订单：不计算税率
+            tax = 0
         total = subtotal + tax
 
         totals = {
             "subtotal": subtotal,
             "tax": tax,
             "total": total,
-            "tax_rate": 0.08
+            "tax_rate": tax_rate
         }
+        logger.info(f"预览税率计算: is_japan_order={is_japan_order}, tax_rate={tax_rate*100}%")
 
         preview_data = ExcelPreviewData(
             supplier_info=supplier_info,
@@ -815,11 +866,16 @@ async def update_and_generate_excel(
         # 生成Excel文件 - 使用新的生成器
         excel_content = create_purchase_order_excel_new(updated_request, supplier, db)
 
-        # 生成文件名
+        # 🔧 生成文件名：根据country_id判断语言
+        # 日本订单(country_id=2)使用日语，其他使用英语
         current_date = datetime.now().strftime('%Y%m%d')
-        filename = f"询价单_{original_request.supplier_name}_{current_date}.xlsx"
+        is_japan_order = original_request.country_id == 9  # Japan country_id = 9
+        if is_japan_order:
+            filename = f"発注書_{original_request.supplier_name}_{current_date}.xlsx"
+        else:
+            filename = f"PurchaseOrder_{original_request.supplier_name}_{current_date}.xlsx"
 
-        logger.info(f"更新后的Excel文件生成成功: {filename}")
+        logger.info(f"更新后的Excel文件生成成功: {filename} (is_japan_order={is_japan_order})")
 
         # 🔧 修复文件名编码问题：使用URL编码处理日文字符
         encoded_filename = urllib.parse.quote(filename, safe='')

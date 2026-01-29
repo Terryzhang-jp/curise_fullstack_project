@@ -7,6 +7,7 @@ from app.crud.crud_product import product
 from app.crud.crud_supplier import supplier
 from app.crud.crud_order import order
 from app.crud.crud_user import user
+from app.crud.crud_inquiry_settings import inquiry_settings
 # from app.crud.crud_import_session import import_session, import_task, import_log, import_todo  # Removed import session system
 # Disabled CRUD imports for deleted models:
 # from app.crud.crud_order_processing import order_processing  # OrderProcessingItem model has been removed

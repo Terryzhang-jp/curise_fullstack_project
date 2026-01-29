@@ -24,6 +24,7 @@ import { excelGeneratorApi, PurchaseOrderRequest, ProductItem } from '@/lib/api/
 import OrderReviewForm from '../components/OrderReviewForm';
 import EditableOrderItems from '../components/EditableOrderItems';
 import VirtualProductList from '../components/VirtualProductList';
+import InquirySettingsEditor from '@/components/inquiry/InquirySettingsEditor';
 
 // ==================== 子组件 ====================
 
@@ -111,6 +112,7 @@ export default function OrderRepositoryDetailPage() {
 
   // 询价单生成状态
   const [generatingExcel, setGeneratingExcel] = useState<number | null>(null); // 正在生成的供应商ID
+  const [showInquirySettings, setShowInquirySettings] = useState(false); // 询价单设置编辑器
 
   // 订单头部编辑状态
   const [isHeaderEditMode, setIsHeaderEditMode] = useState(false);
@@ -207,6 +209,19 @@ export default function OrderRepositoryDetailPage() {
       }));
 
       // 构建请求
+      // 🔧 从订单货币中提取货币代码
+      let orderCurrency = 'USD';
+      if (order.currency) {
+        const currStr = order.currency;
+        if (currStr.includes('Australian') || currStr.includes('AUD')) orderCurrency = 'AUD';
+        else if (currStr.includes('Japanese') || currStr.includes('JPY') || currStr.includes('円')) orderCurrency = 'JPY';
+        else if (currStr.includes('US') || currStr.includes('USD')) orderCurrency = 'USD';
+        else if (currStr.includes('Euro') || currStr.includes('EUR')) orderCurrency = 'EUR';
+        else if (currStr.length === 3 && currStr === currStr.toUpperCase()) orderCurrency = currStr;
+      }
+      // 日本订单默认JPY
+      if (order.country_id === 9) orderCurrency = 'JPY';
+
       const request: PurchaseOrderRequest = {
         supplier_id: supplierId,
         supplier_name: supplierName,
@@ -214,9 +229,10 @@ export default function OrderRepositoryDetailPage() {
         delivery_date: order.loading_date || new Date().toISOString().slice(0, 10),
         delivery_address: order.destination || '',
         total_amount: products.reduce((sum, p) => sum + p.amount, 0),
-        currency: 'JPY',
+        currency: orderCurrency,  // 🔧 使用订单货币而非硬编码JPY
         country_id: order.country_id ?? undefined,
         ship_name: order.ship_name || undefined,
+        destination: order.destination || undefined,  // 🆕 传递目的地用于A2表头
       };
 
       // 生成并下载
@@ -849,17 +865,30 @@ export default function OrderRepositoryDetailPage() {
                         {matchResult.matched_count} {t('order-repository.inquiry.itemsMatched', '件匹配')} → {supplierGroups.length} {t('order-repository.inquiry.suppliers', '供应商')}
                       </span>
                     </div>
-                    <button
-                      onClick={() => loadMatchResult(true)}
-                      disabled={matchLoading}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg disabled:opacity-50"
-                      title={t('order-repository.matching.refresh', '刷新')}
-                    >
-                      <svg className={`w-4 h-4 ${matchLoading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                      {matchLoading ? t('order-repository.matching.loading', '加载中...') : t('order-repository.matching.refresh', '刷新')}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setShowInquirySettings(true)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg"
+                        title={t('order-repository.inquiry.settings', '询价单设置')}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        {t('order-repository.inquiry.settings', '设置')}
+                      </button>
+                      <button
+                        onClick={() => loadMatchResult(true)}
+                        disabled={matchLoading}
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg disabled:opacity-50"
+                        title={t('order-repository.matching.refresh', '刷新')}
+                      >
+                        <svg className={`w-4 h-4 ${matchLoading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        {matchLoading ? t('order-repository.matching.loading', '加载中...') : t('order-repository.matching.refresh', '刷新')}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -891,26 +920,13 @@ export default function OrderRepositoryDetailPage() {
                         </div>
 
                         <button
-                          onClick={() => handleGenerateExcel(group.supplierId, group.supplierName)}
-                          disabled={generatingExcel === group.supplierId}
-                          className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                          onClick={() => setShowInquirySettings(true)}
+                          className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
                         >
-                          {generatingExcel === group.supplierId ? (
-                            <>
-                              <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                              </svg>
-                              {t('order-repository.inquiry.generating', '生成中...')}
-                            </>
-                          ) : (
-                            <>
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                              </svg>
-                              {t('order-repository.inquiry.generateExcel', '生成询价单')}
-                            </>
-                          )}
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          </svg>
+                          {t('order-repository.inquiry.generateExcel', '生成询价单')}
                         </button>
                       </div>
                     ))}
@@ -930,6 +946,58 @@ export default function OrderRepositoryDetailPage() {
           onSubmit={handleReviewSubmit}
           submitting={reviewing}
         />
+      )}
+
+      {/* 询价单设置编辑器 */}
+      {showInquirySettings && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-2xl w-[95vw] h-[90vh] flex flex-col overflow-hidden">
+            {/* 模态框头部 */}
+            <div className="flex items-center justify-between px-6 py-4 border-b bg-gray-50">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  {t('order-repository.inquiry.settingsTitle', '询价单设置')}
+                </h2>
+                <p className="text-sm text-gray-500">
+                  {t('order-repository.inquiry.settingsDescription', '自定义询价单模板，实时预览Excel效果')}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowInquirySettings(false)}
+                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* 设置编辑器 */}
+            <div className="flex-1 p-6 overflow-hidden">
+              <InquirySettingsEditor
+                orderId={orderId}
+                orderNumber={order.order_number}
+                shipName={order.ship_name || undefined}
+                countryId={order.country_id ?? undefined}
+                deliveryDate={order.loading_date || undefined}
+                deliveryAddress={order.destination || undefined}
+                destination={order.destination || undefined}
+                supplierGroups={supplierGroups.map(group => ({
+                  supplierId: group.supplierId,
+                  supplierName: group.supplierName,
+                  items: group.items.map(item => ({
+                    productCode: item.product_code || undefined,
+                    productName: item.db_product_name || item.product_name || '',
+                    quantity: item.orderItem.confirmed_quantity ?? item.orderItem.gemini_quantity ?? item.orderItem.quantity ?? 0,
+                    unit: item.orderItem.gemini_unit || item.orderItem.unit || 'CT',
+                    unitPrice: item.db_price ?? item.order_price ?? 0,
+                    currency: 'JPY',
+                  })),
+                }))}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

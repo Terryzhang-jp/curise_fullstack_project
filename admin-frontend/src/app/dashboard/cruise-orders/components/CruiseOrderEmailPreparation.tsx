@@ -13,6 +13,7 @@ import { SupplierListPanel, SendStatus } from './SupplierListPanel';
 import { EmailEditorPanel } from './EmailEditorPanel';
 import { EmailBatchOperationBar } from './EmailBatchOperationBar';
 import EmailSendLock from '@/components/email/EmailSendLock';
+import InquirySettingsPanel from '@/components/inquiry/InquirySettingsPanel';
 
 interface ProductSupplierAssignment {
   productIndex: number;
@@ -79,11 +80,16 @@ export function CruiseOrderEmailPreparation({
   const [showExcelPreview, setShowExcelPreview] = useState(false);
   const [previewingSupplierId, setPreviewingSupplierId] = useState<number | null>(null);
 
+  // 询价单设置面板
+  const [showInquirySettings, setShowInquirySettings] = useState(false);
+
   // 港口选择状态
+  // 🔧 修复：根据countryId判断默认值，非日本订单不使用日语默认值
+  const isJapanOrder = countryId === 9;  // Japan country_id = 9
   const [selectedPort, setSelectedPort] = useState<Port | null>(null);
-  const [deliveryAddress, setDeliveryAddress] = useState<string>('神奈川県横浜市中区海岸通り1-1-4');
-  const [deliveryRecipient, setDeliveryRecipient] = useState<string>('株式会社松武');
-  const [contactPerson, setContactPerson] = useState<string>('担当：Ms.トウ 080-6259-5888');
+  const [deliveryAddress, setDeliveryAddress] = useState<string>(isJapanOrder ? '神奈川県横浜市中区海岸通り1-1-4' : '');
+  const [deliveryRecipient, setDeliveryRecipient] = useState<string>(isJapanOrder ? '株式会社松武' : '');
+  const [contactPerson, setContactPerson] = useState<string>(isJapanOrder ? '担当：Ms.トウ 080-6259-5888' : '');
 
   // 初始化数据
   useEffect(() => {
@@ -499,6 +505,32 @@ ${tp('email_preparation.email_template.thanks')}`;
   return (
     <div className="flex-1 flex flex-col bg-gray-50 min-h-0">
       {/* 使用EmailSendLock包装整个邮件发送区域 */}
+      {/* 询价单设置面板 - 可折叠 */}
+      <div className="px-4 pt-4">
+        <button
+          onClick={() => setShowInquirySettings(!showInquirySettings)}
+          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-2"
+        >
+          <span className={`transform transition-transform ${showInquirySettings ? 'rotate-90' : ''}`}>▶</span>
+          ⚙️ 询价单设置 {isJapanOrder ? '(日本)' : '(默认)'}
+        </button>
+        {showInquirySettings && (
+          <div className="mb-4">
+            <InquirySettingsPanel
+              countryId={countryId}
+              countryName={isJapanOrder ? 'Japan' : undefined}
+              onPreviewRequest={() => {
+                if (selectedSupplierId) {
+                  handlePreviewExcel();
+                } else {
+                  toast.error('请先选择一个供应商');
+                }
+              }}
+            />
+          </div>
+        )}
+      </div>
+
       <EmailSendLock
         isLocked={isEmailSendLocked}
         onUnlock={handleUnlock}
