@@ -21,8 +21,13 @@ import os
 import shutil
 import logging
 from datetime import datetime, timezone
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
+
+# ==================== 安全配置 ====================
+MAX_FILE_SIZE_MB = 50  # 最大文件大小 (MB)
+MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024  # 转换为字节
 
 from app.api import deps
 from app.models.models import CruiseOrder, CruiseOrderItem, FileUpload, User
@@ -42,7 +47,9 @@ from app.schemas.order_repository import (
     OrderRepositoryStats,
     ErrorResponse,
     OrderMatchResponse,
-    ProductMatchResult
+    ProductMatchResult,
+    OrderHeaderUpdateRequest,
+    OrderHeaderUpdateResponse
 )
 from app.services.order_repository_service import OrderRepositoryService
 from app.core.config import settings
@@ -126,7 +133,6 @@ def background_ocr_validation(order_id: int, pdf_path: str):
 
 @router.post("/upload", response_model=OrderUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_order(
-    background_tasks: BackgroundTasks,
     file: UploadFile = File(..., description="PDF订单文件"),
     country_id: int = Form(..., description="国家ID"),
     port_id: int = Form(..., description="港口ID"),
@@ -134,35 +140,74 @@ async def upload_order(
     current_user: User = Depends(deps.get_current_user)
 ):
     """
-    上传订单文件并创建记录
+    上传订单文件并处理 (新流程)
 
     **流程**:
     1. 保存上传文件
-    2. 创建FileUpload和CruiseOrder记录
-    3. 自动触发Gemini解析
-    4. Gemini完成后自动触发后台OCR验证
+    2. 创建 FileUpload 和 CruiseOrder 记录
+    3. Document AI OCR 提取文本 (同步)
+    4. Gemini 结构化解析 (同步)
+    5. 返回解析结果
 
-    **状态流转**: uploading → gemini_parsing → gemini_parsed → ocr_validating
+    **状态流转**: uploading → ocr_processing → gemini_parsing → parsed
     """
     # 验证文件类型
     if not file.filename.lower().endswith('.pdf'):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="只支持PDF文件格式"
+            detail="只支持PDF文件格式 / Only PDF files are supported"
         )
+
+    # ==================== 安全检查: 文件大小验证 ====================
+    # 读取文件内容以检查大小（FastAPI 的 UploadFile 不直接提供大小）
+    file_content = await file.read()
+    file_size = len(file_content)
+
+    if file_size > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"文件过大 / File too large. 最大允许 {MAX_FILE_SIZE_MB}MB / Max allowed {MAX_FILE_SIZE_MB}MB"
+        )
+
+    if file_size == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="文件为空 / File is empty"
+        )
+
+    # 重置文件指针，以便后续保存
+    await file.seek(0)
+
+    # ==================== 安全检查: 文件名清理 ====================
+    # 移除路径分隔符和特殊字符，防止路径遍历
+    safe_filename = os.path.basename(file.filename or "upload.pdf")
+    safe_filename = "".join(c for c in safe_filename if c.isalnum() or c in "._-")
+    if not safe_filename.lower().endswith('.pdf'):
+        safe_filename += '.pdf'
 
     # 生成文件路径
     timestamp = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
-    filename = f"order_repo_{timestamp}_{file.filename}"
+    filename = f"order_repo_{timestamp}_{safe_filename}"
     upload_dir = os.path.join(settings.UPLOAD_DIR, "order_repository")
     os.makedirs(upload_dir, exist_ok=True)
     file_path = os.path.join(upload_dir, filename)
+
+    # ==================== 安全检查: 路径遍历防护 ====================
+    # 确保最终路径在上传目录内
+    upload_dir_resolved = Path(upload_dir).resolve()
+    file_path_resolved = Path(file_path).resolve()
+    if not str(file_path_resolved).startswith(str(upload_dir_resolved)):
+        logger.warning(f"路径遍历尝试被阻止: {file_path}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="无效的文件名 / Invalid filename"
+        )
 
     try:
         # 保存文件
         save_uploaded_file(file, file_path)
 
-        # 创建FileUpload记录
+        # 创建 FileUpload 记录
         file_upload = FileUpload(
             filename=filename,
             original_filename=file.filename,
@@ -186,31 +231,22 @@ async def upload_order(
             user_id=current_user.id
         )
 
-        # 立即执行Gemini解析
-        parse_result = service.parse_with_gemini(
+        # 新流程: Document AI OCR + Gemini 结构化 (同步)
+        result = service.process_order(
             order_id=order.id,
-            pdf_path=file_path,
-            country_id=country_id,
-            port_id=port_id,
-            user_id=current_user.id
-        )
-
-        # 添加后台OCR验证任务
-        background_tasks.add_task(
-            background_ocr_validation,
-            order.id,
-            file_path
+            pdf_path=file_path
         )
 
         return OrderUploadResponse(
             order_id=order.id,
             status="success",
-            message="订单已上传，Gemini解析完成，OCR验证正在后台进行...",
-            processing_status=order.processing_status
+            message=f"订单处理完成，识别到 {result['total_products']} 个产品 / "
+                    f"Order processed, {result['total_products']} products found",
+            processing_status=result['status']
         )
 
     except Exception as e:
-        # 记录详细错误
+        # 记录详细错误（服务器端日志，不暴露给客户端）
         import traceback
         error_detail = traceback.format_exc()
         logger.error(f"订单上传失败: {str(e)}\n{error_detail}")
@@ -218,9 +254,11 @@ async def upload_order(
         # 清理文件
         if os.path.exists(file_path):
             os.remove(file_path)
+
+        # 返回通用错误消息，不暴露内部错误详情
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"订单上传失败: {str(e)}"
+            detail="订单处理失败，请稍后重试 / Order processing failed, please try again later"
         )
 
 
@@ -268,9 +306,10 @@ async def parse_order_with_gemini(
         return GeminiParseResponse(**result)
 
     except Exception as e:
+        logger.error(f"Gemini解析失败 order_id={order_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Gemini解析失败: {str(e)}"
+            detail="Gemini解析失败，请稍后重试 / Gemini parsing failed, please try again later"
         )
 
 
@@ -323,9 +362,10 @@ async def validate_order_with_ocr(
         return OCRValidationResponse(**result)
 
     except Exception as e:
+        logger.error(f"OCR验证失败 order_id={order_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"OCR验证失败: {str(e)}"
+            detail="OCR验证失败，请稍后重试 / OCR validation failed, please try again later"
         )
 
 
@@ -388,9 +428,10 @@ async def cross_validate_order(
         return CrossValidationResponse(**result)
 
     except Exception as e:
+        logger.error(f"交叉验证失败 order_id={order_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"交叉验证失败: {str(e)}"
+            detail="交叉验证失败，请稍后重试 / Cross-validation failed, please try again later"
         )
 
 
@@ -603,6 +644,113 @@ async def get_order_detail(
     )
 
 
+@router.patch("/orders/{order_id}/header", response_model=OrderHeaderUpdateResponse)
+async def update_order_header(
+    order_id: int,
+    request: OrderHeaderUpdateRequest,
+    db: Session = Depends(deps.get_db),
+    current_user: User = Depends(deps.get_current_user)
+):
+    """
+    更新订单头部信息
+
+    **功能**:
+    - 更新订单的 gemini_raw_result 中的头部信息
+    - 支持部分更新，只更新提供的字段
+
+    **可更新字段**:
+    - ship_name: 船名
+    - destination_port: 目的港
+    - loading_date: 装货日期
+    - port_code: 港口代码
+    - vendor_name: 供应商名称
+    - vendor_currency: 货币
+    - phone: 电话
+    - fax: 传真
+    - po_number: PO号
+    - order_date: 订单日期
+    - delivery_location: 交货地点
+    - delivery_date: 交货日期
+
+    **权限**: 需要登录
+    """
+    # 查询订单
+    order = db.query(CruiseOrder).filter(CruiseOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"订单 {order_id} 不存在"
+        )
+
+    # 获取当前的 gemini_raw_result
+    current_raw = order.gemini_raw_result or {}
+    raw_gemini_data = current_raw.get('raw_gemini_data', {})
+
+    # 确保 header 对象存在（前端从 raw_gemini_data.header 读取数据）
+    if 'header' not in raw_gemini_data:
+        raw_gemini_data['header'] = {}
+    header_data = raw_gemini_data['header']
+
+    # 更新字段（写入到 header 子对象）
+    updated_fields = []
+    update_data = request.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        if value is not None:
+            header_data[field] = value
+            updated_fields.append(field)
+
+    # 同步更新数据库字段（gemini_raw_result 和 order 表字段保持一致）
+    if 'po_number' in updated_fields and request.po_number:
+        order.order_number = request.po_number
+    if 'ship_name' in updated_fields:
+        order.ship_name = request.ship_name
+    if 'destination_port' in updated_fields:
+        order.destination = request.destination_port
+    if 'loading_date' in updated_fields:
+        # 解析日期字符串
+        if request.loading_date:
+            try:
+                from datetime import datetime
+                # 尝试多种日期格式
+                for fmt in ['%Y-%m-%d', '%Y/%m/%d', '%d/%m/%Y', '%m/%d/%Y']:
+                    try:
+                        order.loading_date = datetime.strptime(request.loading_date, fmt).date()
+                        break
+                    except ValueError:
+                        continue
+            except Exception as e:
+                logger.warning(f"解析 loading_date 失败: {request.loading_date}, 错误: {e}")
+        else:
+            order.loading_date = None
+    if 'vendor_name' in updated_fields:
+        order.supplier_name = request.vendor_name
+    if 'vendor_currency' in updated_fields:
+        order.currency = request.vendor_currency
+    if 'port_code' in updated_fields:
+        order.port_code = request.port_code
+
+    # 保存更新后的数据
+    current_raw['raw_gemini_data'] = raw_gemini_data
+    order.gemini_raw_result = current_raw
+
+    # 标记为已手动修改
+    from sqlalchemy.orm.attributes import flag_modified
+    flag_modified(order, 'gemini_raw_result')
+
+    db.commit()
+    db.refresh(order)
+
+    logger.info(f"订单 {order_id} 头部信息已更新: {updated_fields}")
+
+    return OrderHeaderUpdateResponse(
+        order_id=order_id,
+        status="success",
+        message=f"已更新 {len(updated_fields)} 个字段",
+        updated_fields=updated_fields
+    )
+
+
 @router.patch("/orders/{order_id}/review", response_model=OrderReviewResponse)
 async def review_order(
     order_id: int,
@@ -643,11 +791,11 @@ async def review_order(
             detail=f"订单 {order_id} 不存在"
         )
 
-    # 检查状态
-    if order.processing_status not in ['validation_complete', 'manually_verified']:
+    # 检查状态 - 允许 parsed, validation_complete, manually_verified 状态的订单进行编辑
+    if order.processing_status not in ['parsed', 'validation_complete', 'manually_verified']:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="只有完成验证的订单才能审核"
+            detail="只有解析完成或已验证的订单才能编辑"
         )
 
     try:
@@ -666,9 +814,10 @@ async def review_order(
         )
 
     except Exception as e:
+        logger.error(f"订单审核失败 order_id={order_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"订单审核失败: {str(e)}"
+            detail="订单审核失败，请稍后重试 / Order review failed, please try again later"
         )
 
 
@@ -716,9 +865,10 @@ async def quick_confirm_order(
         )
 
     except Exception as e:
+        logger.error(f"订单确认失败 order_id={order_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"订单确认失败: {str(e)}"
+            detail="订单确认失败，请稍后重试 / Order confirmation failed, please try again later"
         )
 
 
@@ -766,9 +916,10 @@ async def cancel_verification(
         )
 
     except Exception as e:
+        logger.error(f"取消核验失败 order_id={order_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"取消核验失败: {str(e)}"
+            detail="取消核验失败，请稍后重试 / Cancel verification failed, please try again later"
         )
 
 
@@ -817,11 +968,18 @@ async def delete_order(
         # 5. 提交数据库更改
         db.commit()
 
-        # 6. 删除物理文件
-        if file_path and os.path.exists(file_path):
+        # 6. 删除物理文件（带路径安全检查）
+        if file_path:
             try:
-                os.remove(file_path)
-                logger.info(f"已删除文件: {file_path}")
+                # 安全检查: 确保文件路径在上传目录内，防止路径遍历攻击
+                upload_base_dir = Path(settings.UPLOAD_DIR).resolve()
+                file_path_resolved = Path(file_path).resolve()
+
+                if not str(file_path_resolved).startswith(str(upload_base_dir)):
+                    logger.warning(f"路径遍历尝试被阻止 (删除): {file_path}")
+                elif file_path_resolved.exists():
+                    os.remove(file_path_resolved)
+                    logger.info(f"已删除文件: {file_path}")
             except Exception as e:
                 logger.warning(f"删除文件失败 {file_path}: {str(e)}")
 
@@ -830,10 +988,10 @@ async def delete_order(
 
     except Exception as e:
         db.rollback()
-        logger.error(f"删除订单 {order_id} 失败: {str(e)}")
+        logger.error(f"删除订单 {order_id} 失败: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"删除订单失败: {str(e)}"
+            detail="删除订单失败，请稍后重试 / Delete order failed, please try again later"
         )
 
 
@@ -892,6 +1050,7 @@ async def get_repository_stats(
 @router.get("/orders/{order_id}/match-products", response_model=OrderMatchResponse)
 async def match_order_products(
     order_id: int,
+    refresh: bool = False,
     db: Session = Depends(deps.get_db),
     current_user: User = Depends(deps.get_current_user)
 ):
@@ -901,14 +1060,51 @@ async def match_order_products(
     根据产品代码和国家ID查找数据库中的匹配产品，
     并比较订单价格与数据库价格。
 
+    **参数**:
+    - refresh: 是否强制刷新（忽略缓存重新匹配）
+
     **返回**:
     - 每个产品的匹配状态
     - 价格对比（高于/低于/等于数据库价格）
     - 统计信息（匹配数、价格差异数等）
     """
+    from datetime import datetime
+
     try:
+        # 获取订单
+        order = db.query(CruiseOrder).filter(CruiseOrder.id == order_id).first()
+        if not order:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Order {order_id} not found"
+            )
+
+        # 如果有缓存且不需要刷新，直接返回缓存
+        if not refresh and order.match_result_cache:
+            logger.info(f"返回订单 {order_id} 的缓存匹配结果")
+            cached = order.match_result_cache
+            return OrderMatchResponse(
+                order_id=cached['order_id'],
+                country_id=cached.get('country_id'),
+                total_items=cached['total_items'],
+                matched_count=cached['matched_count'],
+                unmatched_count=cached['unmatched_count'],
+                price_higher_count=cached['price_higher_count'],
+                price_lower_count=cached['price_lower_count'],
+                price_equal_count=cached['price_equal_count'],
+                results=[ProductMatchResult(**r) for r in cached['results']]
+            )
+
+        # 执行匹配
+        logger.info(f"执行订单 {order_id} 的产品匹配 (refresh={refresh})")
         service = OrderRepositoryService(db)
         result = service.match_products(order_id)
+
+        # 保存到缓存
+        order.match_result_cache = result
+        order.match_result_updated_at = datetime.now()
+        db.commit()
+        logger.info(f"订单 {order_id} 的匹配结果已缓存")
 
         return OrderMatchResponse(
             order_id=result['order_id'],
@@ -922,16 +1118,18 @@ async def match_order_products(
             results=[ProductMatchResult(**r) for r in result['results']]
         )
 
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
     except Exception as e:
-        logger.error(f"产品匹配失败 order_id={order_id}: {str(e)}")
+        logger.error(f"产品匹配失败 order_id={order_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"产品匹配失败: {str(e)}"
+            detail="产品匹配失败，请稍后重试 / Product matching failed, please try again later"
         )
 
 
@@ -1077,14 +1275,16 @@ async def convert_to_cruise_order(
             total_products=len(products),
             orders=[cruise_order_header],
             status="converted",
-            created_at=datetime.now(timezone.utc)
+            created_at=datetime.now(timezone.utc),
+            country_id=order.country_id,  # 返回订单的国家ID
+            port_id=order.port_id         # 返回订单的港口ID
         )
 
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"转换订单失败 order_id={order_id}: {str(e)}")
+        logger.error(f"转换订单失败 order_id={order_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"转换订单失败: {str(e)}"
+            detail="转换订单失败，请稍后重试 / Convert order failed, please try again later"
         )

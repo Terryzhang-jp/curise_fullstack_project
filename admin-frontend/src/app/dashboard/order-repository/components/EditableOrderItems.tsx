@@ -163,16 +163,16 @@ export default function EditableOrderItems({
       <div className="flex items-center justify-between p-4 border-b border-gray-200">
         <div>
           <h3 className="text-lg font-semibold text-gray-900">
-            {t('orderRepository.edit.title', '编辑订单明细')}
+            {t('order-repository.edit.title', '编辑订单明细')}
           </h3>
           <p className="text-sm text-gray-500 mt-1">
             {modifiedCount > 0 ? (
               <>
                 <span className="text-amber-600 font-medium">{modifiedCount}</span>{' '}
-                {t('orderRepository.edit.itemsModified', '项已修改')}
+                {t('order-repository.edit.itemsModified', '项已修改')}
               </>
             ) : (
-              t('orderRepository.edit.noChanges', '暂无修改')
+              t('order-repository.edit.noChanges', '暂无修改')
             )}
           </p>
         </div>
@@ -182,7 +182,7 @@ export default function EditableOrderItems({
             disabled={saving}
             className="px-4 py-2 text-sm border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50"
           >
-            {t('orderRepository.edit.cancel', '取消')}
+            {t('order-repository.edit.cancel', '取消')}
           </button>
           <button
             onClick={handleSave}
@@ -195,10 +195,10 @@ export default function EditableOrderItems({
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>
-                {t('orderRepository.edit.saving', '保存中...')}
+                {t('order-repository.edit.saving', '保存中...')}
               </>
             ) : (
-              t('orderRepository.edit.save', '保存修改')
+              t('order-repository.edit.save', '保存修改')
             )}
           </button>
         </div>
@@ -211,22 +211,22 @@ export default function EditableOrderItems({
             <tr>
               <th className="w-3 px-0"></th>
               <th className="text-left py-3 px-4 font-medium text-gray-600 w-16">
-                {t('orderRepository.edit.lineNo', '行')}
+                {t('order-repository.edit.lineNo', '行')}
               </th>
               <th className="text-left py-3 px-4 font-medium text-gray-600 w-32">
-                {t('orderRepository.edit.productCode', '产品代码')}
+                {t('order-repository.edit.productCode', '产品代码')}
               </th>
               <th className="text-left py-3 px-4 font-medium text-gray-600">
-                {t('orderRepository.edit.productName', '产品名称')}
+                {t('order-repository.edit.productName', '产品名称')}
               </th>
               <th className="text-left py-3 px-4 font-medium text-gray-600 w-28">
-                {t('orderRepository.edit.quantity', '数量')}
+                {t('order-repository.edit.quantity', '数量')}
               </th>
               <th className="text-left py-3 px-4 font-medium text-gray-600 w-28">
-                {t('orderRepository.edit.unitPrice', '单价')}
+                {t('order-repository.edit.unitPrice', '单价')}
               </th>
               <th className="text-center py-3 px-4 font-medium text-gray-600 w-20">
-                {t('orderRepository.edit.actions', '操作')}
+                {t('order-repository.edit.actions', '操作')}
               </th>
             </tr>
           </thead>
@@ -340,7 +340,7 @@ export default function EditableOrderItems({
                       <button
                         onClick={() => resetRow(item.id)}
                         className="text-xs text-gray-500 hover:text-gray-700"
-                        title={t('orderRepository.edit.reset', '重置')}
+                        title={t('order-repository.edit.reset', '重置')}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -357,7 +357,7 @@ export default function EditableOrderItems({
 
       {/* 底部提示 */}
       <div className="px-4 py-3 border-t border-gray-200 bg-gray-50 text-xs text-gray-500">
-        {t('orderRepository.edit.hint', '修改的行会以黄色标识，保存后将记录修改历史')}
+        {t('order-repository.edit.hint', '修改的行会以黄色标识，保存后将记录修改历史')}
       </div>
     </div>
   );

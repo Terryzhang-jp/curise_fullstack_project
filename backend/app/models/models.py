@@ -47,6 +47,44 @@ class Country(Base):
     companies = relationship("Company", back_populates="country")
     suppliers = relationship("Supplier", back_populates="country")
     products = relationship("Product", back_populates="country")
+    inquiry_settings = relationship("InquiryCountrySettings", back_populates="country", uselist=False)
+
+
+class InquiryCountrySettings(Base):
+    """
+    询价单国家设置 - 存储每个国家的询价单生成配置
+    用于控制Excel文件的语言、货币、税率等设置
+    """
+    __tablename__ = "inquiry_country_settings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    country_id = Column(Integer, ForeignKey("countries.id"), unique=True, nullable=False)
+
+    # 货币设置
+    currency = Column(String(10), default="USD")  # 货币代码: JPY, USD, EUR, etc.
+
+    # 税率设置
+    tax_rate = Column(Numeric(5, 4), default=0)  # 税率，例如 0.08 = 8%
+
+    # 文件/工作表名称模板 (用于区分日本和非日本订单)
+    sheet_name_prefix = Column(String(50), default="Purchase Order")  # 工作表名前缀: "発注書" 或 "Purchase Order"
+    filename_prefix = Column(String(50), default="PurchaseOrder")     # 文件名前缀: "発注書_" 或 "PurchaseOrder_"
+
+    # 显示设置
+    show_japanese_name = Column(Boolean, default=False)  # E列是否显示日语产品名称
+    language = Column(String(10), default="en")          # 语言: ja, en, zh
+
+    # 默认值设置 (可选)
+    default_delivery_address = Column(String(500), nullable=True)  # 默认交货地址
+    default_contact_person = Column(String(100), nullable=True)    # 默认担当者
+
+    # 审计字段
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # 关系
+    country = relationship("Country", back_populates="inquiry_settings")
+
 
 class Port(Base):
     __tablename__ = "ports"
@@ -286,6 +324,10 @@ class CruiseOrder(Base):
     has_validation_issues = Column(Boolean, default=False, index=True)
     validation_issues_count = Column(Integer, default=0)
 
+    # 产品匹配结果缓存
+    match_result_cache = Column(JSON, nullable=True)  # 缓存匹配结果
+    match_result_updated_at = Column(DateTime(timezone=True), nullable=True)  # 缓存更新时间
+
     # 性能指标
     gemini_processing_time = Column(Numeric(10, 2), nullable=True)  # 秒
     ocr_processing_time = Column(Numeric(10, 2), nullable=True)
@@ -309,6 +351,7 @@ class CruiseOrder(Base):
     file_upload = relationship("FileUpload", back_populates="cruise_orders")
     order_items = relationship("CruiseOrderItem", back_populates="cruise_order")
     reviewed_by_user = relationship("User", foreign_keys=[reviewed_by_user_id])
+    inquiry_settings = relationship("InquiryOrderSettings", back_populates="cruise_order", uselist=False)
 
 # 邮轮订单项目表
 class CruiseOrderItem(Base):
@@ -466,4 +509,46 @@ class UserSession(Base):
 
     # 关联
     user = relationship("User", back_populates="sessions")
+
+
+class InquiryOrderSettings(Base):
+    """
+    询价单订单设置 - 存储每个订单的询价单生成配置
+    每个订单可以有独立的设置，用于控制Excel文件的语言、货币、税率等
+    """
+    __tablename__ = "inquiry_order_settings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("cruise_orders.id", ondelete="CASCADE"), unique=True, nullable=False)
+
+    # 货币设置
+    currency = Column(String(10), default="USD")  # 货币代码: JPY, USD, EUR, etc.
+
+    # 税率设置
+    tax_rate = Column(Numeric(5, 4), default=0)  # 税率，例如 0.08 = 8%
+
+    # 文件/工作表名称模板
+    sheet_name_prefix = Column(String(50), default="Purchase Order")  # 工作表名前缀
+    filename_prefix = Column(String(50), default="PurchaseOrder_")    # 文件名前缀
+
+    # 显示设置
+    show_japanese_name = Column(Boolean, default=False)  # E列是否显示日语产品名称
+    language = Column(String(10), default="en")          # 语言: ja, en, zh
+
+    # 默认值设置
+    default_delivery_address = Column(String(500), nullable=True)  # 默认交货地址
+    default_contact_person = Column(String(100), nullable=True)    # 默认担当者
+
+    # 供应商信息
+    supplier_company = Column(String(200), nullable=True)  # 供应商公司名
+    supplier_address = Column(String(500), nullable=True)  # 供应商地址
+    supplier_phone = Column(String(50), nullable=True)     # 供应商电话
+    supplier_fax = Column(String(50), nullable=True)       # 供应商传真
+
+    # 审计字段
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # 关系
+    cruise_order = relationship("CruiseOrder", back_populates="inquiry_settings")
 

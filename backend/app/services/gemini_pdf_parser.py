@@ -239,7 +239,7 @@ Required JSON structure:
 
 **Extraction Instructions:**
 1. Extract ALL products from the table - do not skip any rows
-2. Product codes are in "Product #" column (e.g., "99PRD010586")
+2. Product codes are in "Product #" column - PRESERVE EXACT FORMAT including leading zeros (e.g., "99PRD010586" not "99PRD10586")
 3. Numbers (quantity, unit_price, extended_value) MUST be actual numbers, NOT strings
 4. Look for ship name in "Comments" section (e.g., "CELEBRITY SOLSTICE : SL-0651")
 5. Look for destination port in "Comments" under "FINAL DESTINATION"

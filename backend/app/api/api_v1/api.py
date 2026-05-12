@@ -28,6 +28,7 @@ from app.api.api_v1.endpoints import (
     audit_logs,
     sessions,
     order_repository,  # 新增：订单仓库功能
+    inquiry_settings,  # 新增：询价单设置功能
 )
 
 api_router = APIRouter()
@@ -63,3 +64,6 @@ api_router.include_router(sessions.router, prefix="/sessions", tags=["sessions"]
 
 # 订单仓库功能 - 双重解析验证系统
 api_router.include_router(order_repository.router, prefix="/order-repository", tags=["order-repository"])
+
+# 询价单设置功能 - 国家级询价单配置
+api_router.include_router(inquiry_settings.router, prefix="/inquiry-settings", tags=["inquiry-settings"])

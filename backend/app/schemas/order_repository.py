@@ -313,6 +313,59 @@ class OrderDetailResponse(BaseModel):
         from_attributes = True
 
 
+# ==================== 订单头部更新 ====================
+
+class OrderHeaderUpdateRequest(BaseModel):
+    """订单头部信息更新请求"""
+    # 船舶 & 航线
+    ship_name: Optional[str] = Field(None, description="船名")
+    destination_port: Optional[str] = Field(None, description="目的港")
+    loading_date: Optional[str] = Field(None, description="装货日期")
+    port_code: Optional[str] = Field(None, description="港口代码")
+
+    # 供应商
+    vendor_name: Optional[str] = Field(None, description="供应商名称")
+    vendor_currency: Optional[str] = Field(None, description="货币")
+    phone: Optional[str] = Field(None, description="电话")
+    fax: Optional[str] = Field(None, description="传真")
+
+    # 订单详情
+    po_number: Optional[str] = Field(None, description="PO号")
+    order_date: Optional[str] = Field(None, description="订单日期")
+    delivery_location: Optional[str] = Field(None, description="交货地点")
+    delivery_date: Optional[str] = Field(None, description="交货日期")
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "ship_name": "CELEBRITY SOLSTICE",
+                "destination_port": "BRISBANE",
+                "loading_date": "2025-01-30",
+                "vendor_name": "ABC SUPPLIER CO.",
+                "vendor_currency": "USD",
+                "po_number": "68007850"
+            }
+        }
+
+
+class OrderHeaderUpdateResponse(BaseModel):
+    """订单头部信息更新响应"""
+    order_id: int
+    status: str
+    message: str
+    updated_fields: List[str]
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "order_id": 123,
+                "status": "success",
+                "message": "订单头部信息已更新",
+                "updated_fields": ["ship_name", "destination_port", "loading_date"]
+            }
+        }
+
+
 # ==================== 审核相关 ====================
 
 class ItemCorrectionRequest(BaseModel):
@@ -464,9 +517,14 @@ class ProductMatchResult(BaseModel):
 
     # 匹配结果
     is_matched: bool
+    match_failure_reason: Optional[str] = None  # 匹配失败原因
     db_product_id: Optional[int] = None
     db_product_name: Optional[str] = None
     db_price: Optional[float] = None
+
+    # 供应商信息
+    supplier_id: Optional[int] = None
+    supplier_name: Optional[str] = None
 
     # 价格对比
     price_diff: Optional[float] = None  # 订单价格 - 数据库价格

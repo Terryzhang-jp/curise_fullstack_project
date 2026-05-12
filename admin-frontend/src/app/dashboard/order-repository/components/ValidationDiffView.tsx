@@ -62,7 +62,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
             d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
           />
         </svg>
-        <p className="text-gray-600">{t('orderRepository.validation.noItems', '暂无产品明细')}</p>
+        <p className="text-gray-600">{t('order-repository.validation.noItems', '暂无产品明细')}</p>
       </div>
     );
   }
@@ -72,13 +72,13 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
       {/* 筛选开关 */}
       <div className="flex items-center justify-between">
         <div className="text-sm text-gray-600">
-          {t('orderRepository.validation.totalItems', '总计')} {items.length}{' '}
-          {t('orderRepository.validation.items', '项')}
+          {t('order-repository.validation.totalItems', '总计')} {items.length}{' '}
+          {t('order-repository.validation.items', '项')}
           {showOnlyIssues && (
             <>
               {' '}
-              / {t('orderRepository.validation.showingIssues', '显示问题')} {filteredItems.length}{' '}
-              {t('orderRepository.validation.items', '项')}
+              / {t('order-repository.validation.showingIssues', '显示问题')} {filteredItems.length}{' '}
+              {t('order-repository.validation.items', '项')}
             </>
           )}
         </div>
@@ -90,7 +90,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
             className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
           />
           <span className="text-sm text-gray-700">
-            {t('orderRepository.validation.showOnlyIssues', '只显示有问题的项')}
+            {t('order-repository.validation.showOnlyIssues', '只显示有问题的项')}
           </span>
         </label>
       </div>
@@ -123,12 +123,12 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                     #{item.line_number}
                   </span>
                   <span className="text-sm font-medium text-gray-900">
-                    {item.product_name || t('orderRepository.validation.unnamed', '未命名产品')}
+                    {item.product_name || t('order-repository.validation.unnamed', '未命名产品')}
                   </span>
                 </div>
                 {hasAnyIssue && (
                   <span className="px-3 py-1 bg-red-100 text-red-800 text-xs font-medium rounded-full">
-                    {t('orderRepository.validation.hasMismatch', '有差异')}
+                    {t('order-repository.validation.hasMismatch', '有差异')}
                   </span>
                 )}
               </div>
@@ -139,7 +139,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                   <thead>
                     <tr className="border-b border-gray-200">
                       <th className="text-left py-2 px-3 text-gray-600 font-medium w-32">
-                        {t('orderRepository.validation.field', '字段')}
+                        {t('order-repository.validation.field', '字段')}
                       </th>
                       <th className="text-left py-2 px-3 text-gray-600 font-medium">
                         Gemini
@@ -154,7 +154,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                         </span>
                       </th>
                       <th className="text-center py-2 px-3 text-gray-600 font-medium w-20">
-                        {t('orderRepository.validation.status', '状态')}
+                        {t('order-repository.validation.status', '状态')}
                       </th>
                     </tr>
                   </thead>
@@ -162,7 +162,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                     {/* 产品代码 */}
                     <tr className={`border-b border-gray-100 ${codeStatus.bgColor}`}>
                       <td className="py-3 px-3 font-medium text-gray-700">
-                        {t('orderRepository.validation.productCode', '产品代码')}
+                        {t('order-repository.validation.productCode', '产品代码')}
                       </td>
                       <td className="py-3 px-3">
                         <code className="text-xs bg-blue-100 px-2 py-1 rounded">
@@ -182,7 +182,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                     {/* 产品名称 */}
                     <tr className={`border-b border-gray-100 ${nameStatus.bgColor}`}>
                       <td className="py-3 px-3 font-medium text-gray-700">
-                        {t('orderRepository.validation.productName', '产品名称')}
+                        {t('order-repository.validation.productName', '产品名称')}
                       </td>
                       <td className="py-3 px-3">
                         <div className="text-xs break-words">{item.gemini_product_name || '-'}</div>
@@ -198,7 +198,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                     {/* 数量 */}
                     <tr className={`border-b border-gray-100 ${quantityStatus.bgColor}`}>
                       <td className="py-3 px-3 font-medium text-gray-700">
-                        {t('orderRepository.validation.quantity', '数量')}
+                        {t('order-repository.validation.quantity', '数量')}
                       </td>
                       <td className="py-3 px-3">
                         <span className="text-xs">
@@ -220,7 +220,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                     {/* 单价 */}
                     <tr className={`${priceStatus.bgColor}`}>
                       <td className="py-3 px-3 font-medium text-gray-700">
-                        {t('orderRepository.validation.unitPrice', '单价')}
+                        {t('order-repository.validation.unitPrice', '单价')}
                       </td>
                       <td className="py-3 px-3">
                         <span className="text-xs">
@@ -257,12 +257,12 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                     </svg>
                     <div className="flex-1">
                       <div className="text-sm font-medium text-green-800">
-                        {t('orderRepository.validation.confirmedValues', '已确认值')}
+                        {t('order-repository.validation.confirmedValues', '已确认值')}
                       </div>
                       <div className="mt-2 space-y-1 text-xs text-gray-700">
                         {item.confirmed_product_code && (
                           <div>
-                            {t('orderRepository.validation.productCode', '产品代码')}:{' '}
+                            {t('order-repository.validation.productCode', '产品代码')}:{' '}
                             <code className="bg-green-100 px-2 py-0.5 rounded">
                               {item.confirmed_product_code}
                             </code>
@@ -270,26 +270,26 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
                         )}
                         {item.confirmed_product_name && (
                           <div>
-                            {t('orderRepository.validation.productName', '产品名称')}:{' '}
+                            {t('order-repository.validation.productName', '产品名称')}:{' '}
                             {item.confirmed_product_name}
                           </div>
                         )}
                         {item.confirmed_quantity && (
                           <div>
-                            {t('orderRepository.validation.quantity', '数量')}:{' '}
+                            {t('order-repository.validation.quantity', '数量')}:{' '}
                             {item.confirmed_quantity.toString()}
                           </div>
                         )}
                         {item.confirmed_unit_price && (
                           <div>
-                            {t('orderRepository.validation.unitPrice', '单价')}: $
+                            {t('order-repository.validation.unitPrice', '单价')}: $
                             {item.confirmed_unit_price}
                           </div>
                         )}
                       </div>
                       {item.correction_note && (
                         <div className="mt-2 text-xs text-gray-600 italic">
-                          {t('orderRepository.validation.note', '备注')}: {item.correction_note}
+                          {t('order-repository.validation.note', '备注')}: {item.correction_note}
                         </div>
                       )}
                     </div>
@@ -315,7 +315,7 @@ export default function ValidationDiffView({ items }: ValidationDiffViewProps) {
             />
           </svg>
           <p className="text-gray-600">
-            {t('orderRepository.validation.allMatched', '所有字段都匹配，无问题！')}
+            {t('order-repository.validation.allMatched', '所有字段都匹配，无问题！')}
           </p>
         </div>
       )}
